@@ -109,6 +109,24 @@ def _atomic_write_text(path: Path, content: str) -> None:
         temporary_path.unlink(missing_ok=True)
 
 
+def _dataloader_options(data_cfg: dict[str, Any], device: torch.device) -> dict[str, Any]:
+    """Build safe DataLoader performance options for CPU and accelerator runs."""
+    workers = int(data_cfg.get("num_workers", 0))
+    if workers < 0:
+        raise ValueError("data.num_workers cannot be negative")
+    options: dict[str, Any] = {
+        "num_workers": workers,
+        "pin_memory": bool(data_cfg.get("pin_memory", device.type == "cuda")),
+    }
+    if workers > 0:
+        options["persistent_workers"] = bool(data_cfg.get("persistent_workers", True))
+        prefetch = int(data_cfg.get("prefetch_factor", 2))
+        if prefetch < 1:
+            raise ValueError("data.prefetch_factor must be at least 1")
+        options["prefetch_factor"] = prefetch
+    return options
+
+
 @torch.no_grad()
 def evaluate(
     model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50,
@@ -262,21 +280,22 @@ def pretrain(
             train_ds.target_ids = list(train_ds.target_ids) + list(rsi_ds.target_ids) * reps
 
     batch_size = int(train_cfg["batch_size"])
+    loader_options = _dataloader_options(data_cfg, device)
     train_loader = DataLoader(
         train_ds,
         batch_size=batch_size,
         shuffle=True,
-        num_workers=int(data_cfg.get("num_workers", 0)),
         collate_fn=collate_batch,
         drop_last=True,
+        **loader_options,
     )
     val_loader = DataLoader(
         val_ds,
         batch_size=batch_size,
         shuffle=False,
-        num_workers=int(data_cfg.get("num_workers", 0)),
         collate_fn=collate_batch,
         drop_last=False,
+        **loader_options,
     )
 
     if not len(train_loader):
@@ -440,8 +459,9 @@ def pretrain(
         for pg in optimizer.param_groups:
             pg["lr"] = lr
 
-        x = batch["input_ids"].to(device)
-        y = batch["labels"].to(device)
+        non_blocking = bool(loader_options.get("pin_memory", False))
+        x = batch["input_ids"].to(device, non_blocking=non_blocking)
+        y = batch["labels"].to(device, non_blocking=non_blocking)
         with _autocast_context(device, dtype):
             loss = _calc_loss_batch(x, y, model) / grad_accum
         scaler.scale(loss).backward()
