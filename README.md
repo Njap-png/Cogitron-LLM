@@ -2,6 +2,8 @@
 
 GPT-style LLM **from scratch in PyTorch** (architecture from *Build a Large Language Model (From Scratch)*), with a **Hugging Face ingestion pipeline**, **RSI**, and an **autonomous evolve loop** that grows the model as validation loss improves. It opens as a **self-updating dashboard**: paste a dataset URL, press ignite, and watch it pretrain, self-improve, and enlarge itself.
 
+**Code:** [github.com/Njap-png/Cogitron-LLM](https://github.com/Njap-png/Cogitron-LLM) · **Weights:** [huggingface.co/teddyoas/Cogitron-LLM](https://huggingface.co/teddyoas/Cogitron-LLM)
+
 ## Run it (one command)
 
 ```bash
@@ -87,8 +89,10 @@ GitHub hosts the code; **Hugging Face** hosts the weights.
 
 ```bash
 huggingface-cli login                  # first time only
-cogitron publish -r <user>/Cogitron-LLM
+cogitron publish -r teddyoas/Cogitron-LLM
 ```
+
+Published model: [teddyoas/Cogitron-LLM](https://huggingface.co/teddyoas/Cogitron-LLM) (checkpoint step 500).
 
 This uploads `latest.pt`, `latest.json`, `latest.yaml`, `metrics.jsonl`, the tokenizer files, and a generated model card in one commit. Options: `-k/--checkpoint`, `--tokenizer-dir`, `--private`, `-m/--message`.
 
