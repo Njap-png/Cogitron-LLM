@@ -52,13 +52,32 @@ def count_parameters(model: torch.nn.Module) -> dict[str, int]:
     return {"total": total, "trainable": trainable}
 
 
-def get_lr(step: int, *, max_steps: int, warmup_steps: int, lr: float) -> float:
-    """Linear warmup then cosine decay to 10% of peak LR."""
+def get_lr(
+    step: int,
+    *,
+    max_steps: int,
+    warmup_steps: int,
+    lr: float,
+    schedule: str = "cosine",
+    min_lr_ratio: float = 0.1,
+) -> float:
+    """Linear warmup followed by cosine, linear, or constant LR scheduling."""
+    schedule = schedule.lower()
+    if schedule not in {"cosine", "linear", "constant"}:
+        raise ValueError("lr_schedule must be 'cosine', 'linear', or 'constant'")
+    if not 0.0 <= min_lr_ratio <= 1.0:
+        raise ValueError("min_lr_ratio must be between 0 and 1")
+    if warmup_steps < 0:
+        raise ValueError("warmup_steps must be non-negative")
     if warmup_steps > 0 and step < warmup_steps:
         return lr * float(step + 1) / float(warmup_steps)
+    if schedule == "constant":
+        return lr
     progress = (step - warmup_steps) / max(1, max_steps - warmup_steps)
     progress = min(max(progress, 0.0), 1.0)
-    min_lr = 0.1 * lr
+    min_lr = min_lr_ratio * lr
+    if schedule == "linear":
+        return lr - (lr - min_lr) * progress
     return min_lr + 0.5 * (lr - min_lr) * (1.0 + np.cos(np.pi * progress))
 
 
