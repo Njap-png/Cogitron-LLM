@@ -22,9 +22,17 @@ from cogitron.model.gpt import GPTModel
 from cogitron.utils import count_parameters, get_lr, resolve_device, resolve_dtype, set_seed
 
 
-def _calc_loss_batch(input_ids: torch.Tensor, labels: torch.Tensor, model: GPTModel) -> torch.Tensor:
+def _calc_loss_batch(
+    input_ids: torch.Tensor,
+    labels: torch.Tensor,
+    model: GPTModel,
+    *,
+    reduction: str = "mean",
+) -> torch.Tensor:
     logits = model(input_ids)
-    return F.cross_entropy(logits.flatten(0, 1), labels.flatten(), ignore_index=-100)
+    return F.cross_entropy(
+        logits.flatten(0, 1), labels.flatten(), ignore_index=-100, reduction=reduction
+    )
 
 
 def _validate_training_settings(grad_accum: int, max_grad_norm: float) -> None:
@@ -76,17 +84,19 @@ def _atomic_write_text(path: Path, content: str) -> None:
 @torch.no_grad()
 def evaluate(model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50) -> float:
     model.eval()
-    total, n = 0.0, 0
+    total_loss, total_tokens = 0.0, 0
     for i, batch in enumerate(loader):
         if i >= max_batches:
             break
         x = batch["input_ids"].to(device)
         y = batch["labels"].to(device)
-        loss = _calc_loss_batch(x, y, model)
-        total += float(loss.item())
-        n += 1
+        # Sum token losses and divide once at the end. Averaging batch means
+        # would overweight a smaller final batch or batches with more padding.
+        loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
+        total_loss += float(loss_sum.item())
+        total_tokens += int((y != -100).sum().item())
     model.train()
-    return total / max(n, 1)
+    return total_loss / max(total_tokens, 1)
 
 
 def save_checkpoint(
@@ -376,7 +386,7 @@ def pretrain(
         loss = _calc_loss_batch(x, y, model) / grad_accum
         loss.backward()
         accumulation_count += 1
-        tokens += int(x.numel())
+        tokens += int((y != -100).sum().item())
 
         if accumulation_count == grad_accum:
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
@@ -407,6 +417,7 @@ def pretrain(
                 "val_loss": val_loss,
                 "lr": lr,
                 "tokens": tokens,
+                "tokens_per_sec": tokens / max(time.time() - t0, 1e-9),
                 "elapsed_sec": time.time() - t0,
                 "params": params,
             }
