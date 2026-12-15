@@ -32,6 +32,10 @@ dev = ["pytest>=7.4", "ruff>=0.3"]
 [project.scripts]
 cogitron = "cogitron.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/Njap-png/Cogitron-LLM"
+Repository = "https://github.com/Njap-png/Cogitron-LLM"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

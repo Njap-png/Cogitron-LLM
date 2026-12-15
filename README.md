@@ -5,7 +5,8 @@ GPT-style LLM **from scratch in PyTorch** (architecture from *Build a Large Lang
 ## Run it (one command)
 
 ```bash
-cd Projects/Cogitron
+git clone https://github.com/Njap-png/Cogitron-LLM.git
+cd Cogitron-LLM
 python -m venv .venv          # first time only
 .venv\Scripts\activate        # Windows
 pip install -e .
