@@ -33,6 +33,8 @@ Already installed? `.venv\Scripts\python.exe -m cogitron` works without activati
 5. **Generate** → sample the newest checkpoint.
 6. **Metrics** → live loss curves, parameter-growth chart and run table.
 
+Training checkpoints preserve optimizer, precision-scaler, scheduler configuration, and Python/NumPy/PyTorch RNG states for consistent resume. CUDA training supports BF16 and FP16 autocast (FP16 uses gradient scaling); model master weights remain FP32. Training metrics are appended to `metrics.jsonl` with rolling train loss, validation loss, learning rate, gradient norm, precision, and throughput.
+
 The UI polls `/api/status` and updates itself: parameter counts, layer bars, loss sparkline,
 generation timeline and console all refresh while jobs run. When the architecture grows you get a
 live toast and the model "organism" pulses. The home run-budget presets also cap RSI sampling per
@@ -67,6 +69,9 @@ cogitron ingest -s data/raw --tokenizer train_bpe
 # Continue pretraining (auto-resumes the newest checkpoint)
 cogitron train -c configs/default.yaml --new-steps 500
 cogitron train --batch-size 4 --lr 1e-4 --device cuda
+
+# Optional CUDA mixed precision (bf16 preferred when supported; fp16 uses loss scaling)
+# Set train.dtype to "bfloat16" or "float16" in your YAML config
 
 # RSI + autonomous grow
 cogitron rsi --cycles 2
