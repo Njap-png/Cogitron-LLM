@@ -33,6 +33,8 @@ Already installed? `.venv\Scripts\python.exe -m cogitron` works without activati
 5. **Generate** → sample the newest checkpoint.
 6. **Metrics** → live loss curves, parameter-growth chart and run table.
 
+Inference uses per-layer KV caching to avoid recomputing prompt tokens at every generation step. Equal-token-length prompts can be generated together with the batch generation API. Run `cogitron evaluate` to measure token-weighted validation loss and perplexity.
+
 Training checkpoints preserve optimizer, precision-scaler, scheduler configuration, and Python/NumPy/PyTorch RNG states for consistent resume. CUDA training supports BF16 and FP16 autocast (FP16 uses gradient scaling); model master weights remain FP32. Training metrics are appended to `metrics.jsonl` with rolling train loss, validation loss, learning rate, gradient norm, precision, and throughput.
 
 The UI polls `/api/status` and updates itself: parameter counts, layer bars, loss sparkline,
@@ -84,6 +86,9 @@ cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time"
 # Tune sampling: nucleus probability, repetition penalty, and reproducible seed
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" \\
   --top-p 0.9 --repetition-penalty 1.15 --seed 42
+
+# Evaluate a checkpoint on the processed validation split
+cogitron evaluate -k checkpoints/pretrain/latest.pt --dataset data/processed/val
 
 # Inspect parameter count
 cogitron info -c configs/default.yaml

@@ -75,15 +75,35 @@ class MultiHeadAttention(nn.Module):
         self.dropout_p = float(dropout)
         self.context_length = int(context_length)
 
+    def _project(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        b, num_tokens, _ = x.shape
+        queries = self.W_query(x).view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
+        keys = self.W_key(x).view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
+        values = self.W_value(x).view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
+        return queries, keys, values
+
+    def forward_with_cache(self, x, past_key_value=None):
+        queries, keys, values = self._project(x)
+        past_len = 0
+        if past_key_value is not None:
+            past_keys, past_values = past_key_value
+            past_len = past_keys.size(-2)
+            keys = torch.cat((past_keys, keys), dim=-2)
+            values = torch.cat((past_values, values), dim=-2)
+        total_len = past_len + queries.size(-2)
+        if total_len > self.context_length:
+            raise ValueError(f"Cached sequence length {total_len} exceeds context_length {self.context_length}")
+        context = F.scaled_dot_product_attention(
+            queries, keys, values, dropout_p=0.0,
+            is_causal=past_key_value is None and queries.size(-2) > 1,
+        ).transpose(1, 2)
+        b, num_tokens, _, _ = context.shape
+        context = context.contiguous().view(b, num_tokens, self.d_out)
+        return self.out_proj(context), (keys, values)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, num_tokens, _ = x.shape
-        queries = self.W_query(x)
-        keys = self.W_key(x)
-        values = self.W_value(x)
-
-        queries = queries.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
-        keys = keys.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
-        values = values.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
+        queries, keys, values = self._project(x)
 
         if num_tokens > self.context_length:
             raise ValueError(
@@ -138,3 +158,10 @@ class TransformerBlock(nn.Module):
         x = self.drop_shortcut(x)
         x = x + shortcut
         return x
+
+    def forward_with_cache(self, x, past_key_value=None):
+        shortcut = x
+        attended, present = self.att.forward_with_cache(self.norm1(x), past_key_value)
+        x = shortcut + self.drop_shortcut(attended)
+        x = x + self.drop_shortcut(self.ff(self.norm2(x)))
+        return x, present

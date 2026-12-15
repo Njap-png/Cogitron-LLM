@@ -53,6 +53,22 @@ class GPTModel(nn.Module):
         x = self.final_norm(x)
         return self.out_head(x)
 
+    def forward_with_cache(self, in_idx, past_key_values=None):
+        """Run incremental inference while reusing each layer's key/value tensors."""
+        _, seq_len = in_idx.shape
+        past_len = past_key_values[0][0].size(-2) if past_key_values else 0
+        total_len = past_len + seq_len
+        if total_len > int(self.cfg["context_length"]):
+            raise ValueError(f"Cached sequence length {total_len} exceeds context_length {self.cfg['context_length']}")
+        positions = torch.arange(past_len, total_len, device=in_idx.device)
+        x = self.drop_emb(self.tok_emb(in_idx) + self.pos_emb(positions))
+        presents = []
+        for i, block in enumerate(self.trf_blocks):
+            past = past_key_values[i] if past_key_values is not None else None
+            x, present = block.forward_with_cache(x, past)
+            presents.append(present)
+        return self.out_head(self.final_norm(x)), presents
+
     @classmethod
     def from_config(cls, model_cfg: dict[str, Any]) -> "GPTModel":
         return cls(model_cfg)
@@ -87,9 +103,19 @@ def generate_text(
         generator = torch.Generator(device=idx.device)
         generator.manual_seed(seed)
 
+    past_key_values = None
+    logits = None
     for _ in range(max_new_tokens):
-        idx_cond = idx[:, -context_size:]
-        logits = model(idx_cond)[:, -1, :]
+        if past_key_values is None or idx.size(1) > context_size:
+            idx_cond = idx[:, -context_size:]
+            if hasattr(model, "forward_with_cache"):
+                all_logits, past_key_values = model.forward_with_cache(idx_cond)
+                logits = all_logits[:, -1, :]
+            else:
+                logits = model(idx_cond)[:, -1, :]
+        else:
+            all_logits, past_key_values = model.forward_with_cache(idx[:, -1:], past_key_values)
+            logits = all_logits[:, -1, :]
 
         if repetition_penalty != 1.0:
             for batch_index in range(idx.size(0)):
@@ -133,3 +159,10 @@ def generate_text(
 
         idx = torch.cat((idx, idx_next), dim=1)
     return idx
+
+@torch.no_grad()
+def generate_text_batch(model: GPTModel, input_ids: torch.Tensor, max_new_tokens: int, context_size: int, **generation_kwargs: Any) -> torch.Tensor:
+    """Generate a batch of equally-sized prompts in one model pass."""
+    if input_ids.ndim != 2 or input_ids.size(0) == 0 or input_ids.size(1) == 0:
+        raise ValueError("input_ids must be a non-empty 2D tensor")
+    return generate_text(model, input_ids, max_new_tokens, context_size, **generation_kwargs)

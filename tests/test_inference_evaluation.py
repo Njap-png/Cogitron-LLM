@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import math
+
+import pytest
+import torch
+from torch import nn
+
+from cogitron.evaluation import evaluate_perplexity
+from cogitron.model.gpt import GPTModel, generate_text, generate_text_batch
+
+
+class FixedLogitsModel(nn.Module):
+    def __init__(self, logits: list[float]) -> None:
+        super().__init__()
+        self.register_buffer("fixed_logits", torch.tensor(logits, dtype=torch.float32))
+
+    def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+        return self.fixed_logits.view(1, 1, -1).expand(token_ids.size(0), token_ids.size(1), -1)
+
+
+def tiny_model() -> GPTModel:
+    return GPTModel({
+        "vocab_size": 17, "context_length": 12, "emb_dim": 8,
+        "n_heads": 2, "n_layers": 2, "drop_rate": 0.0, "qkv_bias": False,
+    })
+
+
+def test_cached_forward_matches_full_forward():
+    model = tiny_model().eval()
+    tokens = torch.tensor([[1, 2, 3, 4]])
+    full = model(tokens)
+    first, cache = model.forward_with_cache(tokens[:, :3])
+    last, _ = model.forward_with_cache(tokens[:, 3:], cache)
+    torch.testing.assert_close(torch.cat((first, last), dim=1), full, atol=1e-5, rtol=1e-5)
+
+
+def test_cached_generation_matches_uncached_fallback():
+    model = tiny_model().eval()
+    prompt = torch.tensor([[1, 2, 3]])
+    cached = generate_text(model, prompt.clone(), 4, 12, top_k=None, temperature=0)
+    class NoCacheModel(nn.Module):
+        def __init__(self, inner):
+            super().__init__()
+            self.inner = inner
+        def forward(self, tokens):
+            return self.inner(tokens)
+    uncached = generate_text(NoCacheModel(model), prompt.clone(), 4, 12, top_k=None, temperature=0)
+    assert torch.equal(cached, uncached)
+
+
+def test_batch_generation_matches_individual_generation():
+    model = tiny_model().eval()
+    prompts = torch.tensor([[1, 2], [3, 4]])
+    batch = generate_text_batch(model, prompts, 3, 12, top_k=None, temperature=0)
+    individual = torch.cat([
+        generate_text(model, prompts[i:i + 1], 3, 12, top_k=None, temperature=0)
+        for i in range(2)
+    ])
+    assert torch.equal(batch, individual)
+
+
+def test_perplexity_ignores_masked_targets_and_counts_tokens():
+    model = FixedLogitsModel([2.0, 0.0])
+    result = evaluate_perplexity(model, [
+        {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0, -100]])}
+    ])
+    expected = torch.nn.functional.cross_entropy(torch.tensor([[2.0, 0.0]]), torch.tensor([0])).item()
+    assert result["tokens"] == 1
+    assert result["loss"] == pytest.approx(expected)
+    assert result["perplexity"] == pytest.approx(math.exp(expected))
+
+
+def test_perplexity_rejects_empty_targets():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="no valid target tokens"):
+        evaluate_perplexity(model, [
+            {"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[-100]])}
+        ])
