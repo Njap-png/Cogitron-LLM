@@ -1,13 +1,12 @@
 import pytest
 import torch
-from pathlib import Path
 
 from cogitron.train.pretrain import (
     _atomic_torch_save,
     _rescale_partial_gradients,
     _validate_training_settings,
-    save_checkpoint,
 )
+from cogitron.utils import get_lr
 
 
 def test_training_settings_require_positive_accumulation_and_clip_norm():
@@ -36,9 +35,6 @@ def test_full_accumulation_window_is_not_rescaled():
     _rescale_partial_gradients(model, grad_accum=4, microbatches=4)
 
     assert torch.equal(model.weight.grad, torch.tensor([[2.0]]))
-
-
-from cogitron.utils import get_lr
 
 
 def test_cosine_schedule_warms_up_and_reaches_minimum():
