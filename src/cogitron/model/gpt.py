@@ -98,6 +98,12 @@ def generate_text(
         raise ValueError("context_size must be positive.")
     if max_new_tokens < 0:
         raise ValueError("max_new_tokens cannot be negative.")
+    if min_new_tokens < 0 or min_new_tokens > max_new_tokens:
+        raise ValueError("min_new_tokens must be between 0 and max_new_tokens.")
+
+    normalized_stops = [list(stop) for stop in (stop_sequences or [])]
+    if any(not stop for stop in normalized_stops):
+        raise ValueError("stop sequences cannot be empty.")
 
     model.eval()
     generator = None
