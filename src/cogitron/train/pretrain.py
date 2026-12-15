@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
@@ -52,6 +54,32 @@ def _rescale_partial_gradients(model: GPTModel, grad_accum: int, microbatches: i
             parameter.grad.mul_(scale)
 
 
+def _capture_rng_state() -> dict[str, Any]:
+    state: dict[str, Any] = {
+        "python": random.getstate(),
+        "numpy": np.random.get_state(),
+        "torch": torch.get_rng_state(),
+    }
+    if torch.cuda.is_available():
+        state["cuda"] = torch.cuda.get_rng_state_all()
+    return state
+
+
+def _restore_rng_state(state: dict[str, Any] | None) -> None:
+    if not state:
+        return
+    random.setstate(state["python"])
+    np.random.set_state(state["numpy"])
+    torch.set_rng_state(state["torch"])
+    if "cuda" in state and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(state["cuda"])
+
+
+def _autocast_context(device: torch.device, dtype: torch.dtype):
+    enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
+    return torch.autocast(device_type="cuda", dtype=dtype, enabled=enabled)
+
+
 def _atomic_torch_save(payload: dict[str, Any], path: Path) -> None:
     """Replace a checkpoint only after its complete temporary file is written."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -82,7 +110,10 @@ def _atomic_write_text(path: Path, content: str) -> None:
 
 
 @torch.no_grad()
-def evaluate(model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50) -> float:
+def evaluate(
+    model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50,
+    dtype: torch.dtype = torch.float32,
+) -> float:
     model.eval()
     total_loss, total_tokens = 0.0, 0
     for i, batch in enumerate(loader):
@@ -92,7 +123,8 @@ def evaluate(model: GPTModel, loader: DataLoader, device: torch.device, max_batc
         y = batch["labels"].to(device)
         # Sum token losses and divide once at the end. Averaging batch means
         # would overweight a smaller final batch or batches with more padding.
-        loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
+        with _autocast_context(device, dtype):
+            loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
         total_loss += float(loss_sum.item())
         total_tokens += int((y != -100).sum().item())
     model.train()
@@ -106,6 +138,9 @@ def save_checkpoint(
     step: int,
     cfg: dict[str, Any],
     extra: dict[str, Any] | None = None,
+    *,
+    scaler: Any | None = None,
+    scheduler_state: dict[str, Any] | None = None,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -114,6 +149,9 @@ def save_checkpoint(
         "step": step,
         "model_cfg": model.cfg,
         "extra": extra or {},
+        "scaler_state": scaler.state_dict() if scaler is not None else None,
+        "scheduler_state": scheduler_state or {},
+        "rng_state": _capture_rng_state(),
     }
     _atomic_torch_save(payload, path)
     save_config(cfg, path.with_suffix(".yaml"))
@@ -260,6 +298,13 @@ def pretrain(
         weight_decay=float(train_cfg.get("weight_decay", 0.1)),
         betas=(float(betas[0]), float(betas[1])),
     )
+    precision_name = str(train_cfg.get("dtype", "float32")).lower()
+    if precision_name in {"fp16", "float16"} and device.type != "cuda":
+        raise ValueError("FP16 mixed precision requires a CUDA device; use bf16 or float32")
+    if precision_name in {"bf16", "bfloat16"} and device.type == "cuda" and not torch.cuda.is_bf16_supported():
+        raise ValueError("BF16 is not supported by this CUDA device")
+    amp_enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
+    scaler = torch.cuda.amp.GradScaler(enabled=amp_enabled and dtype == torch.float16)
 
     out_dir = Path(train_cfg.get("output_dir", "checkpoints/pretrain"))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -317,6 +362,13 @@ def pretrain(
                         except (ValueError, RuntimeError):
                             pass
                     start_step = int(ckpt.get("step", 0))
+                    if ckpt.get("scaler_state") and scaler.is_enabled():
+                        try:
+                            scaler.load_state_dict(ckpt["scaler_state"])
+                        except (ValueError, RuntimeError, KeyError):
+                            if log:
+                                log("resume: ignored incompatible gradient-scaler state")
+                    _restore_rng_state(ckpt.get("rng_state"))
         except FileNotFoundError:
             if log:
                 log(f"resume checkpoint not found: {resume}")
@@ -364,6 +416,8 @@ def pretrain(
 
     optimizer.zero_grad(set_to_none=True)
     accumulation_count = 0
+    recent_losses: list[float] = []
+    last_grad_norm = 0.0
     while step < max_steps:
         if should_stop is not None and should_stop():
             pbar.close()
@@ -383,14 +437,21 @@ def pretrain(
 
         x = batch["input_ids"].to(device)
         y = batch["labels"].to(device)
-        loss = _calc_loss_batch(x, y, model) / grad_accum
-        loss.backward()
+        with _autocast_context(device, dtype):
+            loss = _calc_loss_batch(x, y, model) / grad_accum
+        scaler.scale(loss).backward()
+        recent_losses.append(float(loss.detach().item()) * grad_accum)
+        if len(recent_losses) > log_every:
+            recent_losses.pop(0)
         accumulation_count += 1
         tokens += int((y != -100).sum().item())
 
         if accumulation_count == grad_accum:
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-            optimizer.step()
+            scaler.unscale_(optimizer)
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            last_grad_norm = float(grad_norm.detach().item())
+            scaler.step(optimizer)
+            scaler.update()
             optimizer.zero_grad(set_to_none=True)
             accumulation_count = 0
 
@@ -401,21 +462,29 @@ def pretrain(
         # latest.pt always contains the weights corresponding to the final step.
         if step == max_steps and accumulation_count:
             _rescale_partial_gradients(model, grad_accum, accumulation_count)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-            optimizer.step()
+            scaler.unscale_(optimizer)
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            last_grad_norm = float(grad_norm.detach().item())
+            scaler.step(optimizer)
+            scaler.update()
             optimizer.zero_grad(set_to_none=True)
             accumulation_count = 0
 
         if step % log_every == 0:
-            pbar.set_postfix(loss=f"{loss.item() * grad_accum:.4f}", lr=f"{lr:.2e}")
+            pbar.set_postfix(
+                loss=f"{sum(recent_losses) / max(len(recent_losses), 1):.4f}",
+                lr=f"{lr:.2e}", grad=f"{last_grad_norm:.3f}",
+            )
 
         if step % eval_every == 0 or step == max_steps:
-            val_loss = evaluate(model, val_loader, device)
+            val_loss = evaluate(model, val_loader, device, dtype=dtype)
             metrics = {
                 "step": step,
-                "train_loss": loss.item() * grad_accum,
+                "train_loss": sum(recent_losses) / max(len(recent_losses), 1),
                 "val_loss": val_loss,
                 "lr": lr,
+                "grad_norm": last_grad_norm,
+                "precision": precision_name,
                 "tokens": tokens,
                 "tokens_per_sec": tokens / max(time.time() - t0, 1e-9),
                 "elapsed_sec": time.time() - t0,
@@ -431,9 +500,18 @@ def pretrain(
 
         if step % save_every == 0 or step == max_steps:
             ckpt_path = out_dir / f"step_{step}.pt"
-            save_checkpoint(ckpt_path, model, optimizer, step, cfg, extra={"params": params})
-            # also write latest
-            save_checkpoint(out_dir / "latest.pt", model, optimizer, step, cfg, extra={"params": params})
+            scheduler_state = {
+                "step": step, "schedule": lr_schedule, "warmup_steps": warmup,
+                "max_steps": max_steps, "peak_lr": peak_lr, "min_lr_ratio": min_lr_ratio,
+            }
+            save_checkpoint(
+                ckpt_path, model, optimizer, step, cfg, extra={"params": params},
+                scaler=scaler, scheduler_state=scheduler_state,
+            )
+            save_checkpoint(
+                out_dir / "latest.pt", model, optimizer, step, cfg, extra={"params": params},
+                scaler=scaler, scheduler_state=scheduler_state,
+            )
             _prune_checkpoints()
             if log:
                 log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
