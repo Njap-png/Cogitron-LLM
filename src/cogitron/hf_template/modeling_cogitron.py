@@ -152,6 +152,7 @@ class TransformerBlock(nn.Module):
         drop_rate: float,
         qkv_bias: bool,
         norm_type: str = "layernorm",
+        use_rope: bool = False,
     ) -> None:
         super().__init__()
         self.att = MultiHeadAttention(
@@ -161,6 +162,7 @@ class TransformerBlock(nn.Module):
             dropout=drop_rate,
             num_heads=n_heads,
             qkv_bias=qkv_bias,
+            use_rope=use_rope,
         )
         self.ff = FeedForward(emb_dim, drop_rate)
         self.norm1 = _norm(emb_dim, norm_type)

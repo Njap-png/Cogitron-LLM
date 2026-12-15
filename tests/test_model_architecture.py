@@ -16,10 +16,13 @@ def test_rope_rmsnorm_forward_matches_incremental_cache():
     model = GPTModel(cfg()).eval()
     ids = torch.randint(0, 31, (2, 7))
     full = model(ids)
-    _, cache = model.forward_with_cache(ids[:, :5])
-    tail, _ = model.forward_with_cache(ids[:, 5:], cache)
-    assert full.shape == (2, 7, 31)
-    assert torch.allclose(full[:, 5:], tail, atol=1e-5, rtol=1e-5)
+    prefix, cache = model.forward_with_cache(ids[:, :5])
+    pieces = [prefix]
+    for pos in range(5, 7):
+        logits, cache = model.forward_with_cache(ids[:, pos:pos + 1], cache)
+        pieces.append(logits)
+    cached = torch.cat(pieces, dim=1)
+    assert torch.allclose(full, cached, atol=1e-5, rtol=1e-5)
     assert isinstance(model.final_norm, RMSNorm)
 
 
