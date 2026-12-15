@@ -189,3 +189,24 @@ def test_checkpoint_step_distinguishes_missing_from_corrupt(tmp_path):
     torch.save({"step": -3}, invalid)
     with pytest.raises(ValueError, match="negative"):
         checkpoint_step(invalid)
+
+
+def test_checkpoint_validation_rejects_incomplete_and_invalid_payloads(tmp_path):
+    from cogitron.train.pretrain import _validate_checkpoint_payload
+
+    with pytest.raises(ValueError, match="model_cfg"):
+        _validate_checkpoint_payload({"model_state": {}}, tmp_path / "bad.pt")
+    with pytest.raises(ValueError, match="model_state"):
+        _validate_checkpoint_payload({"model_cfg": {}}, tmp_path / "bad.pt")
+    with pytest.raises(ValueError, match="non-negative"):
+        _validate_checkpoint_payload({"model_cfg": {}, "model_state": {}, "step": -1}, tmp_path / "bad.pt")
+
+
+def test_save_checkpoint_rejects_invalid_step(tmp_path):
+    from cogitron.train.pretrain import save_checkpoint
+
+    model = torch.nn.Linear(2, 2)
+    model.cfg = {"emb_dim": 2, "context_length": 4, "n_layers": 1, "vocab_size": 8}
+    optimizer = torch.optim.AdamW(model.parameters())
+    with pytest.raises(ValueError, match="non-negative integer"):
+        save_checkpoint(tmp_path / "bad.pt", model, optimizer, -1, {})

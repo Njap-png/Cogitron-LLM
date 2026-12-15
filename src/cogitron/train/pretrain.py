@@ -164,6 +164,25 @@ def evaluate(
         model.train(was_training)
 
 
+def _validate_checkpoint_payload(ckpt: Any, path: str | Path) -> dict[str, Any]:
+    """Validate the minimum native checkpoint contract before restoring state."""
+    if not isinstance(ckpt, dict):
+        raise ValueError(f"Invalid checkpoint at {path}: expected a mapping")
+    if not isinstance(ckpt.get("model_cfg"), dict):
+        raise ValueError(f"Invalid checkpoint at {path}: missing or invalid model_cfg")
+    if not isinstance(ckpt.get("model_state"), dict):
+        raise ValueError(f"Invalid checkpoint at {path}: missing or invalid model_state")
+    raw_step = ckpt.get("step", 0)
+    try:
+        step = int(raw_step or 0)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"Invalid checkpoint at {path}: step must be a non-negative integer") from exc
+    if isinstance(raw_step, bool) or step < 0 or (isinstance(raw_step, float) and not math.isfinite(raw_step)):
+        raise ValueError(f"Invalid checkpoint at {path}: step must be a non-negative integer")
+    ckpt["step"] = step
+    return ckpt
+
+
 def save_checkpoint(
     path: Path,
     model: GPTModel,
@@ -175,6 +194,8 @@ def save_checkpoint(
     scaler: Any | None = None,
     scheduler_state: dict[str, Any] | None = None,
 ) -> None:
+    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+        raise ValueError("checkpoint step must be a non-negative integer")
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "model_state": model.state_dict(),
@@ -203,7 +224,9 @@ def load_checkpoint(
     path: Path,
     device: torch.device,
 ) -> tuple[GPTModel, torch.optim.Optimizer | None, int, dict[str, Any]]:
-    ckpt = torch.load(path, map_location=device, weights_only=False)
+    ckpt = _validate_checkpoint_payload(
+        torch.load(path, map_location=device, weights_only=False), path
+    )
     model = GPTModel(ckpt["model_cfg"])
     model.load_state_dict(ckpt["model_state"])
     model.to(device)
@@ -362,7 +385,9 @@ def pretrain(
         log(f"auto-resuming from {resume}")
     if resume:
         try:
-            ckpt = torch.load(resume, map_location="cpu", weights_only=False)
+            ckpt = _validate_checkpoint_payload(
+                torch.load(resume, map_location="cpu", weights_only=False), resume
+            )
             state = ckpt.get("model_state")
             ckpt_cfg = dict(ckpt.get("model_cfg") or {})
             grew_on_resume = False
