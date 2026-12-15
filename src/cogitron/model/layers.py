@@ -21,6 +21,39 @@ class LayerNorm(nn.Module):
         return self.scale * x_norm + self.shift
 
 
+class RMSNorm(nn.Module):
+    """RMS normalization with affine parameters compatible with LayerNorm checkpoints."""
+    def __init__(self, emb_dim: int, eps: float = 1e-5) -> None:
+        super().__init__()
+        self.eps = eps
+        self.scale = nn.Parameter(torch.ones(emb_dim))
+        self.shift = nn.Parameter(torch.zeros(emb_dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x_norm = x * torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return self.scale * x_norm + self.shift
+
+
+def _make_norm(emb_dim: int, norm_type: str) -> nn.Module:
+    if norm_type == "layernorm":
+        return LayerNorm(emb_dim)
+    if norm_type == "rmsnorm":
+        return RMSNorm(emb_dim)
+    raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
+
+
+def _apply_rope(x: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+    dim = x.size(-1)
+    if dim % 2:
+        raise ValueError("RoPE requires an even attention head dimension")
+    inv_freq = 1.0 / (10000 ** (torch.arange(0, dim, 2, device=x.device, dtype=torch.float32) / dim))
+    angles = positions.to(torch.float32).unsqueeze(-1) * inv_freq.unsqueeze(0)
+    cos = angles.cos().to(dtype=x.dtype)[None, None, :, :]
+    sin = angles.sin().to(dtype=x.dtype)[None, None, :, :]
+    first, second = x[..., 0::2], x[..., 1::2]
+    return torch.stack((first * cos - second * sin, first * sin + second * cos), dim=-1).flatten(-2)
+
+
 class GELU(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return (
@@ -61,6 +94,7 @@ class MultiHeadAttention(nn.Module):
         dropout: float,
         num_heads: int,
         qkv_bias: bool = False,
+        use_rope: bool = False,
     ) -> None:
         super().__init__()
         assert d_out % num_heads == 0, "d_out must be divisible by num_heads"
@@ -74,6 +108,7 @@ class MultiHeadAttention(nn.Module):
         self.out_proj = nn.Linear(d_out, d_out)
         self.dropout_p = float(dropout)
         self.context_length = int(context_length)
+        self.use_rope = bool(use_rope)
 
     def _project(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         b, num_tokens, _ = x.shape
@@ -85,6 +120,10 @@ class MultiHeadAttention(nn.Module):
     def forward_with_cache(self, x, past_key_value=None):
         queries, keys, values = self._project(x)
         past_len = 0
+        if self.use_rope:
+            positions = torch.arange(past_len, past_len + queries.size(-2), device=x.device)
+            queries = _apply_rope(queries, positions)
+            keys = _apply_rope(keys, positions)
         if past_key_value is not None:
             past_keys, past_values = past_key_value
             past_len = past_keys.size(-2)
@@ -104,6 +143,10 @@ class MultiHeadAttention(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, num_tokens, _ = x.shape
         queries, keys, values = self._project(x)
+        if self.use_rope:
+            positions = torch.arange(num_tokens, device=x.device)
+            queries = _apply_rope(queries, positions)
+            keys = _apply_rope(keys, positions)
 
         if num_tokens > self.context_length:
             raise ValueError(
@@ -130,6 +173,8 @@ class TransformerBlock(nn.Module):
         context_length: int,
         drop_rate: float,
         qkv_bias: bool,
+        norm_type: str = "layernorm",
+        use_rope: bool = False,
     ) -> None:
         super().__init__()
         self.att = MultiHeadAttention(
@@ -139,10 +184,11 @@ class TransformerBlock(nn.Module):
             dropout=drop_rate,
             num_heads=n_heads,
             qkv_bias=qkv_bias,
+            use_rope=use_rope,
         )
         self.ff = FeedForward(emb_dim, drop_rate)
-        self.norm1 = LayerNorm(emb_dim)
-        self.norm2 = LayerNorm(emb_dim)
+        self.norm1 = _make_norm(emb_dim, norm_type)
+        self.norm2 = _make_norm(emb_dim, norm_type)
         self.drop_shortcut = nn.Dropout(drop_rate)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

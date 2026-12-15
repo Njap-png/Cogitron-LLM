@@ -7,7 +7,7 @@ from typing import Any
 import torch
 import torch.nn as nn
 
-from cogitron.model.layers import LayerNorm, TransformerBlock
+from cogitron.model.layers import TransformerBlock, _make_norm
 
 
 class GPTModel(nn.Module):
@@ -21,6 +21,14 @@ class GPTModel(nn.Module):
         n_layers = int(cfg["n_layers"])
         n_heads = int(cfg["n_heads"])
         qkv_bias = bool(cfg.get("qkv_bias", False))
+        self.position_embedding = str(cfg.get("position_embedding", "learned")).lower()
+        self.norm_type = str(cfg.get("norm_type", "layernorm")).lower()
+        if self.position_embedding not in {"learned", "rope"}:
+            raise ValueError("position_embedding must be 'learned' or 'rope'")
+        if self.norm_type not in {"layernorm", "rmsnorm"}:
+            raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
+        if self.position_embedding == "rope" and (emb_dim // n_heads) % 2:
+            raise ValueError("RoPE requires an even attention head dimension")
 
         self.tok_emb = nn.Embedding(vocab_size, emb_dim)
         self.pos_emb = nn.Embedding(context_length, emb_dim)
@@ -33,11 +41,13 @@ class GPTModel(nn.Module):
                     context_length=context_length,
                     drop_rate=drop_rate,
                     qkv_bias=qkv_bias,
+                    norm_type=self.norm_type,
+                    use_rope=self.position_embedding == "rope",
                 )
                 for _ in range(n_layers)
             ]
         )
-        self.final_norm = LayerNorm(emb_dim)
+        self.final_norm = _make_norm(emb_dim, self.norm_type)
         self.out_head = nn.Linear(emb_dim, vocab_size, bias=False)
 
     def forward(self, in_idx: torch.Tensor) -> torch.Tensor:
@@ -47,8 +57,9 @@ class GPTModel(nn.Module):
                 f"Sequence length {seq_len} exceeds context_length {self.cfg['context_length']}"
             )
         tok_embeds = self.tok_emb(in_idx)
-        pos_embeds = self.pos_emb(torch.arange(seq_len, device=in_idx.device))
-        x = self.drop_emb(tok_embeds + pos_embeds)
+        if self.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(torch.arange(seq_len, device=in_idx.device))
+        x = self.drop_emb(tok_embeds)
         x = self.trf_blocks(x)
         x = self.final_norm(x)
         return self.out_head(x)
@@ -61,7 +72,10 @@ class GPTModel(nn.Module):
         if total_len > int(self.cfg["context_length"]):
             raise ValueError(f"Cached sequence length {total_len} exceeds context_length {self.cfg['context_length']}")
         positions = torch.arange(past_len, total_len, device=in_idx.device)
-        x = self.drop_emb(self.tok_emb(in_idx) + self.pos_emb(positions))
+        tok_embeds = self.tok_emb(in_idx)
+        if self.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(positions)
+        x = self.drop_emb(tok_embeds)
         presents = []
         for i, block in enumerate(self.trf_blocks):
             past = past_key_values[i] if past_key_values is not None else None
@@ -192,3 +206,31 @@ def generate_text_batch(model: GPTModel, input_ids: torch.Tensor, max_new_tokens
     if input_ids.ndim != 2 or input_ids.size(0) == 0 or input_ids.size(1) == 0:
         raise ValueError("input_ids must be a non-empty 2D tensor")
     return generate_text(model, input_ids, max_new_tokens, context_size, **generation_kwargs)
+
+
+@torch.no_grad()
+def generate_text_stream(model, idx, max_new_tokens, context_size, **generation_kwargs):
+    """Yield one generated token tensor at a time; use generate_text for max throughput."""
+    eos_id = generation_kwargs.pop("eos_id", None)
+    min_new_tokens = int(generation_kwargs.pop("min_new_tokens", 0))
+    stop_sequences = [list(s) for s in generation_kwargs.pop("stop_sequences", [])]
+    seed = generation_kwargs.pop("seed", None)
+    if min_new_tokens < 0 or min_new_tokens > max_new_tokens:
+        raise ValueError("min_new_tokens must be between 0 and max_new_tokens.")
+    if any(not stop for stop in stop_sequences):
+        raise ValueError("stop_sequences cannot contain empty sequences.")
+    result = idx
+    for step in range(max_new_tokens):
+        out = generate_text(model, result, 1, context_size, eos_id=None,
+                            seed=None if seed is None else seed + step, **generation_kwargs)
+        token = out[:, -1:]
+        result = torch.cat((result, token), dim=1)
+        yield token
+        generated = step + 1
+        if generated >= min_new_tokens:
+            if eos_id is not None and bool(token.eq(eos_id).all()):
+                break
+            if any(result.size(1) >= len(stop) and
+                   bool((result[:, -len(stop):] == torch.tensor(stop, device=result.device)).all())
+                   for stop in stop_sequences):
+                break
