@@ -211,16 +211,18 @@ def generate_cmd(
     help="Checkpoint to publish",
 )
 @click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
+@click.option("--dataset", default=None, help="Training corpus, for the model card")
 @click.option("--private", is_flag=True, help="Create a private model repo")
 @click.option("--message", "-m", default=None, help="Commit message")
 def publish_cmd(
     repo: str,
     checkpoint: str,
     tokenizer_dir: str,
+    dataset: str | None,
     private: bool,
     message: str | None,
 ) -> None:
-    """Publish the checkpoint + model card to the Hugging Face Hub."""
+    """Export to Transformers format and publish to the Hugging Face Hub."""
     from cogitron.publish import publish_checkpoint
 
     result = publish_checkpoint(
@@ -229,6 +231,7 @@ def publish_cmd(
         private=private,
         message=message,
         tokenizer_dir=tokenizer_dir,
+        dataset=dataset,
         log=click.echo,
     )
     click.echo(json.dumps(result, indent=2))

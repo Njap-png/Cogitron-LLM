@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 CODE_URL = "https://github.com/Njap-png/Cogitron-LLM"
@@ -32,10 +33,22 @@ def _read_latest_metric(path: Path) -> dict[str, Any]:
     return latest
 
 
+def _dataset_frontmatter(dataset: str | None) -> str:
+    if not dataset:
+        return ""
+    value = dataset.removeprefix("hf://").strip()
+    if not value or " " in value or value.startswith(("data/", "http://", "https://")):
+        return ""
+    if value.count("/") != 1:
+        return ""
+    return f"datasets:\n- {value}\n"
+
+
 def build_model_card(
     sidecar: dict[str, Any],
     metric: dict[str, Any] | None = None,
     repo_id: str | None = None,
+    dataset: str | None = None,
 ) -> str:
     """Render a Hugging Face model card from checkpoint metadata."""
     metric = metric or {}
@@ -59,20 +72,27 @@ def build_model_card(
     val_text = f"{val_loss:.6f}" if isinstance(val_loss, (int, float)) else "—"
     train_text = f"{train_loss:.6f}" if isinstance(train_loss, (int, float)) else "—"
     repo_line = f"\nModel repo: https://huggingface.co/{repo_id}" if repo_id else ""
+    dataset_text = dataset or "the training corpus configured for this checkpoint"
+    dataset_meta = _dataset_frontmatter(dataset)
+    load_repo = repo_id or "user/Cogitron-LLM"
 
     return f"""---
-library_name: pytorch
+library_name: transformers
+pipeline_tag: text-generation
 tags:
 - cogitron
 - gpt
 - from-scratch
 - language-model
----
+{dataset_meta}---
 
 # Cogitron
 
 Cogitron is a GPT-style language model trained from scratch with
 [Cogitron]({CODE_URL}): ingest → pretraining → RSI → autonomous architecture growth.{repo_line}
+
+This is a research checkpoint, not a general-purpose assistant. It is small
+({params_text} parameters) and should be evaluated on the data it was trained on.
 
 ## Checkpoint
 
@@ -83,16 +103,38 @@ Cogitron is a GPT-style language model trained from scratch with
 | Architecture | {arch} |
 | Validation loss | {val_text} |
 | Train loss | {train_text} |
+| Training data | {dataset_text} |
 
 ## Files
 
-- `latest.pt` — PyTorch checkpoint (`model_state`, `model_cfg`, `step`)
-- `latest.json` — checkpoint metadata (step, parameters, shape)
-- `latest.yaml` — training config used for the run
-- `metrics.jsonl` — evaluation history
-- `tokenizer/` — tokenizer files (when present)
+- `model.safetensors` — weights in standard Transformers format
+- `config.json`, `configuration_cogitron.py`, `modeling_cogitron.py` — model config + remote code
+- `generation_config.json` — default generation settings
+- `tokenizer.json`, `tokenizer_config.json`, `cogitron_tokenizer.json` — tokenizer at the repo root
+- `latest.pt` — native PyTorch checkpoint (`model_state`, `optimizer_state`, `model_cfg`, `step`)
+- `latest.json`, `latest.yaml`, `metrics.jsonl` — checkpoint metadata and training history
 
-## Load it
+## Use with Transformers
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+repo = "{load_repo}"
+tokenizer = AutoTokenizer.from_pretrained(repo)
+model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
+
+inputs = tokenizer("Once upon a time", return_tensors="pt")
+output = model.generate(
+    **inputs,
+    max_new_tokens=80,
+    do_sample=True,
+    top_k=50,
+    temperature=0.9,
+)
+print(tokenizer.decode(output[0], skip_special_tokens=True))
+```
+
+## Use with native Cogitron
 
 ```python
 import torch
@@ -114,11 +156,19 @@ def publish_checkpoint(
     private: bool = False,
     message: str | None = None,
     tokenizer_dir: str | Path | None = None,
+    dataset: str | None = None,
     token: str | None = None,
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """Upload a checkpoint, sidecars, tokenizer and model card in one HF commit."""
+    """Export, then upload a checkpoint and model card in one HF commit."""
     from huggingface_hub import CommitOperationAdd, HfApi
+    from huggingface_hub.utils import disable_progress_bars
+
+    from cogitron.hf_export import export_hf_checkpoint
+
+    # Background shells can have an invalid stderr handle; hub progress bars
+    # would otherwise raise OSError while flushing during a large upload.
+    disable_progress_bars()
 
     ckpt = Path(checkpoint)
     if not ckpt.exists():
@@ -134,34 +184,48 @@ def publish_checkpoint(
     step = sidecar.get("step", "latest")
     commit_message = message or f"Publish checkpoint step {step}"
 
-    operations = [CommitOperationAdd(path_in_repo=ckpt.name, path_or_fileobj=str(ckpt))]
-    for path in (sidecar_path, config_path, metrics_path):
-        if path.exists():
-            operations.append(CommitOperationAdd(path_in_repo=path.name, path_or_fileobj=str(path)))
+    with TemporaryDirectory(prefix="cogitron-hf-") as tmp:
+        manifest = export_hf_checkpoint(
+            ckpt,
+            tmp,
+            tokenizer_dir=tokenizer_dir,
+        )
+        if log:
+            log(
+                f"exported Transformers weights · {manifest['params']:,} params · "
+                f"{manifest['weights_bytes'] / 1_000_000:.1f} MB"
+            )
 
-    tokenizer = Path(tokenizer_dir) if tokenizer_dir else None
-    if tokenizer and tokenizer.is_dir():
-        for file in sorted(tokenizer.iterdir()):
-            if file.is_file():
+        operations = [
+            CommitOperationAdd(
+                path_in_repo=name,
+                path_or_fileobj=str(Path(tmp) / name),
+            )
+            for name in manifest["files"]
+            if name != "README.md"
+        ]
+
+        for path in (ckpt, sidecar_path, config_path, metrics_path):
+            if path.exists():
                 operations.append(
-                    CommitOperationAdd(path_in_repo=f"tokenizer/{file.name}", path_or_fileobj=str(file))
+                    CommitOperationAdd(path_in_repo=path.name, path_or_fileobj=str(path))
                 )
 
-    card = build_model_card(sidecar, metric, repo_id)
-    operations.append(
-        CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=card.encode("utf-8"))
-    )
+        card = build_model_card(sidecar, metric, repo_id, dataset=dataset)
+        operations.append(
+            CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=card.encode("utf-8"))
+        )
 
-    if log:
-        log(f"publishing {ckpt} -> {repo_id}")
-    api = HfApi(token=token)
-    api.create_repo(repo_id=repo_id, repo_type="model", private=private, exist_ok=True)
-    commit = api.create_commit(
-        repo_id=repo_id,
-        repo_type="model",
-        operations=operations,
-        commit_message=commit_message,
-    )
+        if log:
+            log(f"publishing {ckpt} -> {repo_id}")
+        api = HfApi(token=token)
+        api.create_repo(repo_id=repo_id, repo_type="model", private=private, exist_ok=True)
+        commit = api.create_commit(
+            repo_id=repo_id,
+            repo_type="model",
+            operations=operations,
+            commit_message=commit_message,
+        )
 
     if log:
         log(f"published {len(operations)} files · commit {commit.oid[:7]}")
@@ -171,4 +235,6 @@ def publish_checkpoint(
         "commit": commit.oid,
         "files": [op.path_in_repo for op in operations],
         "step": step,
+        "params": manifest["params"],
+        "safetensors_bytes": manifest["weights_bytes"],
     }

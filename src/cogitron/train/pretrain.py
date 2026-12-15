@@ -296,7 +296,7 @@ def pretrain(
     tokens = 0
     t0 = time.time()
     train_iter = iter(train_loader)
-    pbar = tqdm(total=max_steps, initial=start_step, desc="pretrain")
+    pbar = tqdm(total=max_steps, initial=start_step, desc="pretrain", disable=None)
 
     optimizer.zero_grad(set_to_none=True)
     while step < max_steps:
@@ -343,10 +343,6 @@ def pretrain(
             }
             with (out_dir / "metrics.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps(metrics) + "\n")
-            tqdm.write(
-                f"step={step} train_loss={metrics['train_loss']:.4f} "
-                f"val_loss={val_loss:.4f} lr={lr:.2e}"
-            )
             if log:
                 log(
                     f"step {step}/{max_steps} · train {metrics['train_loss']:.4f} · "

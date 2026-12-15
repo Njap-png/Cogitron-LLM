@@ -190,7 +190,7 @@ def load_texts_from_source(
         ds = load_dataset(dataset_id, split=split, **kwargs)
         columns = list(ds.column_names)
         col = _pick_text_column(columns, text_column)
-        for row in tqdm(ds, desc=f"ingest {dataset_id}"):
+        for row in tqdm(ds, desc=f"ingest {dataset_id}", disable=None):
             val = row[col]
             if val is None:
                 continue
@@ -205,7 +205,7 @@ def load_texts_from_source(
         use_split = "train" if "train" in dsd else next(iter(dsd.keys()))
         ds = dsd[use_split]
         col = _pick_text_column(list(ds.column_names), text_column)
-        for row in tqdm(ds, desc=f"ingest {dataset_id}:{use_split}"):
+        for row in tqdm(ds, desc=f"ingest {dataset_id}:{use_split}", disable=None):
             val = row[col]
             if val is None:
                 continue

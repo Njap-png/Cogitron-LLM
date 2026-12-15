@@ -85,16 +85,47 @@ cogitron dashboard --port 7860
 
 ## Publish the model to Hugging Face
 
-GitHub hosts the code; **Hugging Face** hosts the weights.
+GitHub hosts the code; **Hugging Face** hosts both the native checkpoint and a standard Transformers export.
 
 ```bash
 huggingface-cli login                  # first time only
 cogitron publish -r teddyoas/Cogitron-LLM
 ```
 
-Published model: [teddyoas/Cogitron-LLM](https://huggingface.co/teddyoas/Cogitron-LLM) (checkpoint step 500).
+Published model: [teddyoas/Cogitron-LLM](https://huggingface.co/teddyoas/Cogitron-LLM).
 
-This uploads `latest.pt`, `latest.json`, `latest.yaml`, `metrics.jsonl`, the tokenizer files, and a generated model card in one commit. Options: `-k/--checkpoint`, `--tokenizer-dir`, `--private`, `-m/--message`.
+Each publish exports and uploads:
+
+- `model.safetensors` + `config.json` + `configuration_cogitron.py` + `modeling_cogitron.py` + `generation_config.json` — standard Transformers remote-code model
+- tokenizer files at the repository root — `AutoTokenizer.from_pretrained(repo)` works
+- `latest.pt`, `latest.json`, `latest.yaml`, `metrics.jsonl` — native Cogitron checkpoint and history
+- a generated model card
+
+Load the standard export with:
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+repo = "teddyoas/Cogitron-LLM"
+tokenizer = AutoTokenizer.from_pretrained(repo)
+model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
+```
+
+Options: `-k/--checkpoint`, `--tokenizer-dir`, `--dataset`, `--private`, `-m/--message`.
+
+## Train on TinyStories
+
+`configs/tinystories.yaml` is a CPU-friendly 4-layer / 192-dim / context-128 recipe. Ingest a capped subset, train, then publish:
+
+```bash
+cogitron ingest -s hf://roneneldan/TinyStories -c configs/tinystories.yaml \
+  -o data/tinystories --split train --max-samples 50000
+cogitron train -c configs/tinystories.yaml
+cogitron publish -r teddyoas/Cogitron-LLM \
+  -k checkpoints/tinystories/latest.pt \
+  --tokenizer-dir data/tinystories/tokenizer \
+  --dataset roneneldan/TinyStories
+```
 
 ## Key API endpoints
 
@@ -114,11 +145,14 @@ This uploads `latest.pt`, `latest.json`, `latest.yaml`, `metrics.jsonl`, the tok
 
 ```
 configs/default.yaml       # all hyperparameters + growth policy
+configs/tinystories.yaml   # CPU-friendly TinyStories recipe
 configs/live.yaml          # written by evolve/autopilot; dashboard uses it automatically
 src/cogitron/
   model/                   # attention, blocks, GPT (book Ch. 3–4)
   data/                    # HF/URL ingest + causal dataset (Ch. 2 / HF course)
   train/                   # pretrain (Ch. 5), RSI, evolve, weight-growing transplant
+  hf_template/             # Transformers remote-code config + modeling files
+  hf_export.py             # checkpoint -> model.safetensors + config + tokenizer
   dashboard/               # FastAPI + live control plane + static UI
   cli.py                   # cogitron [dashboard|ingest|train|rsi|evolve|generate|publish|info]
 start.bat / start.sh       # one-click dashboard launchers

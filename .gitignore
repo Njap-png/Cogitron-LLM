@@ -12,6 +12,7 @@ venv/
 .mypy_cache/
 data/raw/
 data/processed/
+data/tinystories/
 checkpoints/
 configs/live.yaml
 *.pt
