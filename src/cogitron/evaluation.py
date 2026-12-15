@@ -23,6 +23,7 @@ def evaluate_perplexity(
     total_loss = 0.0
     total_tokens = 0
     correct_tokens = 0
+    top5_correct_tokens = 0
     try:
         for batch in batches:
             if "input_ids" not in batch or "labels" not in batch:
@@ -43,7 +44,10 @@ def evaluate_perplexity(
             loss_sum = F.cross_entropy(flat_logits, flat_labels, ignore_index=-100, reduction="sum")
             total_loss += float(loss_sum.item())
             total_tokens += int(valid.sum().item())
-            correct_tokens += int((flat_logits.argmax(dim=-1)[valid] == flat_labels[valid]).sum().item())
+            valid_logits, valid_labels = flat_logits[valid], flat_labels[valid]
+            correct_tokens += int((valid_logits.argmax(dim=-1) == valid_labels).sum().item())
+            top_k = min(5, valid_logits.size(-1))
+            top5_correct_tokens += int((valid_logits.topk(top_k, dim=-1).indices == valid_labels.unsqueeze(-1)).any(dim=-1).sum().item())
     finally:
         model.train(was_training)
     if total_tokens == 0:
@@ -53,6 +57,8 @@ def evaluate_perplexity(
         "loss": mean_loss,
         "perplexity": math.exp(min(mean_loss, 80.0)),
         "accuracy": correct_tokens / total_tokens,
+        "top5_accuracy": top5_correct_tokens / total_tokens,
+        "top5_correct_tokens": top5_correct_tokens,
         "correct_tokens": correct_tokens,
         "tokens": total_tokens,
     }
@@ -79,3 +85,27 @@ def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
             "perplexity_delta": perplexity - base_ppl, "improved": loss < base_loss,
             "baseline": baseline_name}
     return compared
+
+ 
+def summarize_generalization(train, validation, test=None, *, max_loss_gap: float = 0.5) -> dict[str, object]:
+    """Report train-to-held-out loss gaps as diagnostic signals."""
+    if max_loss_gap < 0:
+        raise ValueError("max_loss_gap must be non-negative")
+    datasets = {"train": train, "validation": validation}
+    if test is not None:
+        datasets["test"] = test
+    for name, metrics in datasets.items():
+        loss = float(metrics["loss"])
+        if not math.isfinite(loss) or loss < 0:
+            raise ValueError(f"{name} loss must be finite and non-negative")
+    train_loss = float(train["loss"])
+    gaps = {name: float(metrics["loss"]) - train_loss for name, metrics in datasets.items() if name != "train"}
+    flagged = [name for name, gap in gaps.items() if gap > max_loss_gap]
+    return {
+        "losses": {name: float(metrics["loss"]) for name, metrics in datasets.items()},
+        "loss_gaps_vs_train": gaps,
+        "max_loss_gap": max_loss_gap,
+        "status": "warn" if flagged else "pass",
+        "warnings": [f"{name}_generalization_gap" for name in flagged],
+        "note": "Loss gaps are diagnostic; compare representative, leakage-free splits.",
+    }

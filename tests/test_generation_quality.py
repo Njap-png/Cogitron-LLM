@@ -1,4 +1,6 @@
-from cogitron.generation_quality import audit_generation
+import pytest
+
+from cogitron.generation_quality import audit_generation, audit_generation_suite
 
 
 def test_generation_audit_flags_empty_output():
@@ -17,3 +19,21 @@ def test_generation_audit_flags_repetitive_and_prompt_echo_output():
 def test_generation_audit_accepts_nonempty_varied_output():
     report = audit_generation("Tell me a story", "A small fox crossed the quiet meadow at sunrise.")
     assert report["status"] == "pass"
+
+ 
+def test_fixed_generation_suite_aggregates_regressions():
+    report = audit_generation_suite([
+        {"prompt": "Tell a story", "output": "A fox ran through the green forest."},
+        {"prompt": "Repeat", "output": ""},
+    ])
+    assert report["case_count"] == 2
+    assert report["passed"] == 1
+    assert report["warned"] == 1
+    assert report["status"] == "warn"
+
+
+def test_generation_suite_rejects_empty_or_incomplete_cases():
+    with pytest.raises(ValueError, match="At least one"):
+        audit_generation_suite([])
+    with pytest.raises(ValueError, match="requires prompt and output"):
+        audit_generation_suite([{"prompt": "Hello"}])

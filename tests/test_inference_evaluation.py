@@ -6,7 +6,7 @@ import pytest
 import torch
 from torch import nn
 
-from cogitron.evaluation import evaluate_perplexity
+from cogitron.evaluation import evaluate_perplexity, summarize_generalization
 from cogitron.model.gpt import GPTModel, generate_text, generate_text_batch
 
 
@@ -124,3 +124,26 @@ def test_evaluation_restores_mode_when_batch_validation_fails():
             {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0]])}
         ])
     assert model.training is True
+
+ 
+def test_evaluation_reports_top5_accuracy():
+    model = FixedLogitsModel([1.0, 0.9, 0.8, 0.7, 0.6, 0.5])
+    result = evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[4]])}])
+    assert result["accuracy"] == 0.0
+    assert result["top5_accuracy"] == 1.0
+    assert result["top5_correct_tokens"] == 1
+
+
+def test_generalization_summary_flags_held_out_loss_gap():
+    report = summarize_generalization({"loss": 1.0}, {"loss": 1.8}, {"loss": 1.7}, max_loss_gap=0.5)
+    assert report["status"] == "warn"
+    assert report["loss_gaps_vs_train"]["validation"] == pytest.approx(0.8)
+    assert report["loss_gaps_vs_train"]["test"] == pytest.approx(0.7)
+    assert "validation_generalization_gap" in report["warnings"]
+
+
+def test_generalization_summary_validates_threshold_and_losses():
+    with pytest.raises(ValueError, match="non-negative"):
+        summarize_generalization({"loss": 1.0}, {"loss": 1.2}, max_loss_gap=-1)
+    with pytest.raises(ValueError, match="finite"):
+        summarize_generalization({"loss": 1.0}, {"loss": float("nan")})

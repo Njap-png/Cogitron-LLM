@@ -212,3 +212,15 @@ start.bat / start.sh       # one-click dashboard launchers
 ### Held-out test split and memory planning
 
 Ingestion now creates deterministic, disjoint `train/`, `val/`, and `test/` datasets. Set `data.train_ratio` and `data.test_ratio` (their sum must be below 1), or pass `--train-ratio` and `--test-ratio`. Evaluate validation and test separately with `cogitron evaluate --checkpoint ... --dataset data/processed/val --test-dataset data/processed/test`. The `info` command also reports analytical parameter and memory estimates; estimates exclude activations and runtime overhead.
+
+ 
+## Evaluation and generation regression checks
+
+Evaluation reports token-level top-1 and top-5 accuracy alongside loss and perplexity.
+Use `summarize_generalization(train_metrics, validation_metrics, test_metrics)` from
+`cogitron.evaluation` to inspect held-out loss gaps; warnings are diagnostic, not a
+standalone measure of model quality. For repeatable generation checks, keep a fixed
+set of prompts and deterministic outputs (for example, greedy decoding with
+`temperature=0`) and pass prompt/output cases to `audit_generation_suite` from
+`cogitron.generation_quality`. It reports per-case warnings and aggregate counts,
+without claiming to score semantic quality.
