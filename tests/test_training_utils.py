@@ -3,6 +3,7 @@ import torch
 
 from cogitron.train.pretrain import (
     _atomic_torch_save,
+    _calc_loss_batch,
     _rescale_partial_gradients,
     _validate_training_settings,
 )
@@ -81,3 +82,25 @@ def test_atomic_checkpoint_write_replaces_file_after_success(tmp_path):
 
     assert torch.load(path, weights_only=True) == {"step": 7}
     assert list(tmp_path.glob(".latest.pt.*.tmp")) == []
+
+
+class UnevenTokenModel(torch.nn.Module):
+    def forward(self, input_ids):
+        return torch.tensor([[[2.0, 0.0]]], dtype=torch.float32).expand(
+            input_ids.size(0), input_ids.size(1), -1
+        )
+
+
+def test_loss_sum_reduction_ignores_padding_for_token_weighted_evaluation():
+    model = UnevenTokenModel()
+    inputs = torch.tensor([[0, 0, 0], [0, 0, 0]])
+    labels = torch.tensor([[0, -100, -100], [0, 0, 0]])
+
+    summed = _calc_loss_batch(inputs, labels, model, reduction="sum")
+    mean = _calc_loss_batch(inputs, labels, model)
+
+    assert summed.item() == pytest.approx(mean.item() * 4)
+    expected = torch.nn.functional.cross_entropy(
+        torch.tensor([[2.0, 0.0]]).expand(4, 2), torch.zeros(4, dtype=torch.long)
+    )
+    assert mean.item() == pytest.approx(expected.item())
