@@ -224,3 +224,9 @@ set of prompts and deterministic outputs (for example, greedy decoding with
 `temperature=0`) and pass prompt/output cases to `audit_generation_suite` from
 `cogitron.generation_quality`. It reports per-case warnings and aggregate counts,
 without claiming to score semantic quality.
+
+ 
+To include the training split in the same report, pass `--train-dataset data/processed/train`.
+The CLI then reports train, validation, and optional test metrics plus a configurable
+generalization warning threshold (`--max-loss-gap 0.5`). This compares losses from the
+same checkpoint and tokenizer; it does not replace checking split leakage or corpus quality.

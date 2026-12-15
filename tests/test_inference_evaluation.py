@@ -147,3 +147,16 @@ def test_generalization_summary_validates_threshold_and_losses():
         summarize_generalization({"loss": 1.0}, {"loss": 1.2}, max_loss_gap=-1)
     with pytest.raises(ValueError, match="finite"):
         summarize_generalization({"loss": 1.0}, {"loss": float("nan")})
+
+ 
+def test_checkpoint_comparison_rejects_nonfinite_metrics_and_negative_tokens():
+    from cogitron.evaluation import compare_evaluation_results
+    with pytest.raises(ValueError, match="finite"):
+        compare_evaluation_results({"bad": {"loss": float("nan"), "perplexity": 2}})
+    with pytest.raises(ValueError, match="token count"):
+        compare_evaluation_results({"bad": {"loss": 1, "perplexity": 2, "tokens": -1}})
+
+
+def test_generalization_rejects_nonfinite_gap_threshold():
+    with pytest.raises(ValueError, match="finite"):
+        summarize_generalization({"loss": 1}, {"loss": 2}, max_loss_gap=float("inf"))

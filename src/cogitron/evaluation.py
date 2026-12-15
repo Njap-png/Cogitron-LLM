@@ -71,17 +71,24 @@ def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
     baseline_name = baseline or next(iter(results))
     if baseline_name not in results:
         raise ValueError(f"Unknown baseline checkpoint: {baseline_name}")
-    base_loss = float(results[baseline_name]["loss"])
-    base_ppl = float(results[baseline_name]["perplexity"])
-    if base_loss < 0 or base_ppl <= 0:
-        raise ValueError("Evaluation loss must be non-negative and perplexity positive")
+    def validated_metrics(name: str, result: dict[str, float | int]) -> tuple[float, float, int]:
+        try:
+            loss, perplexity = float(result["loss"]), float(result["perplexity"])
+            tokens = int(result.get("tokens", 0))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Missing or invalid evaluation metrics for {name}") from exc
+        if not math.isfinite(loss) or loss < 0 or not math.isfinite(perplexity) or perplexity <= 0:
+            raise ValueError(f"Invalid evaluation metrics for {name}: loss/perplexity must be finite and in range")
+        if tokens < 0:
+            raise ValueError(f"Invalid token count for {name}")
+        return loss, perplexity, tokens
+
+    base_loss, base_ppl, _ = validated_metrics(baseline_name, results[baseline_name])
     compared = {}
     for name, result in results.items():
-        loss, perplexity = float(result["loss"]), float(result["perplexity"])
-        if loss < 0 or perplexity <= 0:
-            raise ValueError(f"Invalid evaluation metrics for {name}")
+        loss, perplexity, tokens = validated_metrics(name, result)
         compared[name] = {"loss": loss, "perplexity": perplexity,
-            "tokens": int(result.get("tokens", 0)), "loss_delta": loss - base_loss,
+            "tokens": tokens, "loss_delta": loss - base_loss,
             "perplexity_delta": perplexity - base_ppl, "improved": loss < base_loss,
             "baseline": baseline_name}
     return compared
@@ -89,8 +96,8 @@ def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
  
 def summarize_generalization(train, validation, test=None, *, max_loss_gap: float = 0.5) -> dict[str, object]:
     """Report train-to-held-out loss gaps as diagnostic signals."""
-    if max_loss_gap < 0:
-        raise ValueError("max_loss_gap must be non-negative")
+    if not math.isfinite(max_loss_gap) or max_loss_gap < 0:
+        raise ValueError("max_loss_gap must be finite and non-negative")
     datasets = {"train": train, "validation": validation}
     if test is not None:
         datasets["test"] = test
