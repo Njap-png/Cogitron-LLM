@@ -76,6 +76,10 @@ cogitron evolve --autonomous --max-generations 3
 # Generate
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time"
 
+# Tune sampling: nucleus probability, repetition penalty, and reproducible seed
+cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" \\
+  --top-p 0.9 --repetition-penalty 1.15 --seed 42
+
 # Inspect parameter count
 cogitron info -c configs/default.yaml
 
