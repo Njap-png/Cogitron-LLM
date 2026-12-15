@@ -86,6 +86,8 @@ def generate_text(
     top_p: float = 1.0,
     repetition_penalty: float = 1.0,
     seed: int | None = None,
+    min_new_tokens: int = 0,
+    stop_sequences: list[list[int]] | None = None,
 ) -> torch.Tensor:
     """Generate tokens with optional top-k/top-p sampling and repetition control."""
     if not 0.0 < top_p <= 1.0:
@@ -105,6 +107,8 @@ def generate_text(
 
     past_key_values = None
     logits = None
+    generated = 0
+    finished = torch.zeros(idx.size(0), dtype=torch.bool, device=idx.device)
     for _ in range(max_new_tokens):
         if past_key_values is None or idx.size(1) > context_size:
             idx_cond = idx[:, -context_size:]
@@ -128,6 +132,8 @@ def generate_text(
                 )
                 logits[batch_index, seen_tokens] = adjusted
 
+        if generated < min_new_tokens and eos_id is not None:
+            logits[:, eos_id] = float("-inf")
         if temperature > 0:
             logits = logits / temperature
 
@@ -154,10 +160,24 @@ def generate_text(
             probs = torch.softmax(logits, dim=-1)
             idx_next = torch.multinomial(probs, num_samples=1, generator=generator)
 
-        if eos_id is not None and torch.all(idx_next.view(-1) == eos_id):
-            break
-
+        # Keep already-finished batch rows stable while the remaining rows continue.
+        if eos_id is not None:
+            replacement = torch.full_like(idx_next, eos_id)
+        else:
+            replacement = idx[:, -1:]
+        idx_next = torch.where(finished[:, None], replacement, idx_next)
         idx = torch.cat((idx, idx_next), dim=1)
+        generated += 1
+
+        if generated >= min_new_tokens:
+            if eos_id is not None:
+                finished |= idx_next.view(-1).eq(eos_id)
+            for stop in normalized_stops:
+                if idx.size(1) >= len(stop):
+                    matched = torch.tensor(stop, dtype=idx.dtype, device=idx.device)
+                    finished |= (idx[:, -len(stop):] == matched).all(dim=1)
+        if bool(finished.all()):
+            break
     return idx
 
 @torch.no_grad()

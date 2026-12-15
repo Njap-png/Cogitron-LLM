@@ -22,6 +22,8 @@ def generate_from_checkpoint(
     seed: int | None = None,
     device_name: str = "auto",
     eos_id: int | None = None,
+    min_new_tokens: int = 0,
+    stop_sequences: list[str] | None = None,
 ) -> str:
     device = resolve_device(device_name)
     ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
@@ -49,5 +51,7 @@ def generate_from_checkpoint(
         repetition_penalty=repetition_penalty,
         seed=seed,
         eos_id=eos_id,
+        min_new_tokens=min_new_tokens,
+        stop_sequences=[tokenizer.encode(s) for s in (stop_sequences or [])],
     )
     return tokenizer.decode(out[0].tolist())

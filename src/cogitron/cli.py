@@ -173,7 +173,9 @@ def rsi_cmd(config: str, cycles: int | None, device: str | None) -> None:
 @click.option("--checkpoint", "-k", required=True, help="Path to .pt checkpoint")
 @click.option("--prompt", "-p", required=True)
 @click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
-@click.option("--max-new-tokens", type=int, default=100)
+@click.option("--max-new-tokens", type=click.IntRange(min=0), default=100)
+@click.option("--min-new-tokens", type=click.IntRange(min=0), default=0, help="Do not stop before this many generated tokens")
+@click.option("--stop-sequence", multiple=True, help="Text that ends generation when emitted; may be repeated")
 @click.option("--temperature", type=float, default=1.0)
 @click.option("--top-k", type=int, default=50, help="Keep only the top K logits; use 0 to disable")
 @click.option("--top-p", type=click.FloatRange(min=0.0, max=1.0, min_open=True), default=1.0, show_default=True, help="Nucleus sampling probability threshold")
@@ -185,6 +187,8 @@ def generate_cmd(
     prompt: str,
     tokenizer_dir: str,
     max_new_tokens: int,
+    min_new_tokens: int,
+    stop_sequence: tuple[str, ...],
     temperature: float,
     top_k: int,
     top_p: float,
@@ -200,6 +204,8 @@ def generate_cmd(
         prompt,
         tokenizer_dir=tokenizer_dir,
         max_new_tokens=max_new_tokens,
+        min_new_tokens=min_new_tokens,
+        stop_sequences=list(stop_sequence),
         temperature=temperature,
         top_k=top_k,
         top_p=top_p,
@@ -208,6 +214,34 @@ def generate_cmd(
         device_name=device,
     )
     click.echo(text)
+
+
+@main.command("benchmark")
+@click.option("--checkpoint", "-k", required=True, help="Path to a native Cogitron checkpoint")
+@click.option("--prompt", "-p", required=True)
+@click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
+@click.option("--new-tokens", type=click.IntRange(min=1), default=64, show_default=True)
+@click.option("--warmup", type=click.IntRange(min=0), default=2, show_default=True)
+@click.option("--repeats", type=click.IntRange(min=1), default=3, show_default=True)
+@click.option("--device", default="auto")
+def benchmark_cmd(checkpoint: str, prompt: str, tokenizer_dir: str, new_tokens: int, warmup: int, repeats: int, device: str) -> None:
+    """Benchmark generation latency, throughput, and peak device memory."""
+    import torch
+    from cogitron.data.tokenizer import CogitronTokenizer
+    from cogitron.benchmark import benchmark_generation
+    from cogitron.model.gpt import GPTModel
+    from cogitron.utils import resolve_device
+
+    target_device = resolve_device(device)
+    checkpoint_data = torch.load(checkpoint, map_location=target_device, weights_only=False)
+    model = GPTModel(checkpoint_data["model_cfg"])
+    model.load_state_dict(checkpoint_data["model_state"])
+    model.to(target_device).eval()
+    tokenizer = CogitronTokenizer.load(tokenizer_dir)
+    ids = tokenizer.encode(prompt, max_length=int(model.cfg["context_length"]))
+    input_ids = torch.tensor([ids or [0]], dtype=torch.long, device=target_device)
+    result = benchmark_generation(model, input_ids, max_new_tokens=new_tokens, context_size=int(model.cfg["context_length"]), warmup=warmup, repeats=repeats)
+    click.echo(json.dumps(result, indent=2))
 
 
 @main.command("evaluate")

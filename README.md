@@ -35,7 +35,7 @@ Already installed? `.venv\Scripts\python.exe -m cogitron` works without activati
 
 Inference uses per-layer KV caching to avoid recomputing prompt tokens at every generation step. Equal-token-length prompts can be generated together with the batch generation API. Run `cogitron evaluate` to measure token-weighted validation loss and perplexity.
 
-Training checkpoints preserve optimizer, precision-scaler, scheduler configuration, and Python/NumPy/PyTorch RNG states for consistent resume. CUDA training supports BF16 and FP16 autocast (FP16 uses gradient scaling); model master weights remain FP32. Training metrics are appended to `metrics.jsonl` with rolling train loss, validation loss, learning rate, gradient norm, precision, and throughput.
+Training checkpoints preserve optimizer, precision-scaler, scheduler configuration, and Python/NumPy/PyTorch RNG states for consistent resume. DataLoader workers, pinned memory, persistent workers, and prefetch depth are configurable under `data:`; pinned memory defaults off and persistent workers/prefetch apply only when workers are enabled. CUDA training supports BF16 and FP16 autocast (FP16 uses gradient scaling); model master weights remain FP32. Training metrics are appended to `metrics.jsonl` with rolling train loss, validation loss, learning rate, gradient norm, precision, and throughput.
 
 The UI polls `/api/status` and updates itself: parameter counts, layer bars, loss sparkline,
 generation timeline and console all refresh while jobs run. When the architecture grows you get a
@@ -81,11 +81,14 @@ cogitron evolve --once
 cogitron evolve --autonomous --max-generations 3
 
 # Generate
-cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time"
+cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" --min-new-tokens 12 --stop-sequence "</|endoftext|>"
 
 # Tune sampling: nucleus probability, repetition penalty, and reproducible seed
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" \\
   --top-p 0.9 --repetition-penalty 1.15 --seed 42
+
+# Benchmark generation latency, tokens/sec, and peak device memory
+cogitron benchmark -k checkpoints/pretrain/latest.pt -p "Once upon a time" --new-tokens 64
 
 # Evaluate a checkpoint on the processed validation split
 cogitron evaluate -k checkpoints/pretrain/latest.pt --dataset data/processed/val

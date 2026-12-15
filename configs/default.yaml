@@ -23,6 +23,9 @@ data:
   max_samples: null
   shuffle_seed: 42
   num_workers: 0
+  pin_memory: false
+  persistent_workers: true
+  prefetch_factor: 2
 train:
   output_dir: checkpoints/pretrain
   batch_size: 8
@@ -61,6 +64,8 @@ generate:
   max_new_tokens: 100
   temperature: 1.0
   top_k: 50
+  min_new_tokens: 0
+  stop_sequences: []
   eos_id: null
 evolve:
   enabled: true
