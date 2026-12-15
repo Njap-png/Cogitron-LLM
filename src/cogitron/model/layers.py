@@ -97,7 +97,7 @@ class MultiHeadAttention(nn.Module):
             queries, keys, values, dropout_p=0.0,
             is_causal=past_key_value is None and queries.size(-2) > 1,
         ).transpose(1, 2)
-        b, _, num_tokens, _ = context.shape
+        b, num_tokens, _, _ = context.shape
         context = context.contiguous().view(b, num_tokens, self.d_out)
         return self.out_proj(context), (keys, values)
 
