@@ -1,9 +1,12 @@
 import pytest
 import torch
+from pathlib import Path
 
 from cogitron.train.pretrain import (
+    _atomic_torch_save,
     _rescale_partial_gradients,
     _validate_training_settings,
+    save_checkpoint,
 )
 
 
@@ -58,3 +61,27 @@ def test_learning_rate_schedule_rejects_invalid_options():
         get_lr(0, max_steps=10, warmup_steps=0, lr=1.0, schedule="exponential")
     with pytest.raises(ValueError, match="min_lr_ratio"):
         get_lr(0, max_steps=10, warmup_steps=0, lr=1.0, min_lr_ratio=1.5)
+
+
+def test_atomic_checkpoint_write_preserves_previous_file_on_failure(tmp_path, monkeypatch):
+    path = tmp_path / "latest.pt"
+    original = b"previous-good-checkpoint"
+    path.write_bytes(original)
+
+    def fail_save(payload, destination):
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr(torch, "save", fail_save)
+    with pytest.raises(OSError, match="simulated disk failure"):
+        _atomic_torch_save({"step": 2}, path)
+
+    assert path.read_bytes() == original
+    assert list(tmp_path.glob(".latest.pt.*.tmp")) == []
+
+
+def test_atomic_checkpoint_write_replaces_file_after_success(tmp_path):
+    path = tmp_path / "latest.pt"
+    _atomic_torch_save({"step": 7}, path)
+
+    assert torch.load(path, weights_only=True) == {"step": 7}
+    assert list(tmp_path.glob(".latest.pt.*.tmp")) == []
