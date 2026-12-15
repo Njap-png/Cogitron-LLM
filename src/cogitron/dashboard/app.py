@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from cogitron import __version__
 from cogitron.config import deep_update, load_config, save_config
-from cogitron.dashboard.jobs import JobManager
+from cogitron.dashboard.jobs import JobAlreadyRunning, JobManager
 from cogitron.model.params import estimate_parameters
 
 PRESETS: list[dict[str, Any]] = [
@@ -277,6 +277,12 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         if busy is not None:
             raise HTTPException(409, f"job '{busy.kind}' is already running — stop it first")
 
+    def _submit_job(kind: str, fn) -> dict[str, Any]:
+        try:
+            return jobs.submit(kind, fn, exclusive=True).to_dict()
+        except JobAlreadyRunning as exc:
+            raise HTTPException(409, str(exc)) from exc
+
     def _clear_stop() -> None:
         stop = root / "checkpoints" / "evolve" / "STOP"
         if stop.exists():
@@ -431,8 +437,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
                 train_ratio=body.train_ratio,
             )
 
-        job = jobs.submit("ingest", run)
-        return job.to_dict()
+        return _submit_job("ingest", run)
 
     # ------------------------------------------------------------------ pretrain
     class TrainBody(BaseModel):
@@ -485,8 +490,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
             jobs._log(job, f"checkpoint {result.get('latest')}")
             return result
 
-        job = jobs.submit("pretrain", run)
-        return job.to_dict()
+        return _submit_job("pretrain", run)
 
     # ----------------------------------------------------------------------- rsi
     class RsiBody(BaseModel):
@@ -513,8 +517,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
                 log=lambda message: jobs._log(job, message),
             )
 
-        job = jobs.submit("rsi", run)
-        return job.to_dict()
+        return _submit_job("rsi", run)
 
     # -------------------------------------------------------------------- evolve
     class EvolveBody(BaseModel):
@@ -569,8 +572,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
                 log=log,
             )
 
-        job = jobs.submit("evolve", run)
-        return job.to_dict()
+        return _submit_job("evolve", run)
 
     # ----------------------------------------------------------------- autopilot
     class AutopilotBody(BaseModel):
@@ -666,8 +668,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
             )
             return result
 
-        job = jobs.submit("autopilot", run)
-        return job.to_dict()
+        return _submit_job("autopilot", run)
 
     # ------------------------------------------------------------------ generate
     class GenerateBody(BaseModel):

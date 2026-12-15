@@ -14,28 +14,51 @@ def evaluate_perplexity(
     *,
     device: torch.device | str | None = None,
 ) -> dict[str, float | int]:
-    """Compute token-weighted next-token loss and perplexity."""
+    """Compute token-weighted next-token loss, accuracy, and perplexity.
+
+    The model's prior train/eval mode is restored even if a batch is malformed
+    or evaluation raises.
+    """
+    was_training = model.training
     model.eval()
     total_loss = 0.0
     total_tokens = 0
-    for batch in batches:
-        input_ids, labels = batch["input_ids"], batch["labels"]
-        if device is not None:
-            input_ids, labels = input_ids.to(device), labels.to(device)
-        logits = model(input_ids)
-        loss_sum = F.cross_entropy(
-            logits.reshape(-1, logits.size(-1)),
-            labels.reshape(-1),
-            ignore_index=-100,
-            reduction="sum",
-        )
-        total_loss += float(loss_sum.item())
-        total_tokens += int((labels != -100).sum().item())
+    correct_tokens = 0
+    try:
+        for batch in batches:
+            if "input_ids" not in batch or "labels" not in batch:
+                raise ValueError("Each evaluation batch must contain input_ids and labels")
+            input_ids, labels = batch["input_ids"], batch["labels"]
+            if input_ids.ndim != 2 or labels.shape != input_ids.shape:
+                raise ValueError("input_ids and labels must have the same 2D shape")
+            if device is not None:
+                input_ids, labels = input_ids.to(device), labels.to(device)
+            logits = model(input_ids)
+            if logits.ndim != 3 or logits.shape[:2] != labels.shape:
+                raise ValueError("Model logits must have shape [batch, sequence, vocabulary]")
+            flat_labels = labels.reshape(-1)
+            valid = flat_labels != -100
+            if not bool(valid.any()):
+                continue
+            flat_logits = logits.reshape(-1, logits.size(-1))
+            loss_sum = F.cross_entropy(
+                flat_logits,
+                flat_labels,
+                ignore_index=-100,
+                reduction="sum",
+            )
+            total_loss += float(loss_sum.item())
+            total_tokens += int(valid.sum().item())
+            correct_tokens += int((flat_logits.argmax(dim=-1)[valid] == flat_labels[valid]).sum().item())
+    finally:
+        model.train(was_training)
     if total_tokens == 0:
         raise ValueError("Evaluation dataset contains no valid target tokens")
     mean_loss = total_loss / total_tokens
     return {
         "loss": mean_loss,
         "perplexity": math.exp(min(mean_loss, 80.0)),
+        "accuracy": correct_tokens / total_tokens,
+        "correct_tokens": correct_tokens,
         "tokens": total_tokens,
     }

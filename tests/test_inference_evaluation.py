@@ -77,3 +77,22 @@ def test_perplexity_rejects_empty_targets():
         evaluate_perplexity(model, [
             {"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[-100]])}
         ])
+
+
+def test_evaluation_restores_training_mode_and_reports_accuracy():
+    model = FixedLogitsModel([2.0, 0.0])
+    model.train()
+    result = evaluate_perplexity(model, [
+        {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0, 1]])}
+    ])
+    assert model.training is True
+    assert result["accuracy"] == 0.5
+    assert result["correct_tokens"] == 1
+
+
+def test_evaluation_rejects_mismatched_batch_shapes():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="same 2D shape"):
+        evaluate_perplexity(model, [
+            {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0]])}
+        ])
