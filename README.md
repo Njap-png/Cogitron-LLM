@@ -37,6 +37,8 @@ New configs default to RoPE positional embeddings and RMSNorm; legacy configs re
 
 Training checkpoints preserve optimizer, precision-scaler, scheduler configuration, and Python/NumPy/PyTorch RNG states for consistent resume. DataLoader workers, pinned memory, persistent workers, and prefetch depth are configurable under `data:`; pinned memory defaults off and persistent workers/prefetch apply only when workers are enabled. CUDA training supports BF16 and FP16 autocast (FP16 uses gradient scaling); model master weights remain FP32. Training metrics are appended to `metrics.jsonl` with rolling train loss, validation loss, learning rate, gradient norm, precision, and throughput.
 
+The dashboard serializes heavyweight jobs atomically, bounds retained job history, and requests cancellation plus a short worker join during shutdown. Dashboard paths are confined to the project directory; dataset URLs must use HTTPS and resolve to public addresses, including after redirects. API request models enforce limits on training budgets, generation lengths, and dataset sizes.
+
 The UI polls `/api/status` and updates itself: parameter counts, layer bars, loss sparkline,
 generation timeline and console all refresh while jobs run. When the architecture grows you get a
 live toast and the model "organism" pulses. The home run-budget presets also cap RSI sampling per
@@ -95,6 +97,10 @@ cogitron benchmark -k checkpoints/pretrain/latest.pt -p "Once upon a time" --new
 
 # Evaluate a checkpoint on the processed validation split
 cogitron evaluate -k checkpoints/pretrain/latest.pt --dataset data/processed/val
+
+# Compare checkpoints on the same validation data
+cogitron evaluate -k checkpoints/pretrain/best.pt --dataset data/processed/val \\
+  --compare-checkpoint checkpoints/pretrain/latest.pt
 
 # Inspect parameter count
 cogitron info -c configs/default.yaml

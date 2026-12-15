@@ -14,6 +14,11 @@ from cogitron.config import load_config, save_config
 from cogitron.errors import StopRequested
 
 HEAVY_KINDS = {"ingest", "pretrain", "rsi", "evolve", "autopilot"}
+MAX_RETAINED_JOBS = 100
+
+
+class JobBusyError(RuntimeError):
+    """Raised when a heavyweight job is already queued or running."""
 
 
 @dataclass
@@ -123,11 +128,16 @@ class JobManager:
                 result = fn(job)
                 with self._lock:
                     job.result = result or {}
-                    job.status = "done"
-                    job.phase = "done"
-                    job.message = "completed"
+                    if job.cancel_requested:
+                        job.status = "cancelled"
+                        job.phase = "cancelled"
+                        job.message = "cancelled"
+                    else:
+                        job.status = "done"
+                        job.phase = "done"
+                        job.message = "completed"
                     job.finished_at = time.time()
-                self._log(job, "done")
+                self._log(job, job.status)
             except StopRequested:
                 with self._lock:
                     job.status = "cancelled"
@@ -147,10 +157,34 @@ class JobManager:
 
         t = threading.Thread(target=runner, daemon=True, name=f"cogitron-{kind}-{job.id}")
         with self._lock:
+            if kind in HEAVY_KINDS:
+                active = next((item for item in self._jobs.values()
+                    if item.kind in HEAVY_KINDS and item.status in {"queued", "running"}), None)
+                if active is not None:
+                    raise JobBusyError(f"job '{active.kind}' is already {active.status}; wait or cancel it first")
+            finished = sorted((item for item in self._jobs.values()
+                if item.status not in {"queued", "running"}), key=lambda item: item.created_at)
+            while len(self._jobs) >= MAX_RETAINED_JOBS and finished:
+                expired = finished.pop(0)
+                self._jobs.pop(expired.id, None)
+                self._threads.pop(expired.id, None)
             self._jobs[job.id] = job
             self._threads[job.id] = t
         t.start()
         return job
+
+    def shutdown(self, timeout: float = 5.0) -> None:
+        """Request cancellation and wait briefly for background workers to exit."""
+        self.cancel_all()
+        with self._lock:
+            threads = list(self._threads.values())
+        deadline = time.monotonic() + max(0.0, timeout)
+        for thread in threads:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            if thread is not threading.current_thread():
+                thread.join(remaining)
 
     def resolve_config(self, config_rel: str | None = None) -> Path:
         if not config_rel:
@@ -167,7 +201,12 @@ class JobManager:
         path = Path(rel)
         if not path.is_absolute():
             path = self.project_root / path
-        return path
+        resolved = path.resolve()
+        try:
+            resolved.relative_to(self.project_root.resolve())
+        except ValueError as exc:
+            raise ValueError("Config path must stay inside the Cogitron project directory") from exc
+        return resolved
 
     def load_cfg(self, config_rel: str | None = None) -> dict[str, Any]:
         path = self.resolve_config(config_rel)
