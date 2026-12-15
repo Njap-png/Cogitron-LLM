@@ -9,7 +9,9 @@ import shutil
 from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from cogitron.security import validate_public_https_url
 
 from datasets import Dataset, DatasetDict, load_dataset
 from tqdm import tqdm
@@ -93,8 +95,15 @@ def _is_http(source: str) -> bool:
     return bool(re.match(r"^https?://", source, re.IGNORECASE))
 
 
+class _SafeRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_public_https_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def download_url(url: str, cache_dir: str | Path = "data/raw/url_cache") -> Path:
-    """Download a direct dataset URL (txt/json/jsonl) and return the local path."""
+    """Download a public HTTPS dataset URL, validating every redirect target."""
+    validate_public_https_url(url)
     cache = Path(cache_dir)
     cache.mkdir(parents=True, exist_ok=True)
     parsed = urlparse(url)
@@ -108,7 +117,8 @@ def download_url(url: str, cache_dir: str | Path = "data/raw/url_cache") -> Path
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     request = Request(url, headers={"User-Agent": "Cogitron/0.1 (+dataset ingest)"})
-    with urlopen(request, timeout=180) as response, dest.open("wb") as handle:  # noqa: S310
+    opener = build_opener(_SafeRedirectHandler())
+    with opener.open(request, timeout=180) as response, dest.open("wb") as handle:
         shutil.copyfileobj(response, handle)
     if dest.stat().st_size == 0:
         raise RuntimeError(f"Downloaded file is empty: {url}")

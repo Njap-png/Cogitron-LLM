@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field
 
 from cogitron import __version__
 from cogitron.config import deep_update, load_config, save_config
-from cogitron.dashboard.jobs import JobManager
+from cogitron.dashboard.jobs import JobBusyError, JobManager
+from cogitron.security import resolve_project_path, validate_ingest_source
 from cogitron.model.params import estimate_parameters
 
 PRESETS: list[dict[str, Any]] = [
@@ -74,8 +75,19 @@ def create_app(project_root: Path | None = None) -> FastAPI:
 
     # ------------------------------------------------------------------ helpers
     def _resolve(value: str | Path) -> Path:
-        path = Path(value)
-        return path if path.is_absolute() else root / path
+        return resolve_project_path(root, value)
+
+    def _config_path(value: str | None) -> Path:
+        try:
+            return jobs.resolve_config(value)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    def _submit_job(kind: str, fn):
+        try:
+            return jobs.submit(kind, fn)
+        except JobBusyError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     def _rel(value: str | Path) -> str:
         path = Path(value)
@@ -295,6 +307,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         from cogitron.data.ingest import ingest, normalize_source
 
+        source = validate_ingest_source(source, root)
         if tokenizer:
             cfg.setdefault("tokenizer", {})["backend"] = tokenizer
         data_cfg = cfg.setdefault("data", {})
@@ -344,7 +357,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
     # ------------------------------------------------------------------- config
     @app.get("/api/config")
     def get_config(path: str | None = None) -> dict[str, Any]:
-        cfg_path = jobs.resolve_config(path)
+        cfg_path = _config_path(path)
         if not cfg_path.exists():
             raise HTTPException(404, f"Config not found: {cfg_path}")
         cfg = load_config(cfg_path)
@@ -355,13 +368,13 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         }
 
     class ConfigPatch(BaseModel):
-        path: str | None = None
+        path: str | None = Field(default=None, max_length=512)
         patch: dict[str, Any] = Field(default_factory=dict)
         save_live: bool = True
 
     @app.post("/api/config")
     def patch_config(body: ConfigPatch) -> dict[str, Any]:
-        cfg_path = jobs.resolve_config(body.path)
+        cfg_path = _config_path(body.path)
         cfg = load_config(cfg_path) if cfg_path.exists() else load_config(root / "configs/default.yaml")
         cfg = deep_update(cfg, body.patch)
         model = cfg.get("model", {})
@@ -405,13 +418,13 @@ def create_app(project_root: Path | None = None) -> FastAPI:
 
     # -------------------------------------------------------------------- ingest
     class IngestBody(BaseModel):
-        source: str
-        config: str | None = None
-        max_samples: int | None = None
-        tokenizer: str | None = None
-        split: str | None = None
-        text_column: str | None = None
-        train_ratio: float | None = None
+        source: str = Field(min_length=1, max_length=2048)
+        config: str | None = Field(default=None, max_length=512)
+        max_samples: int | None = Field(default=None, ge=1, le=5_000_000)
+        tokenizer: str | None = Field(default=None, max_length=64)
+        split: str | None = Field(default=None, max_length=128)
+        text_column: str | None = Field(default=None, max_length=256)
+        train_ratio: float | None = Field(default=None, gt=0, lt=1)
 
     @app.post("/api/ingest")
     def start_ingest(body: IngestBody) -> dict[str, Any]:
@@ -431,18 +444,18 @@ def create_app(project_root: Path | None = None) -> FastAPI:
                 train_ratio=body.train_ratio,
             )
 
-        job = jobs.submit("ingest", run)
+        job = _submit_job("ingest", run)
         return job.to_dict()
 
     # ------------------------------------------------------------------ pretrain
     class TrainBody(BaseModel):
-        config: str | None = None
-        max_steps: int | None = None
-        batch_size: int | None = None
-        learning_rate: float | None = None
-        device: str | None = None
-        eval_every: int | None = None
-        save_every: int | None = None
+        config: str | None = Field(default=None, max_length=512)
+        max_steps: int | None = Field(default=None, ge=1, le=10_000_000)
+        batch_size: int | None = Field(default=None, ge=1, le=1024)
+        learning_rate: float | None = Field(default=None, gt=0, le=1)
+        device: str | None = Field(default=None, max_length=16)
+        eval_every: int | None = Field(default=None, ge=1, le=10_000_000)
+        save_every: int | None = Field(default=None, ge=1, le=10_000_000)
 
     @app.post("/api/pretrain")
     def start_pretrain(body: TrainBody) -> dict[str, Any]:
@@ -485,13 +498,13 @@ def create_app(project_root: Path | None = None) -> FastAPI:
             jobs._log(job, f"checkpoint {result.get('latest')}")
             return result
 
-        job = jobs.submit("pretrain", run)
+        job = _submit_job("pretrain", run)
         return job.to_dict()
 
     # ----------------------------------------------------------------------- rsi
     class RsiBody(BaseModel):
-        config: str | None = None
-        cycles: int | None = None
+        config: str | None = Field(default=None, max_length=512)
+        cycles: int | None = Field(default=None, ge=1, le=1000)
 
     @app.post("/api/rsi")
     def start_rsi(body: RsiBody) -> dict[str, Any]:
@@ -513,17 +526,17 @@ def create_app(project_root: Path | None = None) -> FastAPI:
                 log=lambda message: jobs._log(job, message),
             )
 
-        job = jobs.submit("rsi", run)
+        job = _submit_job("rsi", run)
         return job.to_dict()
 
     # -------------------------------------------------------------------- evolve
     class EvolveBody(BaseModel):
-        config: str | None = None
+        config: str | None = Field(default=None, max_length=512)
         autonomous: bool = False
-        max_generations: int | None = None
+        max_generations: int | None = Field(default=None, ge=1, le=1000)
         run_rsi: bool | None = None
-        rsi_cycles: int | None = 1
-        rsi_samples: int | None = 16
+        rsi_cycles: int | None = Field(default=1, ge=1, le=1000)
+        rsi_samples: int | None = Field(default=16, ge=1, le=100_000)
 
     @app.post("/api/evolve")
     def start_evolve(body: EvolveBody) -> dict[str, Any]:
@@ -534,7 +547,7 @@ def create_app(project_root: Path | None = None) -> FastAPI:
 
             _clear_stop()
             os.chdir(root)
-            cfg_path = jobs.resolve_config(body.config)
+            cfg_path = _config_path(body.config)
             cfg = load_config(cfg_path)
             if body.max_generations is not None:
                 cfg.setdefault("evolve", {})["max_generations"] = body.max_generations
@@ -569,25 +582,25 @@ def create_app(project_root: Path | None = None) -> FastAPI:
                 log=log,
             )
 
-        job = jobs.submit("evolve", run)
+        job = _submit_job("evolve", run)
         return job.to_dict()
 
     # ----------------------------------------------------------------- autopilot
     class AutopilotBody(BaseModel):
-        source: str | None = None
-        config: str | None = None
-        max_samples: int | None = None
+        source: str | None = Field(default=None, min_length=1, max_length=2048)
+        config: str | None = Field(default=None, max_length=512)
+        max_samples: int | None = Field(default=None, ge=1, le=5_000_000)
         split: str | None = None
         text_column: str | None = None
         tokenizer: str | None = None
-        max_steps: int | None = 200
-        batch_size: int | None = None
-        learning_rate: float | None = None
-        device: str | None = None
-        max_generations: int | None = 3
+        max_steps: int | None = Field(default=200, ge=1, le=10_000_000)
+        batch_size: int | None = Field(default=None, ge=1, le=1024)
+        learning_rate: float | None = Field(default=None, gt=0, le=1)
+        device: str | None = Field(default=None, max_length=16)
+        max_generations: int | None = Field(default=3, ge=1, le=1000)
         run_rsi: bool = True
-        rsi_cycles: int | None = 1
-        rsi_samples: int | None = 16
+        rsi_cycles: int | None = Field(default=1, ge=1, le=1000)
+        rsi_samples: int | None = Field(default=16, ge=1, le=100_000)
 
     @app.post("/api/autopilot")
     def start_autopilot(body: AutopilotBody) -> dict[str, Any]:
@@ -666,16 +679,16 @@ def create_app(project_root: Path | None = None) -> FastAPI:
             )
             return result
 
-        job = jobs.submit("autopilot", run)
+        job = _submit_job("autopilot", run)
         return job.to_dict()
 
     # ------------------------------------------------------------------ generate
     class GenerateBody(BaseModel):
-        prompt: str
-        checkpoint: str | None = None
-        max_new_tokens: int = 80
-        temperature: float = 0.9
-        top_k: int = 50
+        prompt: str = Field(min_length=1, max_length=20_000)
+        checkpoint: str | None = Field(default=None, max_length=1024)
+        max_new_tokens: int = Field(default=80, ge=0, le=4096)
+        temperature: float = Field(default=0.9, ge=0, le=2)
+        top_k: int = Field(default=50, ge=0, le=100_000)
 
     @app.post("/api/generate")
     def do_generate(body: GenerateBody) -> dict[str, Any]:
@@ -685,6 +698,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         ckpt = body.checkpoint
         if ckpt:
             ckpt_path = _resolve(ckpt)
+            if not ckpt_path.is_file():
+                raise HTTPException(404, "Checkpoint not found inside the project directory")
         else:
             info = _latest_checkpoint()
             if not info.get("exists"):
@@ -734,6 +749,10 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         return FileResponse(static_dir / "index.html")
 
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    @app.on_event("shutdown")
+    def _shutdown_jobs() -> None:
+        jobs.shutdown(timeout=5.0)
 
     return app
 

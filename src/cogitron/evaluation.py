@@ -39,3 +39,27 @@ def evaluate_perplexity(
         "perplexity": math.exp(min(mean_loss, 80.0)),
         "tokens": total_tokens,
     }
+
+
+def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
+                               baseline: str | None = None) -> dict[str, dict[str, float | int | bool | str]]:
+    """Compare checkpoint reports against a baseline; negative deltas improve."""
+    if not results:
+        raise ValueError("At least one evaluation result is required")
+    baseline_name = baseline or next(iter(results))
+    if baseline_name not in results:
+        raise ValueError(f"Unknown baseline checkpoint: {baseline_name}")
+    base_loss = float(results[baseline_name]["loss"])
+    base_ppl = float(results[baseline_name]["perplexity"])
+    if base_loss < 0 or base_ppl <= 0:
+        raise ValueError("Evaluation loss must be non-negative and perplexity positive")
+    compared = {}
+    for name, result in results.items():
+        loss, perplexity = float(result["loss"]), float(result["perplexity"])
+        if loss < 0 or perplexity <= 0:
+            raise ValueError(f"Invalid evaluation metrics for {name}")
+        compared[name] = {"loss": loss, "perplexity": perplexity,
+            "tokens": int(result.get("tokens", 0)), "loss_delta": loss - base_loss,
+            "perplexity_delta": perplexity - base_ppl, "improved": loss < base_loss,
+            "baseline": baseline_name}
+    return compared

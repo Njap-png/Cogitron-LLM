@@ -77,3 +77,21 @@ def test_perplexity_rejects_empty_targets():
         evaluate_perplexity(model, [
             {"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[-100]])}
         ])
+
+
+from cogitron.evaluation import compare_evaluation_results
+
+
+def test_compare_evaluation_results_reports_deltas_against_baseline():
+    compared = compare_evaluation_results({
+        "baseline.pt": {"loss": 2.0, "perplexity": 7.4, "tokens": 100},
+        "new.pt": {"loss": 1.5, "perplexity": 4.5, "tokens": 100},
+    }, baseline="baseline.pt")
+    assert compared["baseline.pt"]["loss_delta"] == 0
+    assert compared["new.pt"]["loss_delta"] == pytest.approx(-0.5)
+    assert compared["new.pt"]["improved"] is True
+
+
+def test_compare_evaluation_results_rejects_missing_baseline():
+    with pytest.raises(ValueError, match="Unknown baseline"):
+        compare_evaluation_results({"a": {"loss": 1, "perplexity": 2}}, baseline="missing")
