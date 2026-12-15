@@ -3,6 +3,8 @@ import torch
 
 from cogitron.train.pretrain import (
     _atomic_torch_save,
+    _capture_rng_state,
+    _restore_rng_state,
     _calc_loss_batch,
     _rescale_partial_gradients,
     _validate_training_settings,
@@ -104,3 +106,42 @@ def test_loss_sum_reduction_ignores_padding_for_token_weighted_evaluation():
         torch.tensor([[2.0, 0.0]]).expand(4, 2), torch.zeros(4, dtype=torch.long)
     )
     assert mean.item() == pytest.approx(expected.item())
+
+
+
+def test_rng_checkpoint_state_restores_python_numpy_and_torch():
+    import random
+    import numpy as np
+
+    random.seed(123)
+    np.random.seed(123)
+    torch.manual_seed(123)
+    state = _capture_rng_state()
+
+    expected = (random.random(), float(np.random.random()), torch.rand(3))
+    _restore_rng_state(state)
+    actual = (random.random(), float(np.random.random()), torch.rand(3))
+
+    assert actual[0] == expected[0]
+    assert actual[1] == expected[1]
+    assert torch.equal(actual[2], expected[2])
+
+
+def test_checkpoint_payload_persists_scheduler_and_rng_state(tmp_path):
+    from cogitron.train.pretrain import save_checkpoint
+
+    model = torch.nn.Linear(2, 2)
+    optimizer = torch.optim.AdamW(model.parameters())
+    # The checkpoint writer only relies on model.cfg for metadata.
+    model.cfg = {"emb_dim": 2, "context_length": 4, "n_layers": 1, "vocab_size": 8}
+    path = tmp_path / "resume.pt"
+
+    save_checkpoint(
+        path, model, optimizer, 12, {},
+        scheduler_state={"step": 12, "schedule": "cosine"},
+    )
+    saved = torch.load(path, weights_only=False)
+
+    assert saved["scheduler_state"] == {"step": 12, "schedule": "cosine"}
+    assert {"python", "numpy", "torch"} <= saved["rng_state"].keys()
+    assert saved["optimizer_state"]
