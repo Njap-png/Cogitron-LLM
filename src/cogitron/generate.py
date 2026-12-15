@@ -29,9 +29,10 @@ def generate_from_checkpoint(
     model.eval()
 
     tokenizer = CogitronTokenizer.load(tokenizer_dir)
-    ids = tokenizer.encode(prompt)
     context = int(model.cfg["context_length"])
-    idx = torch.tensor([ids[-context:] or [0]], dtype=torch.long, device=device)
+    # Truncate during tokenization so Transformers never sees an overlong sequence.
+    ids = tokenizer.encode(prompt, max_length=context)
+    idx = torch.tensor([ids or [0]], dtype=torch.long, device=device)
     if eos_id is None:
         eos_id = tokenizer.eos_token_id
 

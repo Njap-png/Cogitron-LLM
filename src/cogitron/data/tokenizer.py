@@ -12,7 +12,7 @@ from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
 
 class CogitronTokenizer:
-    """Tokenizer wrapper: GPT-2 (tiktoken via HF), arbitrary HF, or train BPE (HF course style)."""
+    """Tokenizer wrapper: GPT-2 (tiktoken via HF), arbitrary HF, or train BPE."""
 
     def __init__(self, backend: str, inner: Any, eos_token: str = "<|endoftext|>") -> None:
         self.backend = backend
@@ -28,14 +28,30 @@ class CogitronTokenizer:
     @property
     def eos_token_id(self) -> int | None:
         if self.backend == "train_bpe":
-            tid = self.inner.token_to_id(self.eos_token)
-            return tid
+            return self.inner.token_to_id(self.eos_token)
         return getattr(self.inner, "eos_token_id", None)
 
-    def encode(self, text: str) -> list[int]:
+    def encode(self, text: str, *, max_length: int | None = None) -> list[int]:
+        """Encode text, optionally keeping only the final max_length tokens."""
         if self.backend == "train_bpe":
-            return self.inner.encode(text).ids
-        return list(self.inner.encode(text, add_special_tokens=False))
+            ids = self.inner.encode(text).ids
+            return ids[-max_length:] if max_length is not None else ids
+
+        if max_length is None:
+            return list(self.inner.encode(text, add_special_tokens=False))
+
+        # Keep the prompt suffix, matching native generation's previous ids[-context:] behavior.
+        previous_side = getattr(self.inner, "truncation_side", "right")
+        try:
+            self.inner.truncation_side = "left"
+            return list(self.inner.encode(
+                text,
+                add_special_tokens=False,
+                truncation=True,
+                max_length=max_length,
+            ))
+        finally:
+            self.inner.truncation_side = previous_side
 
     def decode(self, ids: Sequence[int]) -> str:
         ids = list(ids)
