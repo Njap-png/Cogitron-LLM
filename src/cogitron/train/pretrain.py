@@ -25,6 +25,23 @@ def _calc_loss_batch(input_ids: torch.Tensor, labels: torch.Tensor, model: GPTMo
     return F.cross_entropy(logits.flatten(0, 1), labels.flatten())
 
 
+def _validate_training_settings(grad_accum: int, max_grad_norm: float) -> None:
+    if grad_accum < 1:
+        raise ValueError("train.grad_accum_steps must be at least 1")
+    if not torch.isfinite(torch.tensor(float(max_grad_norm))) or max_grad_norm <= 0:
+        raise ValueError("train.max_grad_norm must be a finite value greater than 0")
+
+
+def _rescale_partial_gradients(model: GPTModel, grad_accum: int, microbatches: int) -> None:
+    """Correctly average a final, incomplete gradient-accumulation window."""
+    if microbatches <= 0 or microbatches >= grad_accum:
+        return
+    scale = grad_accum / microbatches
+    for parameter in model.parameters():
+        if parameter.grad is not None:
+            parameter.grad.mul_(scale)
+
+
 @torch.no_grad()
 def evaluate(model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50) -> float:
     model.eval()
@@ -273,6 +290,7 @@ def pretrain(
     peak_lr = float(train_cfg["learning_rate"])
     grad_accum = int(train_cfg.get("grad_accum_steps", 1))
     max_grad_norm = float(train_cfg.get("max_grad_norm", 1.0))
+    _validate_training_settings(grad_accum, max_grad_norm)
     eval_every = int(train_cfg.get("eval_every", 200))
     save_every = int(train_cfg.get("save_every", 500))
     log_every = int(train_cfg.get("log_every", 20))
@@ -357,6 +375,14 @@ def pretrain(
             _prune_checkpoints()
             if log:
                 log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
+
+    # Apply the final partial accumulation window instead of silently dropping it.
+    remainder = step % grad_accum
+    if remainder:
+        _rescale_partial_gradients(model, grad_accum, remainder)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+        optimizer.step()
+        optimizer.zero_grad(set_to_none=True)
 
     pbar.close()
     if log:
