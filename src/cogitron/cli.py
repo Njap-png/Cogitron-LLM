@@ -201,6 +201,39 @@ def generate_cmd(
     click.echo(text)
 
 
+@main.command("publish")
+@click.option("--repo", "-r", required=True, help="Hugging Face model repo, e.g. teddyoas/Cogitron-LLM")
+@click.option(
+    "--checkpoint",
+    "-k",
+    default="checkpoints/pretrain/latest.pt",
+    show_default=True,
+    help="Checkpoint to publish",
+)
+@click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
+@click.option("--private", is_flag=True, help="Create a private model repo")
+@click.option("--message", "-m", default=None, help="Commit message")
+def publish_cmd(
+    repo: str,
+    checkpoint: str,
+    tokenizer_dir: str,
+    private: bool,
+    message: str | None,
+) -> None:
+    """Publish the checkpoint + model card to the Hugging Face Hub."""
+    from cogitron.publish import publish_checkpoint
+
+    result = publish_checkpoint(
+        checkpoint,
+        repo,
+        private=private,
+        message=message,
+        tokenizer_dir=tokenizer_dir,
+        log=click.echo,
+    )
+    click.echo(json.dumps(result, indent=2))
+
+
 @main.command("info")
 @click.option("--config", "-c", default="configs/default.yaml", show_default=True)
 def info_cmd(config: str) -> None:

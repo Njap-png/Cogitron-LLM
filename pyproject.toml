@@ -20,6 +20,7 @@ dependencies = [
   "transformers>=4.38",
   "accelerate>=0.27",
   "safetensors>=0.4",
+  "huggingface_hub>=0.20",
   "click>=8.1",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.27",

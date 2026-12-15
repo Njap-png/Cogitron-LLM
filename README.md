@@ -81,6 +81,17 @@ cogitron info -c configs/default.yaml
 cogitron dashboard --port 7860
 ```
 
+## Publish the model to Hugging Face
+
+GitHub hosts the code; **Hugging Face** hosts the weights.
+
+```bash
+huggingface-cli login                  # first time only
+cogitron publish -r <user>/Cogitron-LLM
+```
+
+This uploads `latest.pt`, `latest.json`, `latest.yaml`, `metrics.jsonl`, the tokenizer files, and a generated model card in one commit. Options: `-k/--checkpoint`, `--tokenizer-dir`, `--private`, `-m/--message`.
+
 ## Key API endpoints
 
 | Endpoint | Purpose |
@@ -105,7 +116,7 @@ src/cogitron/
   data/                    # HF/URL ingest + causal dataset (Ch. 2 / HF course)
   train/                   # pretrain (Ch. 5), RSI, evolve, weight-growing transplant
   dashboard/               # FastAPI + live control plane + static UI
-  cli.py                   # cogitron [dashboard|ingest|train|rsi|evolve|generate|info]
+  cli.py                   # cogitron [dashboard|ingest|train|rsi|evolve|generate|publish|info]
 start.bat / start.sh       # one-click dashboard launchers
 ```
 
