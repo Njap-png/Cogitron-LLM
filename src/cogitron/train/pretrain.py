@@ -1,8 +1,10 @@
-"""Pretraining loop — book Ch. 5 + HF-course style logging/checkpoints."""
+""""Pretraining loop — book Ch. 5 + HF-course style logging/checkpoints."""
 
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -22,7 +24,7 @@ from cogitron.utils import count_parameters, get_lr, resolve_device, resolve_dty
 
 def _calc_loss_batch(input_ids: torch.Tensor, labels: torch.Tensor, model: GPTModel) -> torch.Tensor:
     logits = model(input_ids)
-    return F.cross_entropy(logits.flatten(0, 1), labels.flatten())
+    return F.cross_entropy(logits.flatten(0, 1), labels.flatten(), ignore_index=-100)
 
 
 def _validate_training_settings(grad_accum: int, max_grad_norm: float) -> None:
@@ -40,6 +42,35 @@ def _rescale_partial_gradients(model: GPTModel, grad_accum: int, microbatches: i
     for parameter in model.parameters():
         if parameter.grad is not None:
             parameter.grad.mul_(scale)
+
+
+def _atomic_torch_save(payload: dict[str, Any], path: Path) -> None:
+    """Replace a checkpoint only after its complete temporary file is written."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+    os.close(fd)
+    temporary_path = Path(temporary_name)
+    try:
+        torch.save(payload, temporary_path)
+        os.replace(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+    )
+    os.close(fd)
+    temporary_path = Path(temporary_name)
+    try:
+        temporary_path.write_text(content, encoding="utf-8")
+        os.replace(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 @torch.no_grad()
@@ -74,7 +105,7 @@ def save_checkpoint(
         "model_cfg": model.cfg,
         "extra": extra or {},
     }
-    torch.save(payload, path)
+    _atomic_torch_save(payload, path)
     save_config(cfg, path.with_suffix(".yaml"))
     # Cheap sidecar so the dashboard can show the *actual* checkpoint shape
     # without loading the full state dict on every status poll.
@@ -84,7 +115,7 @@ def save_checkpoint(
         "params": (extra or {}).get("params"),
         "saved": time.time(),
     }
-    path.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    _atomic_write_text(path.with_suffix(".json"), json.dumps(meta, indent=2))
 
 
 def load_checkpoint(
@@ -322,6 +353,7 @@ def pretrain(
     pbar = tqdm(total=max_steps, initial=start_step, desc="pretrain", disable=None)
 
     optimizer.zero_grad(set_to_none=True)
+    accumulation_count = 0
     while step < max_steps:
         if should_stop is not None and should_stop():
             pbar.close()
@@ -343,15 +375,26 @@ def pretrain(
         y = batch["labels"].to(device)
         loss = _calc_loss_batch(x, y, model) / grad_accum
         loss.backward()
+        accumulation_count += 1
         tokens += int(x.numel())
 
-        if (step + 1) % grad_accum == 0:
+        if accumulation_count == grad_accum:
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
             optimizer.step()
             optimizer.zero_grad(set_to_none=True)
+            accumulation_count = 0
 
         step += 1
         pbar.update(1)
+
+        # Flush an incomplete final window before evaluation/checkpointing so
+        # latest.pt always contains the weights corresponding to the final step.
+        if step == max_steps and accumulation_count:
+            _rescale_partial_gradients(model, grad_accum, accumulation_count)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            optimizer.step()
+            optimizer.zero_grad(set_to_none=True)
+            accumulation_count = 0
 
         if step % log_every == 0:
             pbar.set_postfix(loss=f"{loss.item() * grad_accum:.4f}", lr=f"{lr:.2e}")
@@ -383,14 +426,6 @@ def pretrain(
             _prune_checkpoints()
             if log:
                 log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
-
-    # Apply the final partial accumulation window instead of silently dropping it.
-    remainder = step % grad_accum
-    if remainder:
-        _rescale_partial_gradients(model, grad_accum, remainder)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
-        optimizer.step()
-        optimizer.zero_grad(set_to_none=True)
 
     pbar.close()
     if log:
