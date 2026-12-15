@@ -45,6 +45,7 @@ def main(ctx: click.Context) -> None:
 @click.option("--split", default=None, help="HF split name (train/validation/...)")
 @click.option("--max-samples", type=int, default=None, help="Cap number of documents")
 @click.option("--train-ratio", type=float, default=None, help="Train split ratio")
+@click.option("--test-ratio", type=float, default=None, help="Held-out test split ratio")
 @click.option(
     "--tokenizer",
     "tokenizer_backend",
@@ -62,6 +63,7 @@ def ingest_cmd(
     split: str | None,
     max_samples: int | None,
     train_ratio: float | None,
+    test_ratio: float | None,
     tokenizer_backend: str | None,
 ) -> None:
     """Ingest data from Hugging Face or local files into processed datasets + tokenizer."""
@@ -77,6 +79,8 @@ def ingest_cmd(
         data["max_samples"] = max_samples
     if train_ratio is not None:
         data["train_ratio"] = train_ratio
+    if test_ratio is not None:
+        data["test_ratio"] = test_ratio
     if text_column:
         data["text_column"] = text_column
 
@@ -84,7 +88,8 @@ def ingest_cmd(
         source,
         out_dir,
         text_column=data.get("text_column", "text"),
-        train_ratio=float(data.get("train_ratio", 0.95)),
+        train_ratio=float(data.get("train_ratio", 0.90)),
+        test_ratio=float(data.get("test_ratio", 0.05)),
         max_samples=data.get("max_samples"),
         seed=int(data.get("shuffle_seed", 42)),
         tokenizer_cfg=tok,
@@ -96,6 +101,7 @@ def ingest_cmd(
     data["processed_dir"] = str(out_dir)
     data["train_path"] = meta["train_path"]
     data["val_path"] = meta["val_path"]
+    data["test_path"] = meta["test_path"]
     cfg["model"]["vocab_size"] = meta["vocab_size"]
     cfg["rsi"]["generate_prompts_path"] = meta["rsi_prompts_path"]
     save_config(cfg, Path(out_dir) / "resolved_config.yaml")
@@ -293,8 +299,9 @@ def benchmark_cmd(checkpoint: str, prompt: str, tokenizer_dir: str, new_tokens: 
 @click.option("--batch-size", type=click.IntRange(min=1), default=8, show_default=True)
 @click.option("--device", default="auto")
 @click.option("--compare-checkpoint", multiple=True, help="Additional checkpoint(s) evaluated on the same data")
+@click.option("--test-dataset", default=None, help="Optional held-out test dataset evaluated separately")
 def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: int, device: str,
-                 compare_checkpoint: tuple[str, ...]) -> None:
+                 compare_checkpoint: tuple[str, ...], test_dataset: str | None) -> None:
     """Measure validation loss/perplexity and optionally compare checkpoints."""
     import torch
     from torch.utils.data import DataLoader
@@ -315,11 +322,17 @@ def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: 
         dataset_obj = build_causal_dataset(dataset, tokenizer, int(model.cfg["context_length"]))
         loader = DataLoader(dataset_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
         reports[checkpoint_path] = evaluate_perplexity(model, loader, device=target_device)
+        if test_dataset:
+            test_obj = build_causal_dataset(test_dataset, tokenizer, int(model.cfg["context_length"]))
+            test_loader = DataLoader(test_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
+            reports[checkpoint_path + "::test"] = evaluate_perplexity(model, test_loader, device=target_device)
+            del test_obj, test_loader
         del model, checkpoint_data, dataset_obj, loader
         if target_device.type == "cuda":
             torch.cuda.empty_cache()
-    output = ({"baseline": checkpoint, "comparisons": compare_evaluation_results(reports, baseline=checkpoint)}
-              if compare_checkpoint else reports[checkpoint])
+    output = ({"validation": reports[checkpoint], "test": reports.get(checkpoint + "::test"),
+               "comparisons": compare_evaluation_results({k:v for k,v in reports.items() if not k.endswith("::test")}, baseline=checkpoint)}
+              if compare_checkpoint else {"validation": reports[checkpoint], "test": reports.get(checkpoint + "::test")})
     click.echo(json.dumps(output, indent=2))
 
 @main.command("publish")
