@@ -95,3 +95,32 @@ def test_compare_evaluation_results_reports_deltas_against_baseline():
 def test_compare_evaluation_results_rejects_missing_baseline():
     with pytest.raises(ValueError, match="Unknown baseline"):
         compare_evaluation_results({"a": {"loss": 1, "perplexity": 2}}, baseline="missing")
+
+
+def test_evaluation_restores_training_mode_and_reports_accuracy():
+    model = FixedLogitsModel([2.0, 0.0])
+    model.train()
+    result = evaluate_perplexity(model, [
+        {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0, 1]])}
+    ])
+    assert model.training is True
+    assert result["accuracy"] == 0.5
+    assert result["correct_tokens"] == 1
+
+
+def test_evaluation_rejects_mismatched_batch_shapes():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="same 2D shape"):
+        evaluate_perplexity(model, [
+            {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0]])}
+        ])
+
+
+def test_evaluation_restores_mode_when_batch_validation_fails():
+    model = FixedLogitsModel([1.0, 0.0])
+    model.train()
+    with pytest.raises(ValueError, match="same 2D shape"):
+        evaluate_perplexity(model, [
+            {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0]])}
+        ])
+    assert model.training is True
