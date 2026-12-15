@@ -1,4 +1,4 @@
-""""Pretraining loop — book Ch. 5 + HF-course style logging/checkpoints."""
+"""Pretraining loop — book Ch. 5 + HF-course style logging/checkpoints."""
 
 from __future__ import annotations
 
