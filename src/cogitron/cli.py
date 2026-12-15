@@ -89,7 +89,7 @@ def ingest_cmd(
         out_dir,
         text_column=data.get("text_column", "text"),
         train_ratio=float(data.get("train_ratio", 0.90)),
-        test_ratio=float(data.get("test_ratio", 0.05)),
+        test_ratio=(float(data["test_ratio"]) if data.get("test_ratio") is not None else None),
         max_samples=data.get("max_samples"),
         seed=int(data.get("shuffle_seed", 42)),
         tokenizer_cfg=tok,

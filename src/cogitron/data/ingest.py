@@ -286,7 +286,7 @@ def ingest(
     *,
     text_column: str | None = "text",
     train_ratio: float = 0.90,
-    test_ratio: float = 0.05,
+    test_ratio: float | None = None,
     max_samples: int | None = None,
     seed: int = 42,
     tokenizer_cfg: dict[str, Any] | None = None,
@@ -296,7 +296,11 @@ def ingest(
 ) -> dict[str, Any]:
     if max_samples is not None and max_samples < 1:
         raise ValueError("max_samples must be at least 1")
-    if float(train_ratio) <= 0 or float(test_ratio) <= 0 or float(train_ratio) + float(test_ratio) >= 1:
+    if not 0.0 < float(train_ratio) < 1.0:
+        raise ValueError("train_ratio must be strictly between 0 and 1")
+    if test_ratio is None:
+        test_ratio = min(0.05, (1.0 - float(train_ratio)) / 2.0)
+    if float(test_ratio) <= 0 or float(train_ratio) + float(test_ratio) >= 1:
         raise ValueError("train_ratio and test_ratio must be positive and sum to less than 1")
 
     out_dir = Path(out_dir)
