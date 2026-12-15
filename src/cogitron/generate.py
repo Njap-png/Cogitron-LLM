@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import torch
 
@@ -18,6 +17,9 @@ def generate_from_checkpoint(
     max_new_tokens: int = 100,
     temperature: float = 1.0,
     top_k: int | None = 50,
+    top_p: float = 1.0,
+    repetition_penalty: float = 1.0,
+    seed: int | None = None,
     device_name: str = "auto",
     eos_id: int | None = None,
 ) -> str:
@@ -43,6 +45,9 @@ def generate_from_checkpoint(
         context_size=context,
         temperature=temperature,
         top_k=top_k,
+        top_p=top_p,
+        repetition_penalty=repetition_penalty,
+        seed=seed,
         eos_id=eos_id,
     )
     return tokenizer.decode(out[0].tolist())
