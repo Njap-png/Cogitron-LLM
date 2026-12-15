@@ -175,7 +175,10 @@ def rsi_cmd(config: str, cycles: int | None, device: str | None) -> None:
 @click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
 @click.option("--max-new-tokens", type=int, default=100)
 @click.option("--temperature", type=float, default=1.0)
-@click.option("--top-k", type=int, default=50)
+@click.option("--top-k", type=int, default=50, help="Keep only the top K logits; use 0 to disable")
+@click.option("--top-p", type=click.FloatRange(min=0.0, max=1.0, min_open=True), default=1.0, show_default=True, help="Nucleus sampling probability threshold")
+@click.option("--repetition-penalty", type=click.FloatRange(min=0.0, min_open=True), default=1.0, show_default=True, help="Penalize tokens already present in the context")
+@click.option("--seed", type=int, default=None, help="Optional random seed for reproducible sampling")
 @click.option("--device", default="auto")
 def generate_cmd(
     checkpoint: str,
@@ -184,6 +187,9 @@ def generate_cmd(
     max_new_tokens: int,
     temperature: float,
     top_k: int,
+    top_p: float,
+    repetition_penalty: float,
+    seed: int | None,
     device: str,
 ) -> None:
     """Generate text from a Cogitron checkpoint."""
@@ -196,6 +202,9 @@ def generate_cmd(
         max_new_tokens=max_new_tokens,
         temperature=temperature,
         top_k=top_k,
+        top_p=top_p,
+        repetition_penalty=repetition_penalty,
+        seed=seed,
         device_name=device,
     )
     click.echo(text)
