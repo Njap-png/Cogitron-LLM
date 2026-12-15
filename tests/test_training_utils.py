@@ -145,3 +145,47 @@ def test_checkpoint_payload_persists_scheduler_and_rng_state(tmp_path):
     assert saved["scheduler_state"] == {"step": 12, "schedule": "cosine"}
     assert {"python", "numpy", "torch"} <= saved["rng_state"].keys()
     assert saved["optimizer_state"]
+
+
+def test_evaluate_restores_model_mode_on_success_and_error():
+    from cogitron.train.pretrain import evaluate
+
+    model = UnevenTokenModel()
+    model.train()
+    batch = {"input_ids": torch.zeros((1, 1), dtype=torch.long),
+             "labels": torch.zeros((1, 1), dtype=torch.long)}
+    evaluate(model, [batch], torch.device("cpu"))
+    assert model.training is True
+
+    model.eval()
+    with pytest.raises(KeyError):
+        evaluate(model, [{}], torch.device("cpu"))
+    assert model.training is False
+
+
+@pytest.mark.parametrize("values", [
+    (2, 2, float("nan"), 0.1, 0.0),
+    (2, 2, 0.5, float("inf"), 0.0),
+    (2, 2, 0.5, 0.1, float("nan")),
+])
+def test_plateau_settings_reject_nonfinite_values(values):
+    from cogitron.train.pretrain import _validate_plateau_settings
+
+    early, plateau, factor, scale, delta = values
+    with pytest.raises(ValueError, match="finite"):
+        _validate_plateau_settings(early_patience=early, plateau_patience=plateau,
+                                    factor=factor, min_scale=scale, min_delta=delta)
+
+
+def test_checkpoint_step_distinguishes_missing_from_corrupt(tmp_path):
+    from cogitron.train.pretrain import checkpoint_step
+
+    corrupt = tmp_path / "corrupt.pt"
+    corrupt.write_bytes(b"not a torch checkpoint")
+    with pytest.raises(ValueError, match="Cannot read checkpoint step"):
+        checkpoint_step(corrupt)
+
+    invalid = tmp_path / "invalid.pt"
+    torch.save({"step": -3}, invalid)
+    with pytest.raises(ValueError, match="negative"):
+        checkpoint_step(invalid)

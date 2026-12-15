@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import tempfile
@@ -38,8 +39,12 @@ def _calc_loss_batch(
 
 
 def _validate_plateau_settings(*, early_patience: int, plateau_patience: int, factor: float, min_scale: float, min_delta: float) -> None:
-    if early_patience < 0 or plateau_patience < 0 or min_delta < 0:
-        raise ValueError("patience and min_delta cannot be negative")
+    if early_patience < 0 or plateau_patience < 0:
+        raise ValueError("patience cannot be negative")
+    if not all(math.isfinite(float(value)) for value in (factor, min_scale, min_delta)):
+        raise ValueError("plateau settings must be finite")
+    if min_delta < 0:
+        raise ValueError("min_delta cannot be negative")
     if not 0.0 < factor < 1.0 or not 0.0 < min_scale <= 1.0:
         raise ValueError("plateau_factor must be in (0, 1) and plateau_min_lr_scale in (0, 1]")
 
@@ -139,21 +144,24 @@ def evaluate(
     model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50,
     dtype: torch.dtype = torch.float32,
 ) -> float:
+    was_training = model.training
     model.eval()
     total_loss, total_tokens = 0.0, 0
-    for i, batch in enumerate(loader):
-        if i >= max_batches:
-            break
-        x = batch["input_ids"].to(device)
-        y = batch["labels"].to(device)
-        # Sum token losses and divide once at the end. Averaging batch means
-        # would overweight a smaller final batch or batches with more padding.
-        with _autocast_context(device, dtype):
-            loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
-        total_loss += float(loss_sum.item())
-        total_tokens += int((y != -100).sum().item())
-    model.train()
-    return total_loss / max(total_tokens, 1)
+    try:
+        for i, batch in enumerate(loader):
+            if i >= max_batches:
+                break
+            x = batch["input_ids"].to(device)
+            y = batch["labels"].to(device)
+            # Sum token losses and divide once at the end. Averaging batch means
+            # would overweight a smaller final batch or batches with more padding.
+            with _autocast_context(device, dtype):
+                loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
+            total_loss += float(loss_sum.item())
+            total_tokens += int((y != -100).sum().item())
+        return total_loss / max(total_tokens, 1)
+    finally:
+        model.train(was_training)
 
 
 def save_checkpoint(
@@ -220,12 +228,23 @@ def checkpoint_step(path: str | Path | None) -> int:
     """Read the training step from a checkpoint without keeping tensors in memory."""
     if not path:
         return 0
-    try:
-        ckpt = torch.load(path, map_location="cpu", mmap=True, weights_only=False)
-    except Exception:  # noqa: BLE001 - missing/corrupt checkpoint means "fresh"
+    checkpoint_path = Path(path)
+    if not checkpoint_path.exists():
         return 0
     try:
-        return int(ckpt.get("step", 0) or 0)
+        ckpt = torch.load(checkpoint_path, map_location="cpu", mmap=True, weights_only=False)
+    except Exception as exc:  # noqa: BLE001 - do not silently restart from a corrupt checkpoint
+        raise ValueError(f"Cannot read checkpoint step from {checkpoint_path}") from exc
+    try:
+        if not isinstance(ckpt, dict):
+            raise ValueError(f"Invalid checkpoint payload at {checkpoint_path}: expected a mapping")
+        try:
+            step = int(ckpt.get("step", 0) or 0)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"Invalid training step in checkpoint {checkpoint_path}") from exc
+        if step < 0:
+            raise ValueError(f"Invalid negative training step in checkpoint {checkpoint_path}")
+        return step
     finally:
         del ckpt
 

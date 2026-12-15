@@ -83,7 +83,7 @@ class GPTModel(nn.Module):
 
 
 @torch.no_grad()
-def generate_text(
+def _generate_text_impl(
     model: GPTModel,
     idx: torch.Tensor,
     max_new_tokens: int,
@@ -193,6 +193,20 @@ def generate_text(
         if bool(finished.all()):
             break
     return idx
+
+
+def generate_text(*args: Any, **kwargs: Any) -> torch.Tensor:
+    """Generate tokens without changing the caller's train/eval mode."""
+    if args:
+        model = args[0]
+    else:
+        model = kwargs["model"]
+    was_training = model.training
+    try:
+        return _generate_text_impl(*args, **kwargs)
+    finally:
+        model.train(was_training)
+
 
 @torch.no_grad()
 def generate_text_batch(model: GPTModel, input_ids: torch.Tensor, max_new_tokens: int, context_size: int, **generation_kwargs: Any) -> torch.Tensor:
