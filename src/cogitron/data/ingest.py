@@ -270,6 +270,8 @@ def ingest(
     seed: int = 42,
     tokenizer_cfg: dict[str, Any] | None = None,
     split: str | None = None,
+    license_name: str | None = None,
+    source_revision: str | None = None,
 ) -> dict[str, Any]:
     if max_samples is not None and max_samples < 1:
         raise ValueError("max_samples must be at least 1")
@@ -343,4 +345,9 @@ def ingest(
         "rsi_prompts_path": str(prompts_path),
     }
     (out_dir / "ingest_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    manifest = {"source": str(source), "source_split": split, "source_revision": source_revision,
+                "license": license_name, "license_status": "provided" if license_name else "not_recorded",
+                "num_documents": n, "train_ratio": float(train_ratio), "seed": int(seed)}
+    (out_dir / "data_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    meta["manifest_path"] = str(out_dir / "data_manifest.json")
     return meta
