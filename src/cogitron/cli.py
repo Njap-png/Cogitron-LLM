@@ -376,12 +376,15 @@ def publish_cmd(
 def info_cmd(config: str) -> None:
     """Show model size for the current config (no training)."""
     from cogitron.model.gpt import GPTModel
+    from cogitron.model.params import estimate_resource_requirements
     from cogitron.utils import count_parameters
 
     cfg = load_config(config)
     model = GPTModel.from_config(cfg["model"])
     stats = count_parameters(model)
-    click.echo(json.dumps({"model": cfg["model"], "parameters": stats}, indent=2))
+    click.echo(json.dumps({"model": cfg["model"], "parameters": stats,
+                           "resources_fp32": estimate_resource_requirements(cfg["model"], dtype_bytes=4),
+                           "resources_fp16_bf16": estimate_resource_requirements(cfg["model"], dtype_bytes=2)}, indent=2))
 
 
 @main.command("evolve")
