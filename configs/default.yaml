@@ -6,8 +6,6 @@ model:
   n_layers: 6
   drop_rate: 0.1
   qkv_bias: false
-  position_embedding: rope
-  norm_type: rmsnorm
 tokenizer:
   backend: tiktoken_gpt2
   hf_name: gpt2
@@ -50,11 +48,6 @@ train:
   device: auto
   dtype: float32 # float32, bfloat16, or float16 (CUDA mixed precision)
   resume: null
-  early_stopping_patience: 8
-  early_stopping_min_delta: 0.001
-  plateau_patience: 3
-  plateau_factor: 0.5
-  plateau_min_lr_scale: 0.1
 rsi:
   enabled: true
   cycles: 3

@@ -8,8 +8,6 @@ model:
   n_layers: 2
   drop_rate: 0.1
   qkv_bias: false
-  position_embedding: rope
-  norm_type: rmsnorm
 
 tokenizer:
   backend: tiktoken_gpt2

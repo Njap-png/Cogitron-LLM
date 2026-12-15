@@ -182,6 +182,7 @@ def rsi_cmd(config: str, cycles: int | None, device: str | None) -> None:
 @click.option("--repetition-penalty", type=click.FloatRange(min=0.0, min_open=True), default=1.0, show_default=True, help="Penalize tokens already present in the context")
 @click.option("--seed", type=int, default=None, help="Optional random seed for reproducible sampling")
 @click.option("--device", default="auto")
+@click.option("--stream", is_flag=True, help="Print generated text incrementally")
 def generate_cmd(
     checkpoint: str,
     prompt: str,
@@ -195,8 +196,22 @@ def generate_cmd(
     repetition_penalty: float,
     seed: int | None,
     device: str,
+    stream: bool,
 ) -> None:
     """Generate text from a Cogitron checkpoint."""
+    if stream:
+        from cogitron.generate import stream_from_checkpoint
+        for fragment in stream_from_checkpoint(
+            checkpoint, prompt, tokenizer_dir=tokenizer_dir,
+            max_new_tokens=max_new_tokens, min_new_tokens=min_new_tokens,
+            stop_sequences=list(stop_sequence), temperature=temperature,
+            top_k=top_k, top_p=top_p, repetition_penalty=repetition_penalty,
+            seed=seed, device_name=device,
+        ):
+            click.echo(fragment, nl=False)
+        click.echo()
+        return
+
     from cogitron.generate import generate_from_checkpoint
 
     text = generate_from_checkpoint(

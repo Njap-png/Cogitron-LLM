@@ -83,6 +83,9 @@ cogitron evolve --autonomous --max-generations 3
 # Generate
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" --min-new-tokens 12 --stop-sequence "</|endoftext|>"
 
+# Stream tokens as they are generated
+cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" --stream
+
 # Tune sampling: nucleus probability, repetition penalty, and reproducible seed
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" \\
   --top-p 0.9 --repetition-penalty 1.15 --seed 42
