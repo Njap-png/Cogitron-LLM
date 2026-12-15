@@ -1,0 +1,47 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import torch
+
+from cogitron.data.tokenizer import CogitronTokenizer
+from cogitron.model.gpt import GPTModel, generate_text
+from cogitron.utils import resolve_device
+
+
+def generate_from_checkpoint(
+    checkpoint: str | Path,
+    prompt: str,
+    *,
+    tokenizer_dir: str | Path,
+    max_new_tokens: int = 100,
+    temperature: float = 1.0,
+    top_k: int | None = 50,
+    device_name: str = "auto",
+    eos_id: int | None = None,
+) -> str:
+    device = resolve_device(device_name)
+    ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
+    model = GPTModel(ckpt["model_cfg"])
+    model.load_state_dict(ckpt["model_state"])
+    model.to(device)
+    model.eval()
+
+    tokenizer = CogitronTokenizer.load(tokenizer_dir)
+    ids = tokenizer.encode(prompt)
+    context = int(model.cfg["context_length"])
+    idx = torch.tensor([ids[-context:] or [0]], dtype=torch.long, device=device)
+    if eos_id is None:
+        eos_id = tokenizer.eos_token_id
+
+    out = generate_text(
+        model,
+        idx,
+        max_new_tokens=max_new_tokens,
+        context_size=context,
+        temperature=temperature,
+        top_k=top_k,
+        eos_id=eos_id,
+    )
+    return tokenizer.decode(out[0].tolist())

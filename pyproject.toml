@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cogitron"
+version = "0.1.0"
+description = "Cogitron — GPT-style LLM from scratch, config-driven pretraining with HF data ingest and RSI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Cogitron" }]
+dependencies = [
+  "torch>=2.1.0",
+  "numpy>=1.24",
+  "pyyaml>=6.0",
+  "tqdm>=4.66",
+  "datasets>=2.16",
+  "tokenizers>=0.15",
+  "transformers>=4.38",
+  "accelerate>=0.27",
+  "safetensors>=0.4",
+  "click>=8.1",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "pydantic>=2.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "ruff>=0.3"]
+
+[project.scripts]
+cogitron = "cogitron.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cogitron = ["py.typed", "dashboard/static/*"]

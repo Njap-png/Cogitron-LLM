@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Iterable, Sequence
+
+from tokenizers import Tokenizer
+from tokenizers.models import BPE
+from tokenizers.pre_tokenizers import ByteLevel
+from tokenizers.trainers import BpeTrainer
+from transformers import AutoTokenizer, PreTrainedTokenizerBase
+
+
+class CogitronTokenizer:
+    """Tokenizer wrapper: GPT-2 (tiktoken via HF), arbitrary HF, or train BPE (HF course style)."""
+
+    def __init__(self, backend: str, inner: Any, eos_token: str = "<|endoftext|>") -> None:
+        self.backend = backend
+        self.inner = inner
+        self.eos_token = eos_token
+
+    @property
+    def vocab_size(self) -> int:
+        if self.backend == "train_bpe":
+            return self.inner.get_vocab_size()
+        return len(self.inner)
+
+    @property
+    def eos_token_id(self) -> int | None:
+        if self.backend == "train_bpe":
+            tid = self.inner.token_to_id(self.eos_token)
+            return tid
+        return getattr(self.inner, "eos_token_id", None)
+
+    def encode(self, text: str) -> list[int]:
+        if self.backend == "train_bpe":
+            return self.inner.encode(text).ids
+        return list(self.inner.encode(text, add_special_tokens=False))
+
+    def decode(self, ids: Sequence[int]) -> str:
+        ids = list(ids)
+        if self.backend == "train_bpe":
+            return self.inner.decode(ids)
+        return self.inner.decode(ids, skip_special_tokens=False)
+
+    def save(self, directory: str | Path) -> None:
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        meta = {"backend": self.backend, "eos_token": self.eos_token}
+        (directory / "cogitron_tokenizer.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        if self.backend == "train_bpe":
+            self.inner.save(str(directory / "tokenizer.json"))
+        else:
+            self.inner.save_pretrained(str(directory))
+
+    @classmethod
+    def load(cls, directory: str | Path) -> "CogitronTokenizer":
+        directory = Path(directory)
+        meta = json.loads((directory / "cogitron_tokenizer.json").read_text(encoding="utf-8"))
+        backend = meta["backend"]
+        eos = meta.get("eos_token", "<|endoftext|>")
+        if backend == "train_bpe":
+            inner = Tokenizer.from_file(str(directory / "tokenizer.json"))
+            return cls(backend, inner, eos_token=eos)
+        inner = AutoTokenizer.from_pretrained(str(directory))
+        return cls(backend, inner, eos_token=eos)
+
+    @classmethod
+    def from_config(cls, tok_cfg: dict[str, Any], texts: Iterable[str] | None = None) -> "CogitronTokenizer":
+        backend = tok_cfg.get("backend", "tiktoken_gpt2")
+        special = list(tok_cfg.get("special_tokens") or ["<|endoftext|>"])
+        eos = special[0]
+
+        if backend in ("tiktoken_gpt2", "hf"):
+            name = "gpt2" if backend == "tiktoken_gpt2" else tok_cfg.get("hf_name", "gpt2")
+            inner: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(name)
+            if inner.eos_token is None:
+                inner.add_special_tokens({"eos_token": eos})
+            return cls("hf" if backend == "hf" else "tiktoken_gpt2", inner, eos_token=inner.eos_token or eos)
+
+        if backend == "train_bpe":
+            if texts is None:
+                raise ValueError("train_bpe requires an iterable of texts")
+            tokenizer = Tokenizer(BPE(unk_token=None))
+            tokenizer.pre_tokenizer = ByteLevel(add_prefix_space=False)
+            trainer = BpeTrainer(
+                vocab_size=int(tok_cfg.get("train_vocab_size", 32000)),
+                min_frequency=int(tok_cfg.get("min_frequency", 2)),
+                special_tokens=special,
+            )
+            tokenizer.train_from_iterator(texts, trainer=trainer)
+            return cls("train_bpe", tokenizer, eos_token=eos)
+
+        raise ValueError(f"Unknown tokenizer backend: {backend}")

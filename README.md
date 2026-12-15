@@ -1,0 +1,118 @@
+# Cogitron
+
+GPT-style LLM **from scratch in PyTorch** (architecture from *Build a Large Language Model (From Scratch)*), with a **Hugging Face ingestion pipeline**, **RSI**, and an **autonomous evolve loop** that grows the model as validation loss improves. It opens as a **self-updating dashboard**: paste a dataset URL, press ignite, and watch it pretrain, self-improve, and enlarge itself.
+
+## Run it (one command)
+
+```bash
+cd Projects/Cogitron
+python -m venv .venv          # first time only
+.venv\Scripts\activate        # Windows
+pip install -e .
+
+cogitron                      # opens http://127.0.0.1:7860/
+```
+
+`cogitron` with no subcommand launches the dashboard and opens your browser.
+On Windows you can also double-click **`start.bat`** (or run `./start.sh` on Unix).
+
+Already installed? `.venv\Scripts\python.exe -m cogitron` works without activating.
+
+## Dashboard flow
+
+1. **Home** → paste a dataset URL (or click a preset) → **Ignite autopilot**.
+   - Accepts Hugging Face dataset pages (`https://huggingface.co/datasets/owner/name`),
+     `hf://owner/name`, direct `.txt` / `.jsonl` / `.json` links, or local folders.
+   - Automatically ingests → trains → runs RSI → grows the architecture when it improves.
+2. **Data** → advanced ingest knobs (max samples, split, text column, tokenizer, train ratio).
+3. **Train** → add new pretraining steps on top of the latest checkpoint (the step budget is *new* steps, not a total).
+4. **Evolve** → autonomous loop, RSI-only, growth check, stop, and the editable growth policy.
+5. **Generate** → sample the newest checkpoint.
+6. **Metrics** → live loss curves, parameter-growth chart and run table.
+
+The UI polls `/api/status` and updates itself: parameter counts, layer bars, loss sparkline,
+generation timeline and console all refresh while jobs run. When the architecture grows you get a
+live toast and the model "organism" pulses. The home run-budget presets also cap RSI sampling per
+generation so an ignite stays practical on CPU.
+
+## Self-evolution, without forgetting
+
+When validation loss improves by the configured threshold (`evolve.min_val_loss_improvement`),
+`evolve_once` proposes a larger config (width → depth → context), then **transplants the existing
+weights** into the larger network (`cogitron/train/grow.py`):
+
+- old weight matrices are copied into the top-left of the new matrices,
+- new capacity is initialised with small noise,
+- new transformer blocks are seeded from the deepest existing block,
+- training resumes from the grown checkpoint instead of restarting from scratch,
+- a config that asks for a bigger architecture than the checkpoint is automatically satisfied by transplanting the old weights on resume (the checkpoint is never silently discarded),
+- every autonomous generation spends a fresh `train.max_steps` budget on top of the resumed step count, so the loop keeps learning across runs,
+- RSI continues from the newest checkpoint with a fresh step budget, and the post-RSI weights are what gets measured and grown,
+- numbered checkpoints are pruned (`train.keep_last_checkpoints`) so long autonomous runs stay bounded on disk.
+
+If weight surgery fails, it falls back to a fresh larger model. Caps live in `configs/default.yaml`
+under `evolve:` and can be edited live from the Evolve page (`configs/live.yaml` is written).
+
+## CLI quick start
+
+```bash
+# Ingest data (HF or local / URL)
+cogitron ingest -s hf://wikitext/wikitext-2-raw-v1 --max-samples 2000
+cogitron ingest -s https://www.gutenberg.org/cache/epub/11/pg11.txt
+cogitron ingest -s data/raw --tokenizer train_bpe
+
+# Continue pretraining (auto-resumes the newest checkpoint)
+cogitron train -c configs/default.yaml --new-steps 500
+cogitron train --batch-size 4 --lr 1e-4 --device cuda
+
+# RSI + autonomous grow
+cogitron rsi --cycles 2
+cogitron evolve --once
+cogitron evolve --autonomous --max-generations 3
+
+# Generate
+cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time"
+
+# Inspect parameter count
+cogitron info -c configs/default.yaml
+
+# Dashboard explicitly (Host/port/no browser flags)
+cogitron dashboard --port 7860
+```
+
+## Key API endpoints
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/status` | one snapshot: health, live config, params, data, checkpoints, metrics, evolution, jobs |
+| `POST /api/autopilot` | ingest (optional URL) → pretrain → RSI → evolve |
+| `POST /api/ingest` | URL / HF / local ingestion |
+| `POST /api/pretrain` | training with live logs + cancellation |
+| `POST /api/evolve` | `{autonomous, max_generations}` growth loop |
+| `POST /api/config` | patch the live config (used by the growth-policy editor) |
+| `POST /api/jobs/{id}/cancel` | request a safe stop of a running job |
+| `POST /api/stop` | stop all loops (writes the STOP flag + cancels jobs) |
+| `POST /api/generate` | sample from the newest checkpoint |
+
+## Layout
+
+```
+configs/default.yaml       # all hyperparameters + growth policy
+configs/live.yaml          # written by evolve/autopilot; dashboard uses it automatically
+src/cogitron/
+  model/                   # attention, blocks, GPT (book Ch. 3–4)
+  data/                    # HF/URL ingest + causal dataset (Ch. 2 / HF course)
+  train/                   # pretrain (Ch. 5), RSI, evolve, weight-growing transplant
+  dashboard/               # FastAPI + live control plane + static UI
+  cli.py                   # cogitron [dashboard|ingest|train|rsi|evolve|generate|info]
+start.bat / start.sh       # one-click dashboard launchers
+```
+
+## Notes
+
+- Default tokenizer is GPT-2 via Hugging Face `transformers` (tiktoken-compatible vocab).
+- Ingest writes Arrow datasets under `data/processed/{train,val}`, a tokenizer folder, and RSI prompt seeds.
+- The dashboard prefers `configs/live.yaml`, then `data/processed/resolved_config.yaml` (the config that actually produced the checkpoint), then `configs/default.yaml`.
+- Checkpoints get a tiny `.json` sidecar (step, parameter count, model shape) so the UI can show the real organism without loading 100+ MB tensors.
+- RSI is optional recursive improvement: generate → filter → mix → continue training.
+- Long jobs run in background threads with a live log console; cancellation is checked between steps.

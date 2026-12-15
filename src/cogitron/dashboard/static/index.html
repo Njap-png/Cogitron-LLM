@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#05070a" />
+  <title>Cogitron · autonomous organism</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="aurora aurora-a" aria-hidden="true"></div>
+  <div class="aurora aurora-b" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="/" data-link>
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Cogitron</span>
+    </a>
+    <nav class="nav">
+      <a href="/data" data-nav="data" data-link>Data</a>
+      <a href="/train" data-nav="train" data-link>Train</a>
+      <a href="/evolve" data-nav="evolve" data-link>Evolve</a>
+      <a href="/generate" data-nav="generate" data-link>Generate</a>
+      <a href="/metrics" data-nav="metrics" data-link>Metrics</a>
+    </nav>
+    <div class="top-status">
+      <button class="job-pill" id="job-pill" type="button" title="open live console">idle</button>
+      <div class="status-pill" id="health-pill" title="runtime">booting</div>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- ============================================================ HOME -->
+  <template id="tpl-home">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span> autonomous model organism · <span id="gen-badge">gen 0</span></p>
+        <h1 class="logo-hero">Cogitron</h1>
+        <p class="lede">
+          One URL in. A <em>self-growing</em> GPT out. Paste a dataset, press ignite, and it
+          pretrains, self-improves, then widens its own brain when it learns.
+        </p>
+
+        <form id="ignite-form" class="ignite" autocomplete="off">
+          <div class="url-field">
+            <span class="url-icon" aria-hidden="true">↗</span>
+            <input id="source-input" name="source" type="text"
+              placeholder="Paste a dataset URL — HF page, hf:// or .txt link" />
+            <button class="btn primary ignite-btn" type="submit">
+              <span class="btn-spark" aria-hidden="true"></span>
+              Ignite autopilot
+            </button>
+          </div>
+          <div class="ignite-row">
+            <div class="segmented" id="budget-seg" role="group" aria-label="run budget">
+              <button type="button" data-steps="120" data-gens="1" data-rsi="8">warm-up</button>
+              <button type="button" data-steps="400" data-gens="3" data-rsi="16" class="active">standard</button>
+              <button type="button" data-steps="1600" data-gens="6" data-rsi="48">deep run</button>
+            </div>
+            <span class="ignite-hint" id="ignite-hint">400 steps · 3 generations · 16 RSI samples · resume enabled</span>
+          </div>
+          <div class="chips" id="preset-chips"></div>
+        </form>
+
+        <div class="quick-links">
+          <a href="/data" data-link>advanced ingest</a><span>·</span>
+          <a href="/train" data-link>train only</a><span>·</span>
+          <a href="/evolve" data-link>growth policy</a><span>·</span>
+          <a href="/generate" data-link>sample it</a>
+        </div>
+      </div>
+
+      <aside class="organism-card" id="organism-card">
+        <div class="org-head">
+          <span class="org-label">live organism</span>
+          <span class="org-gen" id="org-gen">gen 0</span>
+        </div>
+        <div class="org-params-wrap">
+          <span class="org-params" id="org-params">—</span>
+          <span class="org-delta" id="org-delta"></span>
+        </div>
+        <div class="org-canvas" id="org-canvas" aria-label="model layer visualization">
+          <div class="org-empty">waiting for configuration…</div>
+        </div>
+        <div class="org-meta" id="org-meta">—</div>
+        <div class="org-foot">
+          <span id="org-ctx">ctx —</span>
+          <span id="org-ckpt">no checkpoint</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="dash-grid">
+      <article class="card stat-card">
+        <div class="card-kicker">learning signal</div>
+        <div class="big-val" id="stat-loss">—</div>
+        <div class="card-sub" id="stat-loss-sub">no validation loss yet</div>
+        <div class="spark" id="loss-spark"></div>
+      </article>
+
+      <article class="card stat-card">
+        <div class="card-kicker">capacity</div>
+        <div class="big-val" id="stat-params">—</div>
+        <div class="card-sub" id="stat-params-sub">parameters</div>
+        <div class="growth-steps" id="growth-steps"></div>
+      </article>
+
+      <article class="card stat-card">
+        <div class="card-kicker">data</div>
+        <div class="big-val" id="stat-data">—</div>
+        <div class="card-sub" id="stat-data-sub">no dataset</div>
+        <div class="pill-row" id="data-pills"></div>
+      </article>
+
+      <article class="card stat-card">
+        <div class="card-kicker">runtime</div>
+        <div class="big-val small" id="stat-device">—</div>
+        <div class="card-sub" id="stat-runtime">—</div>
+        <div class="pill-row" id="system-pills"></div>
+      </article>
+    </section>
+
+    <section class="lower-grid">
+      <article class="card timeline-card">
+        <div class="card-head">
+          <h2>evolution timeline</h2>
+          <a class="mini-link" href="/evolve" data-link>controls →</a>
+        </div>
+        <div class="timeline" id="home-timeline"></div>
+      </article>
+      <article class="card console-card" id="home-job-card">
+        <div class="card-head">
+          <h2>operator console</h2>
+          <button class="mini-link" id="home-open-console" type="button">open →</button>
+        </div>
+        <div class="console-mini" id="home-console-mini">
+          <div class="console-empty">No job running. Paste a URL above and ignite.</div>
+        </div>
+        <div class="quick-actions" id="home-quick-actions">
+          <button class="btn ghost small" id="home-quick-train" type="button">train 200 steps</button>
+          <button class="btn ghost small" id="home-quick-evolve" type="button">autonomous evolve</button>
+        </div>
+      </article>
+    </section>
+  </template>
+
+  <!-- ============================================================ DATA -->
+  <template id="tpl-data">
+    <section class="page">
+      <header class="page-head">
+        <p class="eyebrow"><span class="live-dot"></span> 01 · corpus</p>
+        <h1>Feed it a URL</h1>
+        <p class="sub">Hugging Face dataset pages, <code>hf://</code> ids, direct <code>.txt</code> / <code>.jsonl</code> links and local folders all work. Ingest builds the tokenizer plus train/val shards.</p>
+      </header>
+
+      <div class="split">
+        <form id="ingest-form" class="card form" autocomplete="off">
+          <label class="field wide">Dataset URL / source
+            <input name="source" id="data-source" type="text" required
+              placeholder="https://huggingface.co/datasets/roneneldan/TinyStories" />
+          </label>
+          <div class="chips" id="data-presets"></div>
+          <div class="form-row">
+            <label class="field">Max samples
+              <input name="max_samples" type="number" min="1" placeholder="all" />
+            </label>
+            <label class="field">Split
+              <input name="split" type="text" placeholder="auto (train)" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">Text column
+              <input name="text_column" type="text" placeholder="auto" />
+            </label>
+            <label class="field">Tokenizer
+              <select name="tokenizer">
+                <option value="">keep current (GPT-2)</option>
+                <option value="tiktoken_gpt2">GPT-2 (HF)</option>
+                <option value="train_bpe">Train BPE</option>
+                <option value="hf">Custom HF name</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">Train ratio
+              <input name="train_ratio" type="number" step="0.01" min="0.5" max="0.99" value="0.95" />
+            </label>
+            <div class="field btn-field">
+              <span class="hint">smaller ratio = more val signal</span>
+            </div>
+          </div>
+          <div class="cta-row">
+            <button class="btn primary" type="submit">Ingest dataset</button>
+            <button class="btn ghost" id="btn-ingest-train" type="button">Ingest → autopilot</button>
+          </div>
+        </form>
+
+        <aside class="card side-panel">
+          <div class="card-kicker">current corpus</div>
+          <div id="data-panel"><div class="skeleton">reading state…</div></div>
+        </aside>
+      </div>
+
+      <div class="card console-card flat">
+        <div class="card-head"><h2>ingest log</h2><span class="card-note" id="ingest-note">idle</span></div>
+        <pre class="log" id="ingest-log"></pre>
+      </div>
+    </section>
+  </template>
+
+  <!-- ============================================================ TRAIN -->
+  <template id="tpl-train">
+    <section class="page">
+      <header class="page-head">
+        <p class="eyebrow"><span class="live-dot"></span> 02 · pretrain</p>
+        <h1>Grow the weights</h1>
+        <p class="sub">Next-token training from scratch (or resuming the latest checkpoint). The live config is used automatically.</p>
+      </header>
+
+      <div class="split">
+        <form id="pretrain-form" class="card form">
+          <div class="form-row">
+            <label class="field">New steps
+              <input name="max_steps" type="number" min="1" value="200" />
+            </label>
+            <label class="field">Batch size
+              <input name="batch_size" type="number" min="1" value="4" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">Learning rate
+              <input name="learning_rate" type="number" step="0.00001" value="0.0003" />
+            </label>
+            <label class="field">Device
+              <select name="device">
+                <option value="auto">auto</option>
+                <option value="cpu">cpu</option>
+                <option value="cuda">cuda</option>
+                <option value="mps">mps</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="field">Eval every
+              <input name="eval_every" type="number" min="1" value="50" />
+            </label>
+            <label class="field">Save every
+              <input name="save_every" type="number" min="1" value="100" />
+            </label>
+          </div>
+          <div class="cta-row">
+            <button class="btn primary" type="submit">Start pretraining</button>
+            <button class="btn ghost" id="btn-train-autopilot" type="button">Autopilot ×3</button>
+          </div>
+          <p class="form-note">Tip: smaller batches + more steps give more frequent dashboard updates.</p>
+        </form>
+
+        <aside class="card side-panel">
+          <div class="card-kicker">preflight</div>
+          <div id="train-preflight"><div class="skeleton">checking…</div></div>
+          <div class="divider"></div>
+          <div class="card-kicker">live model</div>
+          <div class="model-line" id="train-model">—</div>
+        </aside>
+      </div>
+
+      <div class="card console-card flat">
+        <div class="card-head"><h2>training log</h2><span class="card-note" id="pretrain-note">idle</span></div>
+        <pre class="log" id="pretrain-log"></pre>
+      </div>
+    </section>
+  </template>
+
+  <!-- ============================================================ EVOLVE -->
+  <template id="tpl-evolve">
+    <section class="page">
+      <header class="page-head">
+        <p class="eyebrow"><span class="live-dot"></span> 03 · evolve</p>
+        <h1>Self-evolution</h1>
+        <p class="sub">When validation loss improves, Cogitron widens or deepens itself, <em>transplants its learned weights</em> into the larger brain, and keeps training. The dashboard updates itself live.</p>
+      </header>
+
+      <div class="evolve-banner card" id="evolve-banner">
+        <div class="evo-big" id="evo-state-title">seed the baseline</div>
+        <div class="evo-sub" id="evo-state-sub">run the autonomous loop to begin learning and growing</div>
+        <div class="cta-row">
+          <button class="btn primary" id="btn-autonomous" type="button">Run autonomous loop</button>
+          <button class="btn ghost" id="btn-rsi" type="button">RSI only</button>
+          <button class="btn ghost" id="btn-evolve-once" type="button">Growth check</button>
+          <button class="btn danger" id="btn-stop" type="button">Stop everything</button>
+        </div>
+        <label class="inline">Max generations
+          <input id="max-gen" type="number" value="3" min="1" max="50" />
+        </label>
+      </div>
+
+      <div class="split">
+        <article class="card">
+          <div class="card-head"><h2>growth policy</h2><span class="card-note" id="policy-status">live config</span></div>
+          <form id="policy-form" class="form compact">
+            <div class="form-row">
+              <label class="field">Improvement required
+                <input name="min_val_loss_improvement" type="number" step="0.005" min="0.001" />
+              </label>
+              <label class="field">LR scale on grow
+                <input name="lr_scale_on_grow" type="number" step="0.01" min="0.1" max="1" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="field">Width step (emb)
+                <input name="emb_dim_step" type="number" min="16" step="16" />
+              </label>
+              <label class="field">Depth step
+                <input name="n_layers_step" type="number" min="1" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="field">Context step
+                <input name="context_step" type="number" min="16" step="16" />
+              </label>
+              <label class="field inline-check">
+                <input name="run_rsi_each_gen" type="checkbox" />
+                RSI each generation
+              </label>
+            </div>
+            <div class="form-row three">
+              <label class="field">Max emb
+                <input name="max_emb_dim" type="number" min="64" step="16" />
+              </label>
+              <label class="field">Max layers
+                <input name="max_n_layers" type="number" min="1" />
+              </label>
+              <label class="field">Max ctx
+                <input name="max_context_length" type="number" min="64" step="16" />
+              </label>
+            </div>
+            <button class="btn ghost small" type="submit">Save policy to live config</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card-head"><h2>evolution state</h2><span class="card-note" id="evo-state-note">gen 0</span></div>
+          <div id="evo-state" class="state-list"><div class="skeleton">loading…</div></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head"><h2>generation history</h2><span class="card-note" id="evo-count">0 events</span></div>
+        <div class="timeline" id="evo-timeline"></div>
+      </article>
+
+      <div class="card console-card flat">
+        <div class="card-head"><h2>evolve log</h2><span class="card-note" id="evolve-note">idle</span></div>
+        <pre class="log" id="evolve-log"></pre>
+      </div>
+    </section>
+  </template>
+
+  <!-- ============================================================ GENERATE -->
+  <template id="tpl-generate">
+    <section class="page narrow">
+      <header class="page-head">
+        <p class="eyebrow"><span class="live-dot"></span> 04 · sample</p>
+        <h1>Talk to the organism</h1>
+        <p class="sub">Sample from the newest checkpoint — pretrain, RSI or evolved generation.</p>
+      </header>
+
+      <form id="gen-form" class="card form">
+        <label class="field wide">Prompt
+          <textarea name="prompt" rows="3">Cogitron learns by</textarea>
+        </label>
+        <div class="chips" id="gen-chips"></div>
+        <div class="form-row three">
+          <label class="field">Tokens
+            <input name="max_new_tokens" type="number" min="1" max="1024" value="80" />
+          </label>
+          <label class="field">Temperature
+            <input name="temperature" type="number" step="0.05" min="0.05" max="2" value="0.9" />
+          </label>
+          <label class="field">Top-k
+            <input name="top_k" type="number" min="1" max="1000" value="50" />
+          </label>
+        </div>
+        <div class="cta-row">
+          <button class="btn primary" type="submit">Generate</button>
+          <span class="card-note" id="gen-meta">checkpoint —</span>
+        </div>
+      </form>
+
+      <article class="output" id="gen-out"><span class="output-empty">The model output will appear here.</span></article>
+    </section>
+  </template>
+
+  <!-- ============================================================ METRICS -->
+  <template id="tpl-metrics">
+    <section class="page wide">
+      <header class="page-head">
+        <p class="eyebrow"><span class="live-dot"></span> 05 · telemetry</p>
+        <h1>Learning telemetry</h1>
+        <p class="sub">Live validation signal and capacity growth across every training run.</p>
+      </header>
+
+      <div class="summary-strip" id="metrics-summary"></div>
+
+      <div class="chart-grid">
+        <article class="card chart-card">
+          <div class="card-head"><h2>loss trajectory</h2><span class="card-note">val / train</span></div>
+          <div class="chart" id="loss-chart"></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head"><h2>parameter growth</h2><span class="card-note">evolve</span></div>
+          <div class="chart" id="params-chart"></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head"><h2>recent metrics</h2><span class="card-note" id="metrics-count">0 rows</span></div>
+        <div class="table-wrap">
+          <table class="table" id="metrics-table">
+            <thead><tr><th>source</th><th>step / gen</th><th>val loss</th><th>train loss</th><th>params</th><th>action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </template>
+
+  <!-- ============================================================ CONSOLE -->
+  <aside class="console" id="console" aria-hidden="true">
+    <div class="console-head">
+      <div class="console-title">
+        <span class="console-dot"></span>
+        <span id="console-kind">job</span>
+        <span class="console-status" id="console-status">idle</span>
+      </div>
+      <div class="console-actions">
+        <button class="console-btn" id="console-cancel" type="button">stop</button>
+        <button class="console-btn icon" id="console-close" type="button" aria-label="close console">×</button>
+      </div>
+    </div>
+    <div class="console-meta" id="console-meta"></div>
+    <pre class="console-log" id="console-log"></pre>
+  </aside>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

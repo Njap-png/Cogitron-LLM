@@ -1,0 +1,256 @@
+"""Cogitron CLI — ingest, train, rsi, generate, info."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import click
+
+from cogitron import __version__
+from cogitron.config import deep_update, load_config, save_config
+
+
+def _cfg(config: str, overrides: dict | None = None) -> dict:
+    cfg = load_config(config)
+    if overrides:
+        cfg = deep_update(cfg, overrides)
+    return cfg
+
+
+@click.group(invoke_without_command=True, no_args_is_help=False)
+@click.version_option(__version__, prog_name="cogitron")
+@click.pass_context
+def main(ctx: click.Context) -> None:
+    """Cogitron — train a GPT-style LLM from scratch (config-driven + HF ingest + RSI).
+
+    Run without a subcommand to open the autonomous dashboard.
+    """
+    if ctx.invoked_subcommand is None:
+        ctx.invoke(dashboard_cmd, host=None, port=None, no_browser=False, config="configs/default.yaml")
+
+
+@main.command("ingest")
+@click.option(
+    "--source",
+    "-s",
+    required=True,
+    help="HF dataset (hf://wikitext/wikitext-2-raw-v1) or local file/dir of .txt/.jsonl",
+)
+@click.option("--out", "-o", default=None, help="Output dir (default: config data.processed_dir)")
+@click.option("--config", "-c", default="configs/default.yaml", show_default=True)
+@click.option("--text-column", default=None, help="HF text column name")
+@click.option("--split", default=None, help="HF split name (train/validation/...)")
+@click.option("--max-samples", type=int, default=None, help="Cap number of documents")
+@click.option("--train-ratio", type=float, default=None, help="Train split ratio")
+@click.option(
+    "--tokenizer",
+    "tokenizer_backend",
+    type=click.Choice(["tiktoken_gpt2", "hf", "train_bpe"]),
+    default=None,
+    help="Override tokenizer backend",
+)
+def ingest_cmd(
+    source: str,
+    out: str | None,
+    config: str,
+    text_column: str | None,
+    split: str | None,
+    max_samples: int | None,
+    train_ratio: float | None,
+    tokenizer_backend: str | None,
+) -> None:
+    """Ingest data from Hugging Face or local files into processed datasets + tokenizer."""
+    from cogitron.data.ingest import ingest
+
+    cfg = _cfg(config)
+    data = cfg.setdefault("data", {})
+    tok = cfg.setdefault("tokenizer", {})
+    out_dir = out or data.get("processed_dir", "data/processed")
+    if tokenizer_backend:
+        tok["backend"] = tokenizer_backend
+    if max_samples is not None:
+        data["max_samples"] = max_samples
+    if train_ratio is not None:
+        data["train_ratio"] = train_ratio
+    if text_column:
+        data["text_column"] = text_column
+
+    meta = ingest(
+        source,
+        out_dir,
+        text_column=data.get("text_column", "text"),
+        train_ratio=float(data.get("train_ratio", 0.95)),
+        max_samples=data.get("max_samples"),
+        seed=int(data.get("shuffle_seed", 42)),
+        tokenizer_cfg=tok,
+        split=split,
+    )
+    # keep config paths aligned
+    data["processed_dir"] = str(out_dir)
+    data["train_path"] = meta["train_path"]
+    data["val_path"] = meta["val_path"]
+    cfg["model"]["vocab_size"] = meta["vocab_size"]
+    cfg["rsi"]["generate_prompts_path"] = meta["rsi_prompts_path"]
+    save_config(cfg, Path(out_dir) / "resolved_config.yaml")
+    click.echo(json.dumps(meta, indent=2))
+    click.echo(f"Ingest complete -> {out_dir}")
+
+
+@main.command("train")
+@click.option("--config", "-c", default="configs/default.yaml", show_default=True)
+@click.option("--max-steps", type=int, default=None, help="Absolute step target")
+@click.option("--new-steps", type=int, default=None, help="New steps on top of the resumed checkpoint")
+@click.option("--batch-size", type=int, default=None)
+@click.option("--lr", type=float, default=None)
+@click.option("--device", default=None, help="auto|cpu|cuda|mps")
+@click.option("--resume", default=None, help="Checkpoint path to resume")
+@click.option("--output-dir", default=None)
+def train_cmd(
+    config: str,
+    max_steps: int | None,
+    new_steps: int | None,
+    batch_size: int | None,
+    lr: float | None,
+    device: str | None,
+    resume: str | None,
+    output_dir: str | None,
+) -> None:
+    """Continue pretraining (resumes the latest checkpoint by default)."""
+    from cogitron.train.pretrain import checkpoint_step, effective_resume, pretrain
+
+    overrides: dict = {"train": {}}
+    if max_steps is not None:
+        overrides["train"]["max_steps"] = max_steps
+    if batch_size is not None:
+        overrides["train"]["batch_size"] = batch_size
+    if lr is not None:
+        overrides["train"]["learning_rate"] = lr
+    if device is not None:
+        overrides["train"]["device"] = device
+    if resume is not None:
+        overrides["train"]["resume"] = resume
+    if output_dir is not None:
+        overrides["train"]["output_dir"] = output_dir
+
+    cfg = _cfg(config, overrides if overrides["train"] else None)
+    # Prefer resolved config next to processed data if present
+    resolved = Path(cfg["data"].get("processed_dir", "data/processed")) / "resolved_config.yaml"
+    if resolved.exists() and config == "configs/default.yaml":
+        cfg = deep_update(load_config(resolved), overrides if overrides["train"] else {})
+
+    if new_steps is not None:
+        cfg["train"]["max_steps"] = checkpoint_step(effective_resume(cfg["train"])) + max(
+            1, new_steps
+        )
+
+    result = pretrain(cfg)
+    click.echo(json.dumps(result, indent=2))
+
+
+@main.command("rsi")
+@click.option("--config", "-c", default="configs/default.yaml", show_default=True)
+@click.option("--cycles", type=int, default=None)
+@click.option("--device", default=None)
+def rsi_cmd(config: str, cycles: int | None, device: str | None) -> None:
+    """Run Recursive Self-Improvement: generate → filter → mix → continue train."""
+    from cogitron.train.rsi import run_rsi
+
+    overrides: dict = {}
+    if cycles is not None:
+        overrides["rsi"] = {"cycles": cycles}
+    if device is not None:
+        overrides.setdefault("train", {})["device"] = device
+    cfg = _cfg(config, overrides or None)
+    resolved = Path(cfg["data"].get("processed_dir", "data/processed")) / "resolved_config.yaml"
+    if resolved.exists() and config == "configs/default.yaml":
+        cfg = deep_update(load_config(resolved), overrides or {})
+    result = run_rsi(cfg)
+    click.echo(json.dumps({k: v for k, v in result.items() if k != "history"}, indent=2))
+
+
+@main.command("generate")
+@click.option("--checkpoint", "-k", required=True, help="Path to .pt checkpoint")
+@click.option("--prompt", "-p", required=True)
+@click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
+@click.option("--max-new-tokens", type=int, default=100)
+@click.option("--temperature", type=float, default=1.0)
+@click.option("--top-k", type=int, default=50)
+@click.option("--device", default="auto")
+def generate_cmd(
+    checkpoint: str,
+    prompt: str,
+    tokenizer_dir: str,
+    max_new_tokens: int,
+    temperature: float,
+    top_k: int,
+    device: str,
+) -> None:
+    """Generate text from a Cogitron checkpoint."""
+    from cogitron.generate import generate_from_checkpoint
+
+    text = generate_from_checkpoint(
+        checkpoint,
+        prompt,
+        tokenizer_dir=tokenizer_dir,
+        max_new_tokens=max_new_tokens,
+        temperature=temperature,
+        top_k=top_k,
+        device_name=device,
+    )
+    click.echo(text)
+
+
+@main.command("info")
+@click.option("--config", "-c", default="configs/default.yaml", show_default=True)
+def info_cmd(config: str) -> None:
+    """Show model size for the current config (no training)."""
+    from cogitron.model.gpt import GPTModel
+    from cogitron.utils import count_parameters
+
+    cfg = load_config(config)
+    model = GPTModel.from_config(cfg["model"])
+    stats = count_parameters(model)
+    click.echo(json.dumps({"model": cfg["model"], "parameters": stats}, indent=2))
+
+
+@main.command("evolve")
+@click.option("--config", "-c", default="configs/default.yaml", show_default=True)
+@click.option("--autonomous/--once", default=False, help="Full loop vs single grow-check")
+@click.option("--max-generations", type=int, default=None)
+def evolve_cmd(config: str, autonomous: bool, max_generations: int | None) -> None:
+    """Grow model hyperparameters when learning improves (or run full autonomous loop)."""
+    from cogitron.train.evolve import evolve_once, run_autonomous
+
+    cfg = _cfg(config)
+    if max_generations is not None:
+        cfg.setdefault("evolve", {})["max_generations"] = max_generations
+    path = Path(config)
+    if autonomous:
+        result = run_autonomous(cfg, config_path=path)
+    else:
+        result = evolve_once(cfg, config_path=Path("configs/live.yaml"))
+    click.echo(json.dumps(result, indent=2, default=str))
+
+
+@main.command("dashboard")
+@click.option("--host", default=None)
+@click.option("--port", type=int, default=None)
+@click.option("--no-browser", is_flag=True, help="Do not auto-open the browser")
+@click.option("--config", "-c", default="configs/default.yaml", show_default=True)
+def dashboard_cmd(host: str | None, port: int | None, no_browser: bool, config: str) -> None:
+    """Open the Cogitron control dashboard (ingest / pretrain / evolve / generate)."""
+    from cogitron.dashboard.app import run_dashboard
+
+    cfg = _cfg(config)
+    dash = cfg.get("dashboard") or {}
+    run_dashboard(
+        host=host or dash.get("host", "127.0.0.1"),
+        port=port or int(dash.get("port", 7860)),
+        open_browser=False if no_browser else bool(dash.get("open_browser", True)),
+        project_root=Path.cwd(),
+    )
+
+
+if __name__ == "__main__":
+    main()

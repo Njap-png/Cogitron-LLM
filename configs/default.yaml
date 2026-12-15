@@ -1,0 +1,85 @@
+model:
+  vocab_size: 50257
+  context_length: 256
+  emb_dim: 384
+  n_heads: 6
+  n_layers: 6
+  drop_rate: 0.1
+  qkv_bias: false
+tokenizer:
+  backend: tiktoken_gpt2
+  hf_name: gpt2
+  train_vocab_size: 32000
+  min_frequency: 2
+  special_tokens:
+  - <|endoftext|>
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  train_path: data/processed/train
+  val_path: data/processed/val
+  text_column: text
+  train_ratio: 0.95
+  max_samples: null
+  shuffle_seed: 42
+  num_workers: 0
+train:
+  output_dir: checkpoints/pretrain
+  batch_size: 8
+  grad_accum_steps: 1
+  learning_rate: 0.0003
+  weight_decay: 0.1
+  betas:
+  - 0.9
+  - 0.95
+  max_steps: 2000
+  warmup_steps: 100
+  eval_every: 200
+  save_every: 500
+  keep_last_checkpoints: 2
+  log_every: 20
+  max_grad_norm: 1.0
+  seed: 42
+  device: auto
+  dtype: float32
+  resume: null
+rsi:
+  enabled: true
+  cycles: 3
+  generate_prompts_path: data/processed/rsi_prompts.txt
+  samples_per_cycle: 64
+  max_new_tokens: 128
+  temperature: 0.9
+  top_k: 50
+  min_chars: 40
+  mix_ratio: 0.2
+  steps_per_cycle: 400
+  output_dir: checkpoints/rsi
+generate:
+  max_new_tokens: 100
+  temperature: 1.0
+  top_k: 50
+  eos_id: null
+evolve:
+  enabled: true
+  output_dir: checkpoints/evolve
+  live_config: configs/live.yaml
+  max_generations: 5
+  run_rsi_each_gen: true
+  min_val_loss_improvement: 0.02
+  prefer_order:
+  - emb_dim
+  - n_layers
+  - context_length
+  emb_dim_step: 64
+  n_layers_step: 1
+  context_step: 64
+  max_emb_dim: 1024
+  max_n_layers: 24
+  max_context_length: 1024
+  max_n_heads: 16
+  lr_scale_on_grow: 0.85
+dashboard:
+  host: 127.0.0.1
+  port: 7860
+  open_browser: true

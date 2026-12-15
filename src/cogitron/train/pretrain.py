@@ -1,0 +1,373 @@
+"""Pretraining loop — book Ch. 5 + HF-course style logging/checkpoints."""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+import torch
+import torch.nn.functional as F
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+
+from cogitron.config import save_config
+from cogitron.data.dataset import build_causal_dataset, collate_batch
+from cogitron.data.tokenizer import CogitronTokenizer
+from cogitron.errors import StopRequested
+from cogitron.model.gpt import GPTModel
+from cogitron.utils import count_parameters, get_lr, resolve_device, resolve_dtype, set_seed
+
+
+def _calc_loss_batch(input_ids: torch.Tensor, labels: torch.Tensor, model: GPTModel) -> torch.Tensor:
+    logits = model(input_ids)
+    return F.cross_entropy(logits.flatten(0, 1), labels.flatten())
+
+
+@torch.no_grad()
+def evaluate(model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50) -> float:
+    model.eval()
+    total, n = 0.0, 0
+    for i, batch in enumerate(loader):
+        if i >= max_batches:
+            break
+        x = batch["input_ids"].to(device)
+        y = batch["labels"].to(device)
+        loss = _calc_loss_batch(x, y, model)
+        total += float(loss.item())
+        n += 1
+    model.train()
+    return total / max(n, 1)
+
+
+def save_checkpoint(
+    path: Path,
+    model: GPTModel,
+    optimizer: torch.optim.Optimizer,
+    step: int,
+    cfg: dict[str, Any],
+    extra: dict[str, Any] | None = None,
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "model_state": model.state_dict(),
+        "optimizer_state": optimizer.state_dict(),
+        "step": step,
+        "model_cfg": model.cfg,
+        "extra": extra or {},
+    }
+    torch.save(payload, path)
+    save_config(cfg, path.with_suffix(".yaml"))
+    # Cheap sidecar so the dashboard can show the *actual* checkpoint shape
+    # without loading the full state dict on every status poll.
+    meta = {
+        "step": int(step),
+        "model_cfg": dict(model.cfg),
+        "params": (extra or {}).get("params"),
+        "saved": time.time(),
+    }
+    path.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+
+def load_checkpoint(
+    path: Path,
+    device: torch.device,
+) -> tuple[GPTModel, torch.optim.Optimizer | None, int, dict[str, Any]]:
+    ckpt = torch.load(path, map_location=device, weights_only=False)
+    model = GPTModel(ckpt["model_cfg"])
+    model.load_state_dict(ckpt["model_state"])
+    model.to(device)
+    return model, None, int(ckpt.get("step", 0)), ckpt
+
+
+def effective_resume(train_cfg: dict[str, Any]) -> str | None:
+    """Explicit resume path, or the newest checkpoint in the output dir.
+
+    A bare `train` / dashboard ignite should extend the existing checkpoint
+    instead of overwriting it from scratch, so an unset `train.resume` falls
+    back to `<output_dir>/latest.pt` when it exists.
+    """
+    resume = train_cfg.get("resume")
+    if resume:
+        return str(resume)
+    candidate = Path(train_cfg.get("output_dir", "checkpoints/pretrain")) / "latest.pt"
+    return str(candidate) if candidate.exists() else None
+
+
+def checkpoint_step(path: str | Path | None) -> int:
+    """Read the training step from a checkpoint without keeping tensors in memory."""
+    if not path:
+        return 0
+    try:
+        ckpt = torch.load(path, map_location="cpu", mmap=True, weights_only=False)
+    except Exception:  # noqa: BLE001 - missing/corrupt checkpoint means "fresh"
+        return 0
+    try:
+        return int(ckpt.get("step", 0) or 0)
+    finally:
+        del ckpt
+
+
+def _arch_signature(model_cfg: dict[str, Any]) -> tuple[int, int, int, int, bool]:
+    """State-dict-shape-relevant fields (drop_rate/n_heads do not change shapes)."""
+    return (
+        int(model_cfg.get("emb_dim", 0)),
+        int(model_cfg.get("context_length", 0)),
+        int(model_cfg.get("n_layers", 0)),
+        int(model_cfg.get("vocab_size", 0)),
+        bool(model_cfg.get("qkv_bias", False)),
+    )
+
+
+def pretrain(
+    cfg: dict[str, Any],
+    *,
+    rsi_buffer: list[str] | None = None,
+    should_stop: Callable[[], bool] | None = None,
+    log: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    train_cfg = cfg["train"]
+    model_cfg = dict(cfg["model"])
+    data_cfg = cfg["data"]
+
+    set_seed(int(train_cfg.get("seed", 42)))
+    device = resolve_device(str(train_cfg.get("device", "auto")))
+    dtype = resolve_dtype(str(train_cfg.get("dtype", "float32")), device)
+
+    processed = Path(data_cfg.get("processed_dir", "data/processed"))
+    tok_path = processed / "tokenizer"
+    if not tok_path.exists():
+        raise FileNotFoundError(
+            f"Tokenizer not found at {tok_path}. Run: cogitron ingest ... first."
+        )
+    tokenizer = CogitronTokenizer.load(tok_path)
+    model_cfg["vocab_size"] = tokenizer.vocab_size
+
+    train_path = data_cfg.get("train_path") or str(processed / "train")
+    val_path = data_cfg.get("val_path") or str(processed / "val")
+    text_col = data_cfg.get("text_column", "text")
+    context = int(model_cfg["context_length"])
+
+    train_ds = build_causal_dataset(train_path, tokenizer, context, text_column=text_col)
+    val_ds = build_causal_dataset(val_path, tokenizer, context, text_column=text_col)
+
+    if rsi_buffer:
+        from cogitron.data.dataset import CausalLMDataset
+
+        mix_ratio = float(cfg.get("rsi", {}).get("mix_ratio", 0.2))
+        rsi_ds = CausalLMDataset(rsi_buffer, tokenizer, max_length=context, stride=context)
+        # simple concatenate with mix: oversample RSI by ratio
+        if len(rsi_ds) > 0 and mix_ratio > 0:
+            n_extra = max(1, int(len(train_ds) * mix_ratio))
+            # repeat RSI windows to approximate mix_ratio
+            reps = max(1, n_extra // max(len(rsi_ds), 1))
+            train_ds.input_ids = list(train_ds.input_ids) + list(rsi_ds.input_ids) * reps
+            train_ds.target_ids = list(train_ds.target_ids) + list(rsi_ds.target_ids) * reps
+
+    batch_size = int(train_cfg["batch_size"])
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=batch_size,
+        shuffle=True,
+        num_workers=int(data_cfg.get("num_workers", 0)),
+        collate_fn=collate_batch,
+        drop_last=True,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=int(data_cfg.get("num_workers", 0)),
+        collate_fn=collate_batch,
+        drop_last=False,
+    )
+
+    if not len(train_loader):
+        raise RuntimeError("Train loader is empty — ingest more data or lower context_length/batch_size.")
+
+    model = GPTModel.from_config(model_cfg).to(device=device, dtype=dtype)
+    params = count_parameters(model)
+    if log:
+        log(
+            f"model {model_cfg['n_layers']}L · emb {model_cfg['emb_dim']} · "
+            f"heads {model_cfg['n_heads']} · ctx {model_cfg['context_length']} · "
+            f"{params['total']:,} params · {device}"
+        )
+
+    betas = train_cfg.get("betas", [0.9, 0.95])
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=float(train_cfg["learning_rate"]),
+        weight_decay=float(train_cfg.get("weight_decay", 0.1)),
+        betas=(float(betas[0]), float(betas[1])),
+    )
+
+    out_dir = Path(train_cfg.get("output_dir", "checkpoints/pretrain"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    save_config(cfg, out_dir / "config.yaml")
+
+    start_step = 0
+    resume = effective_resume(train_cfg)
+    if resume and log and not train_cfg.get("resume"):
+        log(f"auto-resuming from {resume}")
+    if resume:
+        try:
+            ckpt = torch.load(resume, map_location="cpu", weights_only=False)
+            state = ckpt.get("model_state")
+            ckpt_cfg = dict(ckpt.get("model_cfg") or {})
+            grew_on_resume = False
+            if (
+                state is not None
+                and ckpt_cfg
+                and _arch_signature(ckpt_cfg) != _arch_signature(model_cfg)
+            ):
+                # The config now asks for a bigger architecture: transplant the
+                # checkpoint into it instead of throwing the learned weights away.
+                from cogitron.train.grow import grow_state_dict
+
+                try:
+                    state = grow_state_dict(
+                        state, ckpt_cfg, model_cfg, seed=int(train_cfg.get("seed", 42))
+                    )
+                    grew_on_resume = True
+                    if log:
+                        log(
+                            "resume: transplanted checkpoint "
+                            f"{ckpt_cfg.get('n_layers')}L/{ckpt_cfg.get('emb_dim')}d -> "
+                            f"{model_cfg['n_layers']}L/{model_cfg['emb_dim']}d"
+                        )
+                except Exception as exc:  # noqa: BLE001 - fall back to fresh init
+                    if log:
+                        log(f"resume skipped (incompatible architecture): {exc}")
+                    state = None
+
+            if state is None:
+                if log:
+                    log("resume skipped · training from a fresh initialisation")
+            else:
+                try:
+                    model.load_state_dict(state)
+                except RuntimeError as exc:
+                    # Usually a vocabulary/architecture change after ingesting new data.
+                    if log:
+                        log(f"resume skipped (weights incompatible): {exc}")
+                else:
+                    if "optimizer_state" in ckpt and not grew_on_resume:
+                        try:
+                            optimizer.load_state_dict(ckpt["optimizer_state"])
+                        except (ValueError, RuntimeError):
+                            pass
+                    start_step = int(ckpt.get("step", 0))
+        except FileNotFoundError:
+            if log:
+                log(f"resume checkpoint not found: {resume}")
+
+    max_steps = int(train_cfg["max_steps"])
+    if start_step >= max_steps and log:
+        log(
+            f"resume at step {start_step} >= max_steps {max_steps} · nothing to train; "
+            "raise max_steps (dashboard budgets are relative)"
+        )
+    warmup = int(train_cfg.get("warmup_steps", 0))
+    peak_lr = float(train_cfg["learning_rate"])
+    grad_accum = int(train_cfg.get("grad_accum_steps", 1))
+    max_grad_norm = float(train_cfg.get("max_grad_norm", 1.0))
+    eval_every = int(train_cfg.get("eval_every", 200))
+    save_every = int(train_cfg.get("save_every", 500))
+    log_every = int(train_cfg.get("log_every", 20))
+    keep_last = int(train_cfg.get("keep_last_checkpoints", 2))
+
+    def _prune_checkpoints() -> None:
+        """Keep disk usage bounded across long autonomous runs."""
+        if keep_last <= 0:
+            return
+        numbered = []
+        for path in out_dir.glob("step_*.pt"):
+            try:
+                numbered.append((int(path.stem.split("_", 1)[1]), path))
+            except (IndexError, ValueError):
+                continue
+        for _, stale in sorted(numbered)[:-keep_last]:
+            stale.unlink(missing_ok=True)
+
+    model.train()
+    step = start_step
+    tokens = 0
+    t0 = time.time()
+    train_iter = iter(train_loader)
+    pbar = tqdm(total=max_steps, initial=start_step, desc="pretrain")
+
+    optimizer.zero_grad(set_to_none=True)
+    while step < max_steps:
+        if should_stop is not None and should_stop():
+            pbar.close()
+            raise StopRequested()
+        try:
+            batch = next(train_iter)
+        except StopIteration:
+            train_iter = iter(train_loader)
+            batch = next(train_iter)
+
+        lr = get_lr(step, max_steps=max_steps, warmup_steps=warmup, lr=peak_lr)
+        for pg in optimizer.param_groups:
+            pg["lr"] = lr
+
+        x = batch["input_ids"].to(device)
+        y = batch["labels"].to(device)
+        loss = _calc_loss_batch(x, y, model) / grad_accum
+        loss.backward()
+        tokens += int(x.numel())
+
+        if (step + 1) % grad_accum == 0:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            optimizer.step()
+            optimizer.zero_grad(set_to_none=True)
+
+        step += 1
+        pbar.update(1)
+
+        if step % log_every == 0:
+            pbar.set_postfix(loss=f"{loss.item() * grad_accum:.4f}", lr=f"{lr:.2e}")
+
+        if step % eval_every == 0 or step == max_steps:
+            val_loss = evaluate(model, val_loader, device)
+            metrics = {
+                "step": step,
+                "train_loss": loss.item() * grad_accum,
+                "val_loss": val_loss,
+                "lr": lr,
+                "tokens": tokens,
+                "elapsed_sec": time.time() - t0,
+                "params": params,
+            }
+            with (out_dir / "metrics.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(metrics) + "\n")
+            tqdm.write(
+                f"step={step} train_loss={metrics['train_loss']:.4f} "
+                f"val_loss={val_loss:.4f} lr={lr:.2e}"
+            )
+            if log:
+                log(
+                    f"step {step}/{max_steps} · train {metrics['train_loss']:.4f} · "
+                    f"val {val_loss:.4f} · lr {lr:.2e}"
+                )
+
+        if step % save_every == 0 or step == max_steps:
+            ckpt_path = out_dir / f"step_{step}.pt"
+            save_checkpoint(ckpt_path, model, optimizer, step, cfg, extra={"params": params})
+            # also write latest
+            save_checkpoint(out_dir / "latest.pt", model, optimizer, step, cfg, extra={"params": params})
+            _prune_checkpoints()
+            if log:
+                log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
+
+    pbar.close()
+    if log:
+        log(f"pretrain complete · {step} steps · {tokens:,} tokens")
+    return {
+        "output_dir": str(out_dir),
+        "steps": step,
+        "params": params,
+        "latest": str(out_dir / "latest.pt"),
+    }
