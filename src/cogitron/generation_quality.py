@@ -32,3 +32,18 @@ def audit_generation(prompt: str, output: str, *, ngram_size: int = 4,
     return {"status": "warn" if warnings else "pass", "word_count": len(words),
             "ngram_repetition_ratio": repetition_ratio, "prompt_echo": prompt_copy,
             "warnings": warnings}
+
+ 
+def audit_generation_suite(cases: list[dict[str, str]], **audit_options: object) -> dict[str, object]:
+    """Audit a fixed prompt/output regression suite and aggregate failures."""
+    if not cases:
+        raise ValueError("At least one generation case is required")
+    results = []
+    for index, case in enumerate(cases):
+        if "prompt" not in case or "output" not in case:
+            raise ValueError(f"Generation case {index} requires prompt and output")
+        report = audit_generation(case["prompt"], case["output"], **audit_options)
+        results.append({"index": index, **report})
+    failed = sum(result["status"] != "pass" for result in results)
+    return {"status": "warn" if failed else "pass", "case_count": len(results),
+            "passed": len(results) - failed, "warned": failed, "results": results}

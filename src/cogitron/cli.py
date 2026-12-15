@@ -300,14 +300,18 @@ def benchmark_cmd(checkpoint: str, prompt: str, tokenizer_dir: str, new_tokens: 
 @click.option("--device", default="auto")
 @click.option("--compare-checkpoint", multiple=True, help="Additional checkpoint(s) evaluated on the same data")
 @click.option("--test-dataset", default=None, help="Optional held-out test dataset evaluated separately")
+@click.option("--train-dataset", default=None, help="Optional training split for generalization-gap reporting")
+@click.option("--max-loss-gap", type=click.FloatRange(min=0.0), default=0.5, show_default=True,
+              help="Warn when held-out loss exceeds training loss by this amount")
 def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: int, device: str,
-                 compare_checkpoint: tuple[str, ...], test_dataset: str | None) -> None:
+                 compare_checkpoint: tuple[str, ...], test_dataset: str | None,
+                 train_dataset: str | None, max_loss_gap: float) -> None:
     """Measure validation loss/perplexity and optionally compare checkpoints."""
     import torch
     from torch.utils.data import DataLoader
     from cogitron.data.dataset import build_causal_dataset, collate_batch
     from cogitron.data.tokenizer import CogitronTokenizer
-    from cogitron.evaluation import evaluate_perplexity, compare_evaluation_results
+    from cogitron.evaluation import evaluate_perplexity, compare_evaluation_results, summarize_generalization
     from cogitron.model.gpt import GPTModel
     from cogitron.utils import resolve_device
 
@@ -327,12 +331,24 @@ def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: 
             test_loader = DataLoader(test_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
             reports[checkpoint_path + "::test"] = evaluate_perplexity(model, test_loader, device=target_device)
             del test_obj, test_loader
+        if train_dataset and checkpoint_path == checkpoint:
+            train_obj = build_causal_dataset(train_dataset, tokenizer, int(model.cfg["context_length"]))
+            train_loader = DataLoader(train_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
+            reports[checkpoint_path + "::train"] = evaluate_perplexity(model, train_loader, device=target_device)
+            del train_obj, train_loader
         del model, checkpoint_data, dataset_obj, loader
         if target_device.type == "cuda":
             torch.cuda.empty_cache()
-    output = ({"validation": reports[checkpoint], "test": reports.get(checkpoint + "::test"),
-               "comparisons": compare_evaluation_results({k:v for k,v in reports.items() if not k.endswith("::test")}, baseline=checkpoint)}
-              if compare_checkpoint else {"validation": reports[checkpoint], "test": reports.get(checkpoint + "::test")})
+    output = {"validation": reports[checkpoint], "test": reports.get(checkpoint + "::test"),
+              "train": reports.get(checkpoint + "::train")}
+    if train_dataset:
+        output["generalization"] = summarize_generalization(
+            reports[checkpoint + "::train"], reports[checkpoint],
+            reports.get(checkpoint + "::test"), max_loss_gap=max_loss_gap)
+    if compare_checkpoint:
+        output["comparisons"] = compare_evaluation_results(
+            {k: v for k, v in reports.items()
+             if not k.endswith("::test") and not k.endswith("::train")}, baseline=checkpoint)
     click.echo(json.dumps(output, indent=2))
 
 @main.command("publish")
