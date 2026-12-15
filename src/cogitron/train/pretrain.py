@@ -288,6 +288,11 @@ def pretrain(
         )
     warmup = int(train_cfg.get("warmup_steps", 0))
     peak_lr = float(train_cfg["learning_rate"])
+    lr_schedule = str(train_cfg.get("lr_schedule", "cosine")).lower()
+    min_lr_ratio = float(train_cfg.get("min_lr_ratio", 0.1))
+    # Validate scheduler options before entering the training loop.
+    get_lr(0, max_steps=int(train_cfg["max_steps"]), warmup_steps=warmup,
+           lr=peak_lr, schedule=lr_schedule, min_lr_ratio=min_lr_ratio)
     grad_accum = int(train_cfg.get("grad_accum_steps", 1))
     max_grad_norm = float(train_cfg.get("max_grad_norm", 1.0))
     _validate_training_settings(grad_accum, max_grad_norm)
@@ -327,7 +332,10 @@ def pretrain(
             train_iter = iter(train_loader)
             batch = next(train_iter)
 
-        lr = get_lr(step, max_steps=max_steps, warmup_steps=warmup, lr=peak_lr)
+        lr = get_lr(
+            step, max_steps=max_steps, warmup_steps=warmup, lr=peak_lr,
+            schedule=lr_schedule, min_lr_ratio=min_lr_ratio,
+        )
         for pg in optimizer.param_groups:
             pg["lr"] = lr
 
