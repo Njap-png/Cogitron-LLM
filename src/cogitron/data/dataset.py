@@ -39,12 +39,13 @@ class CausalLMDataset(TorchDataset):
                     continue
                 input_chunk = chunk[:-1]
                 target_chunk = chunk[1:]
-                # pad to max_length for stable batching
+                # Pad inputs with EOS (or zero), but mask padded targets so
+                # they do not contribute to the causal language-model loss.
                 pad_id = eos if eos is not None else 0
                 if len(input_chunk) < max_length:
                     pad_n = max_length - len(input_chunk)
                     input_chunk = input_chunk + [pad_id] * pad_n
-                    target_chunk = target_chunk + [pad_id] * pad_n
+                    target_chunk = target_chunk + [-100] * pad_n
                 else:
                     input_chunk = input_chunk[:max_length]
                     target_chunk = target_chunk[:max_length]
