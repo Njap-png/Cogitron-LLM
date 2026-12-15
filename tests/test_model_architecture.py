@@ -28,7 +28,7 @@ def test_rope_rmsnorm_forward_matches_incremental_cache():
 
 def test_rope_requires_even_head_dimension():
     with pytest.raises(ValueError, match="even"):
-        GPTModel(cfg(emb_dim=12, n_heads=3))
+        GPTModel(cfg(emb_dim=15, n_heads=3))
 
 
 def test_rope_preserves_shape():
