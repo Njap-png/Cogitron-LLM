@@ -62,7 +62,11 @@ weights** into the larger network (`cogitron/train/grow.py`):
 If weight surgery fails, it falls back to a fresh larger model. Caps live in `configs/default.yaml`
 under `evolve:` and can be edited live from the Evolve page (`configs/live.yaml` is written).
 
-## Corpus quality and provenance\n\nRun `cogitron data-audit --source data/raw --json-out reports/audit.json` before training. It reports duplicates, empty/short documents, and character-length distribution, and fails when fewer than two unique documents are present. Pass `--license` and `--source-revision` to `cogitron ingest` to record provenance in `data_manifest.json`; missing license metadata is marked `not_recorded`, never assumed permissive.\n\n## CLI quick start
+## Corpus quality and provenance
+
+Run `cogitron data-audit --source data/raw --json-out reports/audit.json` before training. It reports duplicates, empty/short documents, and character-length distribution, and fails when fewer than two unique documents are present. Pass `--license` and `--source-revision` to `cogitron ingest` to record provenance in `data_manifest.json`; missing license metadata is marked `not_recorded`, never assumed permissive.
+
+## CLI quick start
 
 ```bash
 # Ingest data (HF or local / URL)

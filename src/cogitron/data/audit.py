@@ -1,7 +1,6 @@
 """Lightweight corpus quality checks."""
 from __future__ import annotations
 import math
-from collections import Counter
 from typing import Any, Sequence
 
 
@@ -23,6 +22,8 @@ def audit_texts(texts: Sequence[str], *, min_doc_chars: int = 20,
     blockers, warnings = [], []
     if len(unique) < 2:
         blockers.append("At least two unique non-empty documents are required.")
+    if len(raw) > len(nonempty):
+        warnings.append(f"{len(raw) - len(nonempty)} empty document(s) found.")
     if ratio > max_duplicate_ratio:
         warnings.append(f"Duplicate ratio {ratio:.1%} exceeds {max_duplicate_ratio:.1%}.")
     if nonempty and short / len(nonempty) > 0.5:

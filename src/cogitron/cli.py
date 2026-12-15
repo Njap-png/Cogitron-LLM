@@ -121,7 +121,7 @@ def data_audit_cmd(source: str, text_column: str, max_samples: int | None,
     click.echo(rendered)
     if json_out:
         Path(json_out).parent.mkdir(parents=True, exist_ok=True)
-        Path(json_out).write_text(rendered + "\\n", encoding="utf-8")
+        Path(json_out).write_text(rendered + "\n", encoding="utf-8")
     if report["status"] == "fail":
         raise click.ClickException("Corpus audit failed; fix blockers before training.")
 

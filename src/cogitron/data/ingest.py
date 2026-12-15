@@ -348,6 +348,6 @@ def ingest(
     manifest = {"source": str(source), "source_split": split, "source_revision": source_revision,
                 "license": license_name, "license_status": "provided" if license_name else "not_recorded",
                 "num_documents": n, "train_ratio": float(train_ratio), "seed": int(seed)}
-    (out_dir / "data_manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    (out_dir / "data_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     meta["manifest_path"] = str(out_dir / "data_manifest.json")
     return meta
