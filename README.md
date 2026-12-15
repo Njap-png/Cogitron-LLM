@@ -207,3 +207,8 @@ start.bat / start.sh       # one-click dashboard launchers
 - Checkpoints get a tiny `.json` sidecar (step, parameter count, model shape) so the UI can show the real organism without loading 100+ MB tensors.
 - RSI is optional recursive improvement: generate → filter → mix → continue training.
 - Long jobs run in background threads with a live log console; cancellation is checked between steps.
+
+
+### Held-out test split and memory planning
+
+Ingestion now creates deterministic, disjoint `train/`, `val/`, and `test/` datasets. Set `data.train_ratio` and `data.test_ratio` (their sum must be below 1), or pass `--train-ratio` and `--test-ratio`. Evaluate validation and test separately with `cogitron evaluate --checkpoint ... --dataset data/processed/val --test-dataset data/processed/test`. The `info` command also reports analytical parameter and memory estimates; estimates exclude activations and runtime overhead.
