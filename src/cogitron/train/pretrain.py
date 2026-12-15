@@ -299,8 +299,8 @@ def pretrain(
         betas=(float(betas[0]), float(betas[1])),
     )
     precision_name = str(train_cfg.get("dtype", "float32")).lower()
-    if precision_name in {"fp16", "float16"} and device.type != "cuda":
-        raise ValueError("FP16 mixed precision requires a CUDA device; use bf16 or float32")
+    if precision_name in {"fp16", "float16", "bf16", "bfloat16"} and device.type != "cuda":
+        raise ValueError("Mixed precision requires a CUDA device; use float32 on CPU/MPS")
     if precision_name in {"bf16", "bfloat16"} and device.type == "cuda" and not torch.cuda.is_bf16_supported():
         raise ValueError("BF16 is not supported by this CUDA device")
     amp_enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
@@ -466,6 +466,18 @@ def pretrain(
         # Flush an incomplete final window before evaluation/checkpointing so
         # latest.pt always contains the weights corresponding to the final step.
         if step == max_steps and accumulation_count:
+            _rescale_partial_gradients(model, grad_accum, accumulation_count)
+            scaler.unscale_(optimizer)
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            last_grad_norm = float(grad_norm.detach().item())
+            scaler.step(optimizer)
+            scaler.update()
+            optimizer.zero_grad(set_to_none=True)
+            accumulation_count = 0
+
+        # Never checkpoint with uncommitted gradients: optimizer state alone
+        # cannot represent a partially accumulated update.
+        if step % save_every == 0 and accumulation_count:
             _rescale_partial_gradients(model, grad_accum, accumulation_count)
             scaler.unscale_(optimizer)
             grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
