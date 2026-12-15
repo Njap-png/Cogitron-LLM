@@ -33,7 +33,7 @@ Already installed? `.venv\Scripts\python.exe -m cogitron` works without activati
 5. **Generate** → sample the newest checkpoint.
 6. **Metrics** → live loss curves, parameter-growth chart and run table.
 
-Inference uses per-layer KV caching to avoid recomputing prompt tokens at every generation step. Equal-token-length prompts can be generated together with the batch generation API. Run `cogitron evaluate` to measure token-weighted validation loss and perplexity.
+New configs default to RoPE positional embeddings and RMSNorm; legacy configs retain learned embeddings and LayerNorm. Training saves the best validation checkpoint as `best.pt`, supports learning-rate reduction on validation plateaus, and can stop early after repeated non-improving evaluations. Inference uses per-layer KV caching to avoid recomputing prompt tokens at every generation step. Equal-token-length prompts can be generated together with the batch generation API. Run `cogitron evaluate` to measure token-weighted validation loss and perplexity.
 
 Training checkpoints preserve optimizer, precision-scaler, scheduler configuration, and Python/NumPy/PyTorch RNG states for consistent resume. DataLoader workers, pinned memory, persistent workers, and prefetch depth are configurable under `data:`; pinned memory defaults off and persistent workers/prefetch apply only when workers are enabled. CUDA training supports BF16 and FP16 autocast (FP16 uses gradient scaling); model master weights remain FP32. Training metrics are appended to `metrics.jsonl` with rolling train loss, validation loss, learning rate, gradient norm, precision, and throughput.
 
@@ -82,6 +82,9 @@ cogitron evolve --autonomous --max-generations 3
 
 # Generate
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" --min-new-tokens 12 --stop-sequence "</|endoftext|>"
+
+# Stream output incrementally
+cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" --stream
 
 # Tune sampling: nucleus probability, repetition penalty, and reproducible seed
 cogitron generate -k checkpoints/pretrain/latest.pt -p "Once upon a time" \\

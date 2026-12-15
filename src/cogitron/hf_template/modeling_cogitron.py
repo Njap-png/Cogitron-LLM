@@ -33,6 +33,31 @@ class LayerNorm(nn.Module):
         return self.scale * x_norm + self.shift
 
 
+class RMSNorm(nn.Module):
+    def __init__(self, emb_dim: int, eps: float = 1e-5) -> None:
+        super().__init__()
+        self.eps = eps
+        self.scale = nn.Parameter(torch.ones(emb_dim))
+        self.shift = nn.Parameter(torch.zeros(emb_dim))
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.scale * (x * torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)) + self.shift
+
+
+def _norm(dim: int, kind: str) -> nn.Module:
+    return RMSNorm(dim) if kind == "rmsnorm" else LayerNorm(dim)
+
+
+def _rope(x: torch.Tensor) -> torch.Tensor:
+    dim = x.size(-1)
+    if dim % 2: raise ValueError("RoPE requires an even attention head dimension")
+    pos = torch.arange(x.size(-2), device=x.device, dtype=torch.float32)
+    inv = 1.0 / (10000 ** (torch.arange(0, dim, 2, device=x.device, dtype=torch.float32) / dim))
+    angle = pos[:, None] * inv[None, :]
+    cos, sin = angle.cos().to(x.dtype)[None, None], angle.sin().to(x.dtype)[None, None]
+    a, b = x[..., 0::2], x[..., 1::2]
+    return torch.stack((a * cos - b * sin, a * sin + b * cos), dim=-1).flatten(-2)
+
+
 class GELU(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return (
@@ -73,6 +98,7 @@ class MultiHeadAttention(nn.Module):
         dropout: float,
         num_heads: int,
         qkv_bias: bool = False,
+        use_rope: bool = False,
     ) -> None:
         super().__init__()
         if d_out % num_heads != 0:
@@ -80,6 +106,7 @@ class MultiHeadAttention(nn.Module):
         self.d_out = d_out
         self.num_heads = num_heads
         self.head_dim = d_out // num_heads
+        self.use_rope = bool(use_rope)
 
         self.W_query = nn.Linear(d_in, d_out, bias=qkv_bias)
         self.W_key = nn.Linear(d_in, d_out, bias=qkv_bias)
@@ -96,6 +123,8 @@ class MultiHeadAttention(nn.Module):
         queries = queries.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
         keys = keys.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
         values = values.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
+        if self.use_rope:
+            queries, keys = _rope(queries), _rope(keys)
 
         attn_scores = queries @ keys.transpose(2, 3)
         # Build the causal mask on the fly: a non-persistent buffer is not
@@ -122,6 +151,8 @@ class TransformerBlock(nn.Module):
         context_length: int,
         drop_rate: float,
         qkv_bias: bool,
+        norm_type: str = "layernorm",
+        use_rope: bool = False,
     ) -> None:
         super().__init__()
         self.att = MultiHeadAttention(
@@ -131,10 +162,11 @@ class TransformerBlock(nn.Module):
             dropout=drop_rate,
             num_heads=n_heads,
             qkv_bias=qkv_bias,
+            use_rope=use_rope,
         )
         self.ff = FeedForward(emb_dim, drop_rate)
-        self.norm1 = LayerNorm(emb_dim)
-        self.norm2 = LayerNorm(emb_dim)
+        self.norm1 = _norm(emb_dim, norm_type)
+        self.norm2 = _norm(emb_dim, norm_type)
         self.drop_shortcut = nn.Dropout(drop_rate)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -175,11 +207,13 @@ class CogitronForCausalLM(PreTrainedModel, GenerationMixin):
                     context_length=config.context_length,
                     drop_rate=config.drop_rate,
                     qkv_bias=config.qkv_bias,
+                    use_rope=config.position_embedding == "rope",
+                    norm_type=config.norm_type,
                 )
                 for _ in range(config.n_layers)
             ]
         )
-        self.final_norm = LayerNorm(config.emb_dim)
+        self.final_norm = _norm(config.emb_dim, config.norm_type)
         self.out_head = nn.Linear(config.emb_dim, config.vocab_size, bias=False)
 
         self.post_init()
@@ -223,8 +257,9 @@ class CogitronForCausalLM(PreTrainedModel, GenerationMixin):
 
         _, seq_len = input_ids.shape
         tok_embeds = self.tok_emb(input_ids)
-        pos_embeds = self.pos_emb(torch.arange(seq_len, device=input_ids.device))
-        x = self.drop_emb(tok_embeds + pos_embeds)
+        if self.config.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(torch.arange(seq_len, device=input_ids.device))
+        x = self.drop_emb(tok_embeds)
         x = self.trf_blocks(x)
         x = self.final_norm(x)
         logits = self.out_head(x)

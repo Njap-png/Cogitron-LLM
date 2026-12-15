@@ -37,6 +37,13 @@ def _calc_loss_batch(
     )
 
 
+def _validate_plateau_settings(*, early_patience: int, plateau_patience: int, factor: float, min_scale: float, min_delta: float) -> None:
+    if early_patience < 0 or plateau_patience < 0 or min_delta < 0:
+        raise ValueError("patience and min_delta cannot be negative")
+    if not 0.0 < factor < 1.0 or not 0.0 < min_scale <= 1.0:
+        raise ValueError("plateau_factor must be in (0, 1) and plateau_min_lr_scale in (0, 1]")
+
+
 def _validate_training_settings(grad_accum: int, max_grad_norm: float) -> None:
     if grad_accum < 1:
         raise ValueError("train.grad_accum_steps must be at least 1")
@@ -330,6 +337,7 @@ def pretrain(
     save_config(cfg, out_dir / "config.yaml")
 
     start_step = 0
+    plateau_state = {"best_loss": float("inf"), "bad_evals": 0, "lr_scale": 1.0, "stop_evals": 0}
     resume = effective_resume(train_cfg)
     if resume and log and not train_cfg.get("resume"):
         log(f"auto-resuming from {resume}")
@@ -384,6 +392,7 @@ def pretrain(
                     # LR scheduling is stateless: the checkpointed cursor plus the
                     # current schedule config reconstructs its exact next LR.
                     scheduler_state = ckpt.get("scheduler_state") or {}
+                    plateau_state.update(scheduler_state.get("plateau", {}))
                     if scheduler_state and int(scheduler_state.get("step", start_step)) != start_step and log:
                         log("resume: scheduler cursor differs from checkpoint step; using checkpoint step")
                     if ckpt.get("scaler_state") and scaler.is_enabled():
@@ -417,6 +426,13 @@ def pretrain(
     save_every = int(train_cfg.get("save_every", 500))
     log_every = int(train_cfg.get("log_every", 20))
     keep_last = int(train_cfg.get("keep_last_checkpoints", 2))
+    early_patience = int(train_cfg.get("early_stopping_patience", 0))
+    plateau_patience = int(train_cfg.get("plateau_patience", 0))
+    plateau_factor = float(train_cfg.get("plateau_factor", 0.5))
+    plateau_min_scale = float(train_cfg.get("plateau_min_lr_scale", 0.1))
+    min_delta = float(train_cfg.get("early_stopping_min_delta", 0.0))
+    _validate_plateau_settings(early_patience=early_patience, plateau_patience=plateau_patience,
+                               factor=plateau_factor, min_scale=plateau_min_scale, min_delta=min_delta)
 
     def _prune_checkpoints() -> None:
         """Keep disk usage bounded across long autonomous runs."""
@@ -457,7 +473,7 @@ def pretrain(
             schedule=lr_schedule, min_lr_ratio=min_lr_ratio,
         )
         for pg in optimizer.param_groups:
-            pg["lr"] = lr
+            pg["lr"] = lr * float(plateau_state["lr_scale"])
 
         non_blocking = bool(loader_options.get("pin_memory", False))
         x = batch["input_ids"].to(device, non_blocking=non_blocking)
@@ -513,6 +529,7 @@ def pretrain(
                 lr=f"{lr:.2e}", grad=f"{last_grad_norm:.3f}",
             )
 
+        should_early_stop = False
         if step % eval_every == 0 or step == max_steps:
             val_loss = evaluate(model, val_loader, device, dtype=dtype)
             metrics = {
@@ -529,17 +546,32 @@ def pretrain(
             }
             with (out_dir / "metrics.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps(metrics) + "\n")
+            improved = val_loss < float(plateau_state["best_loss"]) - min_delta
+            if improved:
+                plateau_state.update(best_loss=val_loss, bad_evals=0, stop_evals=0)
+                save_checkpoint(out_dir / "best.pt", model, optimizer, step, cfg,
+                                extra={"params": params, "best_val_loss": val_loss},
+                                scaler=scaler, scheduler_state={"step": step, "plateau": dict(plateau_state)})
+            else:
+                plateau_state["bad_evals"] += 1
+                plateau_state["stop_evals"] += 1
+                if plateau_patience and plateau_state["bad_evals"] >= plateau_patience:
+                    plateau_state["lr_scale"] = max(plateau_min_scale, plateau_state["lr_scale"] * plateau_factor)
+                    plateau_state["bad_evals"] = 0
+                    if log: log(f"validation plateau · reducing LR scale to {plateau_state['lr_scale']:.3f}")
+            should_early_stop = bool(early_patience and plateau_state["stop_evals"] >= early_patience)
             if log:
                 log(
                     f"step {step}/{max_steps} · train {metrics['train_loss']:.4f} · "
-                    f"val {val_loss:.4f} · lr {lr:.2e}"
+                    f"val {val_loss:.4f} · lr {lr * plateau_state['lr_scale']:.2e}"
                 )
 
-        if step % save_every == 0 or step == max_steps:
+        if step % save_every == 0 or step == max_steps or should_early_stop:
             ckpt_path = out_dir / f"step_{step}.pt"
             scheduler_state = {
                 "step": step, "schedule": lr_schedule, "warmup_steps": warmup,
                 "max_steps": max_steps, "peak_lr": peak_lr, "min_lr_ratio": min_lr_ratio,
+                "plateau": dict(plateau_state),
             }
             save_checkpoint(
                 ckpt_path, model, optimizer, step, cfg, extra={"params": params},
@@ -552,6 +584,9 @@ def pretrain(
             _prune_checkpoints()
             if log:
                 log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
+        if should_early_stop:
+            if log: log(f"early stopping · validation did not improve for {early_patience} evaluations")
+            break
 
     pbar.close()
     if log:
