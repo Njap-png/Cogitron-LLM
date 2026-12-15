@@ -5,7 +5,7 @@ from collections import Counter
 
 
 def audit_generation(prompt: str, output: str, *, ngram_size: int = 4,
-                     max_repetition_ratio: float = 0.35) -> dict[str, object]:
+                     max_repetition_ratio: float = 0.30) -> dict[str, object]:
     """Flag empty, prompt-copying, and highly repetitive generations.
 
     This is a lightweight regression signal, not a semantic quality score.
