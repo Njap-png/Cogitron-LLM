@@ -68,3 +68,32 @@ def test_generation_restores_model_mode_after_success():
     model.eval()
     generate_text(model, torch.tensor([[0]]), 2, 8, temperature=0, top_k=None)
     assert model.training is False
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    ({"temperature": float("nan")}, "temperature"),
+    ({"temperature": float("inf")}, "temperature"),
+    ({"repetition_penalty": float("nan")}, "repetition_penalty"),
+    ({"repetition_penalty": float("inf")}, "repetition_penalty"),
+    ({"top_p": float("nan")}, "top_p"),
+    ({"top_k": -1}, "top_k"),
+])
+def test_generation_rejects_nonfinite_or_invalid_sampling_settings(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        generate_text(FixedLogitsModel([1.0, 0.0]), torch.tensor([[0]]), 1, 8, **kwargs)
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    ({"eos_id": 2}, "eos_id"),
+    ({"stop_sequences": [[0, 2]]}, "stop_sequences"),
+])
+def test_generation_rejects_special_token_ids_outside_vocabulary(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        generate_text(FixedLogitsModel([1.0, 0.0]), torch.tensor([[0]]), 1, 8, **kwargs)
+
+
+def test_generation_rejects_invalid_prompt_token_ids():
+    with pytest.raises(ValueError, match="outside the model vocabulary"):
+        generate_text(FixedLogitsModel([1.0, 0.0]), torch.tensor([[2]]), 1, 8)
+    with pytest.raises(ValueError, match="non-empty 2D"):
+        generate_text(FixedLogitsModel([1.0, 0.0]), torch.empty((1, 0), dtype=torch.long), 1, 8)

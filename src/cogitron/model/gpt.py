@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+import math
 
 import torch
 import torch.nn as nn
@@ -98,10 +99,14 @@ def _generate_text_impl(
     stop_sequences: list[list[int]] | None = None,
 ) -> torch.Tensor:
     """Generate tokens with optional top-k/top-p sampling and repetition control."""
-    if not 0.0 < top_p <= 1.0:
-        raise ValueError("top_p must be in the interval (0, 1].")
-    if repetition_penalty <= 0.0:
-        raise ValueError("repetition_penalty must be greater than 0.")
+    if not math.isfinite(float(temperature)):
+        raise ValueError("temperature must be finite.")
+    if not math.isfinite(float(top_p)) or not 0.0 < top_p <= 1.0:
+        raise ValueError("top_p must be finite and in the interval (0, 1].")
+    if not math.isfinite(float(repetition_penalty)) or repetition_penalty <= 0.0:
+        raise ValueError("repetition_penalty must be finite and greater than 0.")
+    if top_k is not None and top_k < 0:
+        raise ValueError("top_k must be non-negative or None.")
     if context_size <= 0:
         raise ValueError("context_size must be positive.")
     if max_new_tokens < 0:
@@ -109,9 +114,20 @@ def _generate_text_impl(
     if min_new_tokens < 0 or min_new_tokens > max_new_tokens:
         raise ValueError("min_new_tokens must be between 0 and max_new_tokens.")
 
+    if idx.ndim != 2 or idx.size(0) == 0 or idx.size(1) == 0:
+        raise ValueError("idx must be a non-empty 2D tensor.")
+    if idx.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise ValueError("idx must contain integer token IDs.")
+    vocab_size = int(model.cfg["vocab_size"]) if hasattr(model, "cfg") else int(model(idx[:, -1:]).size(-1))
+    if bool((idx < 0).any()) or bool((idx >= vocab_size).any()):
+        raise ValueError("idx contains token IDs outside the model vocabulary.")
+    if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
+        raise ValueError("eos_id must be within the model vocabulary.")
     normalized_stops = [list(stop) for stop in (stop_sequences or [])]
     if any(not stop for stop in normalized_stops):
         raise ValueError("stop_sequences cannot contain empty sequences.")
+    if any(token < 0 or token >= vocab_size for stop in normalized_stops for token in stop):
+        raise ValueError("stop_sequences contain token IDs outside the model vocabulary.")
 
     model.eval()
     generator = None
