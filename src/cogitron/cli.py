@@ -210,6 +210,32 @@ def generate_cmd(
     click.echo(text)
 
 
+@main.command("evaluate")
+@click.option("--checkpoint", "-k", required=True, help="Path to a native Cogitron checkpoint")
+@click.option("--dataset", required=True, help="Processed validation dataset folder or JSONL file")
+@click.option("--tokenizer-dir", default="data/processed/tokenizer", show_default=True)
+@click.option("--batch-size", type=click.IntRange(min=1), default=8, show_default=True)
+@click.option("--device", default="auto")
+def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: int, device: str) -> None:
+    """Measure token-weighted validation loss and perplexity."""
+    import torch
+    from torch.utils.data import DataLoader
+    from cogitron.data.dataset import build_causal_dataset, collate_batch
+    from cogitron.data.tokenizer import CogitronTokenizer
+    from cogitron.evaluation import evaluate_perplexity
+    from cogitron.model.gpt import GPTModel
+    from cogitron.utils import resolve_device
+
+    target_device = resolve_device(device)
+    checkpoint_data = torch.load(checkpoint, map_location=target_device, weights_only=False)
+    model = GPTModel(checkpoint_data["model_cfg"])
+    model.load_state_dict(checkpoint_data["model_state"])
+    model.to(target_device)
+    tokenizer = CogitronTokenizer.load(tokenizer_dir)
+    dataset_obj = build_causal_dataset(dataset, tokenizer, int(model.cfg["context_length"]))
+    loader = DataLoader(dataset_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
+    click.echo(json.dumps(evaluate_perplexity(model, loader, device=target_device), indent=2))
+
 @main.command("publish")
 @click.option("--repo", "-r", required=True, help="Hugging Face model repo, e.g. teddyoas/Cogitron-LLM")
 @click.option(
