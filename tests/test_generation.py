@@ -57,3 +57,14 @@ def test_stop_sequence_includes_stop_tokens_and_stops():
 def test_empty_stop_sequence_is_rejected():
     with pytest.raises(ValueError, match="stop_sequences"):
         generate_text(FixedLogitsModel([1.0, 0.0]), torch.tensor([[0]]), 1, 8, stop_sequences=[[]])
+
+
+def test_generation_restores_model_mode_after_success():
+    model = FixedLogitsModel([2.0, 1.0])
+    model.train()
+    generate_text(model, torch.tensor([[0]]), 2, 8, temperature=0, top_k=None)
+    assert model.training is True
+
+    model.eval()
+    generate_text(model, torch.tensor([[0]]), 2, 8, temperature=0, top_k=None)
+    assert model.training is False
