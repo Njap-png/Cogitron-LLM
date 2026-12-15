@@ -50,6 +50,10 @@ class Job:
         }
 
 
+class JobAlreadyRunning(RuntimeError):
+    """Raised when a heavyweight job is submitted while another is active."""
+
+
 class JobManager:
     def __init__(self, project_root: Path) -> None:
         self.project_root = project_root
@@ -106,7 +110,13 @@ class JobManager:
                 job.logs = job.logs[-600:]
             job.message = msg
 
-    def submit(self, kind: str, fn: Callable[[Job], dict[str, Any] | None]) -> Job:
+    def submit(
+        self,
+        kind: str,
+        fn: Callable[[Job], dict[str, Any] | None],
+        *,
+        exclusive: bool = False,
+    ) -> Job:
         job = Job(id=str(uuid.uuid4())[:8], kind=kind)
 
         def runner() -> None:
@@ -122,6 +132,12 @@ class JobManager:
             try:
                 result = fn(job)
                 with self._lock:
+                    if job.cancel_requested:
+                        job.status = "cancelled"
+                        job.phase = "cancelled"
+                        job.message = "cancelled"
+                        job.finished_at = time.time()
+                        return
                     job.result = result or {}
                     job.status = "done"
                     job.phase = "done"
@@ -147,6 +163,16 @@ class JobManager:
 
         t = threading.Thread(target=runner, daemon=True, name=f"cogitron-{kind}-{job.id}")
         with self._lock:
+            if exclusive and kind in HEAVY_KINDS:
+                active = next(
+                    (item for item in self._jobs.values()
+                     if item.kind in HEAVY_KINDS and item.status in {"queued", "running"}),
+                    None,
+                )
+                if active is not None:
+                    raise JobAlreadyRunning(
+                        f"job '{active.kind}' is already {active.status}; stop it before starting another"
+                    )
             self._jobs[job.id] = job
             self._threads[job.id] = t
         t.start()
@@ -167,7 +193,13 @@ class JobManager:
         path = Path(rel)
         if not path.is_absolute():
             path = self.project_root / path
-        return path
+        root = self.project_root.resolve()
+        resolved = path.resolve()
+        try:
+            resolved.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Config paths must stay inside the project directory") from exc
+        return resolved
 
     def load_cfg(self, config_rel: str | None = None) -> dict[str, Any]:
         path = self.resolve_config(config_rel)
