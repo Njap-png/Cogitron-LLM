@@ -137,8 +137,8 @@ def evaluate(
     for i, batch in enumerate(loader):
         if i >= max_batches:
             break
-        x = batch["input_ids"].to(device, non_blocking=bool(loader_options.get("pin_memory", False)))
-        y = batch["labels"].to(device, non_blocking=bool(loader_options.get("pin_memory", False)))
+        x = batch["input_ids"].to(device)
+        y = batch["labels"].to(device)
         # Sum token losses and divide once at the end. Averaging batch means
         # would overweight a smaller final batch or batches with more padding.
         with _autocast_context(device, dtype):
@@ -459,8 +459,9 @@ def pretrain(
         for pg in optimizer.param_groups:
             pg["lr"] = lr
 
-        x = batch["input_ids"].to(device)
-        y = batch["labels"].to(device)
+        non_blocking = bool(loader_options.get("pin_memory", False))
+        x = batch["input_ids"].to(device, non_blocking=non_blocking)
+        y = batch["labels"].to(device, non_blocking=non_blocking)
         with _autocast_context(device, dtype):
             loss = _calc_loss_batch(x, y, model) / grad_accum
         scaler.scale(loss).backward()
