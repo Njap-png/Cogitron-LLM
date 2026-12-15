@@ -120,13 +120,14 @@ class MultiHeadAttention(nn.Module):
     def forward_with_cache(self, x, past_key_value=None):
         queries, keys, values = self._project(x)
         past_len = 0
+        if past_key_value is not None:
+            past_keys, past_values = past_key_value
+            past_len = past_keys.size(-2)
         if self.use_rope:
             positions = torch.arange(past_len, past_len + queries.size(-2), device=x.device)
             queries = _apply_rope(queries, positions)
             keys = _apply_rope(keys, positions)
         if past_key_value is not None:
-            past_keys, past_values = past_key_value
-            past_len = past_keys.size(-2)
             keys = torch.cat((past_keys, keys), dim=-2)
             values = torch.cat((past_values, values), dim=-2)
         total_len = past_len + queries.size(-2)
