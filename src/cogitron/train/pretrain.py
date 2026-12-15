@@ -282,7 +282,7 @@ def pretrain(
     if not len(train_loader):
         raise RuntimeError("Train loader is empty — ingest more data or lower context_length/batch_size.")
 
-    model = GPTModel.from_config(model_cfg).to(device=device, dtype=dtype)
+    model = GPTModel.from_config(model_cfg).to(device=device)
     params = count_parameters(model)
     if log:
         log(
@@ -362,6 +362,11 @@ def pretrain(
                         except (ValueError, RuntimeError):
                             pass
                     start_step = int(ckpt.get("step", 0))
+                    # LR scheduling is stateless: the checkpointed cursor plus the
+                    # current schedule config reconstructs its exact next LR.
+                    scheduler_state = ckpt.get("scheduler_state") or {}
+                    if scheduler_state and int(scheduler_state.get("step", start_step)) != start_step and log:
+                        log("resume: scheduler cursor differs from checkpoint step; using checkpoint step")
                     if ckpt.get("scaler_state") and scaler.is_enabled():
                         try:
                             scaler.load_state_dict(ckpt["scaler_state"])
