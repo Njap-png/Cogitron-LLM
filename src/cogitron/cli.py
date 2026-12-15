@@ -40,6 +40,8 @@ def main(ctx: click.Context) -> None:
 @click.option("--out", "-o", default=None, help="Output dir (default: config data.processed_dir)")
 @click.option("--config", "-c", default="configs/default.yaml", show_default=True)
 @click.option("--text-column", default=None, help="HF text column name")
+@click.option("--license", "license_name", default=None, help="Dataset license identifier")
+@click.option("--source-revision", default=None, help="Dataset revision/commit identifier")
 @click.option("--split", default=None, help="HF split name (train/validation/...)")
 @click.option("--max-samples", type=int, default=None, help="Cap number of documents")
 @click.option("--train-ratio", type=float, default=None, help="Train split ratio")
@@ -55,6 +57,8 @@ def ingest_cmd(
     out: str | None,
     config: str,
     text_column: str | None,
+    license_name: str | None,
+    source_revision: str | None,
     split: str | None,
     max_samples: int | None,
     train_ratio: float | None,
@@ -85,6 +89,8 @@ def ingest_cmd(
         seed=int(data.get("shuffle_seed", 42)),
         tokenizer_cfg=tok,
         split=split,
+        license_name=license_name,
+        source_revision=source_revision,
     )
     # keep config paths aligned
     data["processed_dir"] = str(out_dir)
@@ -95,6 +101,29 @@ def ingest_cmd(
     save_config(cfg, Path(out_dir) / "resolved_config.yaml")
     click.echo(json.dumps(meta, indent=2))
     click.echo(f"Ingest complete -> {out_dir}")
+
+
+@main.command("data-audit")
+@click.option("--source", "-s", required=True, help="Local corpus path, HTTPS text URL, or HF dataset")
+@click.option("--text-column", default="text", show_default=True)
+@click.option("--max-samples", type=click.IntRange(min=1), default=None)
+@click.option("--min-doc-chars", type=click.IntRange(min=1), default=20)
+@click.option("--max-duplicate-ratio", type=click.FloatRange(min=0.0, max=1.0), default=0.25)
+@click.option("--json-out", default=None)
+def data_audit_cmd(source: str, text_column: str, max_samples: int | None,
+                   min_doc_chars: int, max_duplicate_ratio: float, json_out: str | None) -> None:
+    """Audit corpus size, duplicates, and document-length quality."""
+    from cogitron.data.audit import audit_texts
+    from cogitron.data.ingest import load_texts_from_source
+    report = audit_texts(load_texts_from_source(source, text_column=text_column, max_samples=max_samples),
+                         min_doc_chars=min_doc_chars, max_duplicate_ratio=max_duplicate_ratio, source=source)
+    rendered = json.dumps(report, indent=2)
+    click.echo(rendered)
+    if json_out:
+        Path(json_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(json_out).write_text(rendered + "\\n", encoding="utf-8")
+    if report["status"] == "fail":
+        raise click.ClickException("Corpus audit failed; fix blockers before training.")
 
 
 @main.command("train")
