@@ -226,6 +226,40 @@ def load_texts_from_source(
     return [t for t in texts if t]
 
 
+def deduplicate_texts(texts: list[str]) -> tuple[list[str], int]:
+    """Remove exact duplicates after whitespace normalization, preserving order."""
+    unique: list[str] = []
+    seen: set[str] = set()
+    for text in texts:
+        normalized = " ".join(str(text).split())
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        unique.append(str(text).strip())
+    return unique, len(texts) - len(unique)
+
+
+def split_texts(
+    texts: list[str], train_ratio: float, seed: int
+) -> tuple[list[str], list[str]]:
+    """Create deterministic, non-empty document splits without train/val leakage."""
+    if not 0.0 < float(train_ratio) < 1.0:
+        raise ValueError("train_ratio must be strictly between 0 and 1")
+    if len(texts) < 2:
+        raise ValueError(
+            "At least two unique documents are required for separate train and "
+            "validation splits; ingest a larger corpus."
+        )
+    import random
+
+    order = list(range(len(texts)))
+    random.Random(seed).shuffle(order)
+    n_train = min(len(texts) - 1, max(1, int(len(texts) * train_ratio)))
+    train_texts = [texts[i] for i in order[:n_train]]
+    val_texts = [texts[i] for i in order[n_train:]]
+    return train_texts, val_texts
+
+
 def ingest(
     source: str,
     out_dir: str | Path,
@@ -237,6 +271,11 @@ def ingest(
     tokenizer_cfg: dict[str, Any] | None = None,
     split: str | None = None,
 ) -> dict[str, Any]:
+    if max_samples is not None and max_samples < 1:
+        raise ValueError("max_samples must be at least 1")
+    if not 0.0 < float(train_ratio) < 1.0:
+        raise ValueError("train_ratio must be strictly between 0 and 1")
+
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -249,6 +288,14 @@ def ingest(
     if not texts:
         raise RuntimeError(f"No texts ingested from: {source}")
 
+    raw_text_count = len(texts)
+    texts, duplicates_removed = deduplicate_texts(texts)
+    if len(texts) < 2:
+        raise ValueError(
+            "Ingestion needs at least two unique non-empty documents to create "
+            "leak-free train and validation splits."
+        )
+
     # train tokenizer if requested
     tok_cfg = dict(tokenizer_cfg or {"backend": "tiktoken_gpt2"})
     if tok_cfg.get("backend") == "train_bpe":
@@ -258,15 +305,7 @@ def ingest(
     tokenizer.save(out_dir / "tokenizer")
 
     n = len(texts)
-    n_train = max(1, int(n * train_ratio)) if n > 1 else 1
-    # deterministic shuffle
-    import random
-
-    rng = random.Random(seed)
-    order = list(range(n))
-    rng.shuffle(order)
-    train_texts = [texts[i] for i in order[:n_train]]
-    val_texts = [texts[i] for i in order[n_train:]] or train_texts[: max(1, min(32, len(train_texts)))]
+    train_texts, val_texts = split_texts(texts, train_ratio, seed)
 
     train_ds = Dataset.from_dict({"text": train_texts})
     val_ds = Dataset.from_dict({"text": val_texts})
@@ -286,6 +325,14 @@ def ingest(
     meta = {
         "source": str(source),
         "num_texts": n,
+        "num_raw_texts": raw_text_count,
+        "duplicates_removed": duplicates_removed,
+        "num_unique_texts": n,
+        "train_ratio": float(train_ratio),
+        "seed": int(seed),
+        "train_chars": sum(len(t) for t in train_texts),
+        "val_chars": sum(len(t) for t in val_texts),
+        "train_val_overlap": 0,
         "num_train": len(train_texts),
         "num_val": len(val_texts),
         "vocab_size": tokenizer.vocab_size,

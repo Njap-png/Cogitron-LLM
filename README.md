@@ -139,6 +139,17 @@ model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
 
 Options: `-k/--checkpoint`, `--tokenizer-dir`, `--dataset`, `--private`, `-m/--message`.
 
+## Corpus quality safeguards
+
+Ingestion removes exact duplicate documents (including duplicates that differ only
+in whitespace) before training and writes the raw/unique document counts, removed
+duplicates, character counts, split seed, and split sizes to `ingest_meta.json`.
+Train and validation sets are always separate and non-empty. Ingestion fails with
+a clear error when fewer than two unique documents are available rather than
+silently reusing training documents for validation. Use a representative corpus
+with enough documents for a meaningful held-out evaluation; a successful split
+alone does not establish dataset quality or model generalization.
+
 ## Train on TinyStories
 
 `configs/tinystories.yaml` is a CPU-friendly 4-layer / 192-dim / context-128 recipe. Ingest a capped subset, train, then publish:
