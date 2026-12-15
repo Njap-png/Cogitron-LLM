@@ -103,7 +103,7 @@ def generate_text(
 
     normalized_stops = [list(stop) for stop in (stop_sequences or [])]
     if any(not stop for stop in normalized_stops):
-        raise ValueError("stop sequences cannot be empty.")
+        raise ValueError("stop_sequences cannot contain empty sequences.")
 
     model.eval()
     generator = None
