@@ -202,16 +202,14 @@ def generate_cmd(
     if stream:
         from cogitron.generate import stream_from_checkpoint
         for fragment in stream_from_checkpoint(
-            checkpoint, prompt, tokenizer_dir=tokenizer_dir,
-            max_new_tokens=max_new_tokens, min_new_tokens=min_new_tokens,
-            stop_sequences=list(stop_sequence), temperature=temperature,
-            top_k=top_k, top_p=top_p, repetition_penalty=repetition_penalty,
-            seed=seed, device_name=device,
+            checkpoint, prompt, tokenizer_dir=tokenizer_dir, max_new_tokens=max_new_tokens,
+            min_new_tokens=min_new_tokens, stop_sequences=list(stop_sequence),
+            temperature=temperature, top_k=top_k, top_p=top_p,
+            repetition_penalty=repetition_penalty, seed=seed, device_name=device,
         ):
             click.echo(fragment, nl=False)
         click.echo()
         return
-
     from cogitron.generate import generate_from_checkpoint
 
     text = generate_from_checkpoint(

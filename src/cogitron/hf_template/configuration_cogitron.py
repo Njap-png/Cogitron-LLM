@@ -19,6 +19,8 @@ class CogitronConfig(PretrainedConfig):
         n_layers: int = 2,
         drop_rate: float = 0.1,
         qkv_bias: bool = False,
+        position_embedding: str = "learned",
+        norm_type: str = "layernorm",
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
@@ -29,6 +31,8 @@ class CogitronConfig(PretrainedConfig):
         self.n_layers = int(n_layers)
         self.drop_rate = float(drop_rate)
         self.qkv_bias = bool(qkv_bias)
+        self.position_embedding = str(position_embedding)
+        self.norm_type = str(norm_type)
         self.is_decoder = True
 
         # Standard Transformers names, kept in sync for tooling and model viewers.

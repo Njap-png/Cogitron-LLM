@@ -86,6 +86,8 @@ def export_hf_checkpoint(
         "n_layers": int(model_cfg["n_layers"]),
         "drop_rate": float(model_cfg.get("drop_rate", 0.0)),
         "qkv_bias": bool(model_cfg.get("qkv_bias", False)),
+        "position_embedding": str(model_cfg.get("position_embedding", "learned")),
+        "norm_type": str(model_cfg.get("norm_type", "layernorm")),
         "hidden_size": int(model_cfg["emb_dim"]),
         "num_hidden_layers": int(model_cfg["n_layers"]),
         "num_attention_heads": int(model_cfg["n_heads"]),

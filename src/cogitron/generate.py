@@ -57,24 +57,13 @@ def generate_from_checkpoint(
     return tokenizer.decode(out[0].tolist())
 
 
-
-def stream_from_checkpoint(
-    checkpoint: str | Path,
-    prompt: str,
-    *,
-    tokenizer_dir: str | Path,
-    max_new_tokens: int = 100,
-    temperature: float = 1.0,
-    top_k: int | None = 50,
-    top_p: float = 1.0,
-    repetition_penalty: float = 1.0,
-    seed: int | None = None,
-    device_name: str = "auto",
-    eos_id: int | None = None,
-    min_new_tokens: int = 0,
-    stop_sequences: list[str] | None = None,
-):
-    """Yield decoded text fragments as tokens are generated."""
+def stream_from_checkpoint(checkpoint: str | Path, prompt: str, *, tokenizer_dir: str | Path,
+                           max_new_tokens: int = 100, temperature: float = 1.0,
+                           top_k: int | None = 50, top_p: float = 1.0,
+                           repetition_penalty: float = 1.0, seed: int | None = None,
+                           device_name: str = "auto", eos_id: int | None = None,
+                           min_new_tokens: int = 0, stop_sequences: list[str] | None = None):
+    """Yield decoded fragments as generated tokens become available."""
     device = resolve_device(device_name)
     ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
     model = GPTModel(ckpt["model_cfg"])
@@ -88,9 +77,8 @@ def stream_from_checkpoint(
         eos_id = tokenizer.eos_token_id
     previous = tokenizer.decode(idx[0].tolist())
     for token in generate_text_stream(
-        model, idx, max_new_tokens, context,
-        temperature=temperature, top_k=top_k, top_p=top_p,
-        repetition_penalty=repetition_penalty, seed=seed, eos_id=eos_id,
+        model, idx, max_new_tokens, context, temperature=temperature, top_k=top_k,
+        top_p=top_p, repetition_penalty=repetition_penalty, seed=seed, eos_id=eos_id,
         min_new_tokens=min_new_tokens,
         stop_sequences=[tokenizer.encode(s) for s in (stop_sequences or [])],
     ):
