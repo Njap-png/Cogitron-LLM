@@ -73,7 +73,7 @@ def get_lr(
         return lr * float(step + 1) / float(warmup_steps)
     if schedule == "constant":
         return lr
-    progress = (step - warmup_steps) / max(1, max_steps - warmup_steps)
+    progress = (step - warmup_steps) / max(1, max_steps - warmup_steps - 1)
     progress = min(max(progress, 0.0), 1.0)
     min_lr = min_lr_ratio * lr
     if schedule == "linear":
