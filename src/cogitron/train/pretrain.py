@@ -622,7 +622,8 @@ def pretrain(
                 if plateau_patience and plateau_state["bad_evals"] >= plateau_patience:
                     plateau_state["lr_scale"] = max(plateau_min_scale, plateau_state["lr_scale"] * plateau_factor)
                     plateau_state["bad_evals"] = 0
-                    if log: log(f"validation plateau · reducing LR scale to {plateau_state['lr_scale']:.3f}")
+                    if log:
+                        log(f"validation plateau · reducing LR scale to {plateau_state['lr_scale']:.3f}")
             should_early_stop = bool(early_patience and plateau_state["stop_evals"] >= early_patience)
             if log:
                 log(
@@ -649,7 +650,8 @@ def pretrain(
             if log:
                 log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
         if should_early_stop:
-            if log: log(f"early stopping · validation did not improve for {early_patience} evaluations")
+            if log:
+                log(f"early stopping · validation did not improve for {early_patience} evaluations")
             break
 
     pbar.close()
