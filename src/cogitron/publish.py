@@ -44,6 +44,22 @@ def _dataset_frontmatter(dataset: str | None) -> str:
     return f"datasets:\n- {value}\n"
 
 
+def _validate_repo_id(repo_id: str) -> str:
+    """Reject malformed Hub repo IDs before exporting or touching the network."""
+    if not isinstance(repo_id, str):
+        raise TypeError("repo_id must be a string")
+    parts = repo_id.split("/")
+    if (
+        len(parts) != 2
+        or not all(parts)
+        or any(character.isspace() for character in repo_id)
+        or any(part in {".", ".."} for part in parts)
+        or parts[1].endswith(".git")
+    ):
+        raise ValueError("repo must look like 'user/Cogitron-LLM'")
+    return repo_id
+
+
 def build_model_card(
     sidecar: dict[str, Any],
     metric: dict[str, Any] | None = None,
@@ -173,8 +189,7 @@ def publish_checkpoint(
     ckpt = Path(checkpoint)
     if not ckpt.exists():
         raise FileNotFoundError(f"checkpoint not found: {ckpt}")
-    if "/" not in repo_id:
-        raise ValueError("repo must look like 'user/Cogitron-LLM'")
+    repo_id = _validate_repo_id(repo_id)
 
     sidecar_path = ckpt.with_suffix(".json")
     config_path = ckpt.with_suffix(".yaml")
