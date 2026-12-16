@@ -24,13 +24,16 @@ def evaluate_perplexity(
     total_tokens = 0
     correct_tokens = 0
     top5_correct_tokens = 0
-    model_cfg = getattr(model, "cfg", None)
-    vocab_size = (
-        int(model_cfg["vocab_size"])
-        if isinstance(model_cfg, dict) and "vocab_size" in model_cfg
-        else None
-    )
     try:
+        model_cfg = getattr(model, "cfg", None)
+        vocab_size = None
+        if isinstance(model_cfg, dict) and "vocab_size" in model_cfg:
+            try:
+                vocab_size = int(model_cfg["vocab_size"])
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("model cfg vocab_size must be a positive integer") from exc
+            if isinstance(model_cfg["vocab_size"], bool) or vocab_size < 1:
+                raise ValueError("model cfg vocab_size must be a positive integer")
         for batch in batches:
             if "input_ids" not in batch or "labels" not in batch:
                 raise ValueError("Each evaluation batch must contain input_ids and labels")
@@ -53,7 +56,9 @@ def evaluate_perplexity(
                 raise ValueError("Model logits vocabulary size does not match model cfg")
             if not bool(torch.isfinite(logits).all()):
                 raise ValueError("Model logits contain non-finite values")
-            flat_labels = labels.reshape(-1)
+            # Cross entropy requires int64 class indices even though int32
+            # token tensors are accepted at the input boundary.
+            flat_labels = labels.reshape(-1).to(dtype=torch.long)
             valid_labels = flat_labels[flat_labels != -100]
             if valid_labels.numel() and bool(((valid_labels < 0) | (valid_labels >= logits.size(-1))).any()):
                 raise ValueError("labels contain token IDs outside the model vocabulary")
