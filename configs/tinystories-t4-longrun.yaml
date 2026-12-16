@@ -1,0 +1,78 @@
+model:
+  vocab_size: 50257
+  context_length: 128
+  emb_dim: 192
+  n_heads: 6
+  n_layers: 4
+  drop_rate: 0.1
+  qkv_bias: false
+  position_embedding: rope
+  norm_type: rmsnorm
+tokenizer:
+  backend: tiktoken_gpt2
+  hf_name: gpt2
+  train_vocab_size: 32000
+  min_frequency: 2
+  special_tokens:
+    - <|endoftext|>
+data:
+  raw_dir: data/raw
+  processed_dir: data/tinystories
+  train_path: data/tinystories/train
+  val_path: data/tinystories/val
+  test_path: data/tinystories/test
+  text_column: text
+  train_ratio: 0.98
+  max_samples: 50000
+  shuffle_seed: 42
+  num_workers: 2
+  pin_memory: true
+  persistent_workers: true
+train:
+  output_dir: checkpoints/tinystories_t4_longrun
+  batch_size: 4
+  grad_accum_steps: 1
+  learning_rate: 0.00015
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  max_steps: 6550
+  warmup_steps: 100
+  lr_schedule: cosine
+  min_lr_ratio: 0.1
+  eval_every: 250
+  save_every: 500
+  keep_last_checkpoints: 3
+  log_every: 25
+  max_grad_norm: 1.0
+  early_stopping_patience: 12
+  early_stopping_min_delta: 0.001
+  plateau_patience: 4
+  plateau_factor: 0.5
+  plateau_min_lr_scale: 0.2
+  seed: 42
+  device: cuda
+  dtype: float16
+  resume: checkpoints/baselines/cogitron_tinystories_step1550.pt
+rsi:
+  enabled: false
+  cycles: 0
+  generate_prompts_path: data/tinystories/rsi_prompts.txt
+  samples_per_cycle: 64
+  max_new_tokens: 96
+  temperature: 0.9
+  top_k: 50
+  min_chars: 40
+  mix_ratio: 0.2
+  steps_per_cycle: 100
+  output_dir: checkpoints/tinystories_t4_longrun_rsi
+generate:
+  max_new_tokens: 120
+  temperature: 0.8
+  top_k: 50
+  eos_id: null
+evolve:
+  enabled: false
+dashboard:
+  host: 127.0.0.1
+  port: 7860
+  open_browser: false
