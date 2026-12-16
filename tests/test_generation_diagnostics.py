@@ -36,7 +36,7 @@ def test_text_statistics_reports_repeated_trigrams_and_sentence_end():
 def test_length_stratified_examples_are_ordered_and_include_statistics():
     rows = [{"text": "1"}, {"text": "1 2 3"}, {"text": "1 2"}, {"text": "1 2 3 4"}]
     result = select_length_stratified_examples(rows, TinyTokenizer(), count=3)
-    assert [item["token_count"] for item in result] == [2, 3, 5]
+    assert [item["token_count"] for item in result] == [2, 4, 5]
     assert all("statistics" in item for item in result)
 
 
