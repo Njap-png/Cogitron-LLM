@@ -1,0 +1,2160 @@
+{
+  "purpose": "No-training investigation; heuristic text statistics are not semantic quality scores.",
+  "config": "configs/tinystories-t4-context256-repaired.yaml",
+  "tokenizer": {
+    "backend": "tiktoken_gpt2",
+    "vocab_size": 50257,
+    "eos_token": "<|endoftext|>",
+    "eos_token_id": 50256,
+    "context_length": 256
+  },
+  "corpus_examples": {
+    "train": [
+      {
+        "row_index": 3472,
+        "text": "Once upon a time, there was a rabbit. The rabbit was very hot. He wanted to find a cool place. So, he went to a river. He saw some birds singing. The rabbit sang with them. He felt happy and cool. The end.",
+        "token_count": 54,
+        "statistics": {
+          "characters": 205,
+          "words": 43,
+          "sentences_heuristic": 8,
+          "unique_word_ratio": 0.6977,
+          "trigram_count": 41,
+          "repeated_trigram_excess": 0,
+          "trigram_repetition_ratio": 0.0,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 8899,
+        "text": "Charles was anxious to explore outside. He looked out of his window and saw an interesting garage. He wondered what was inside.\n\nCharles put on his shoes and ran outside to observe the garage. He approached the garage door, but it was locked. No matter how hard he tried, it wouldn't budge.\n\nCharles stepped back to look around. Suddenly, he noticed a key hidden beneath the doormat. He took the key and inserted it into the door lock. It opened!\n\nCharles went inside and was amazed by all the tools and gadgets. He saw tools he hadn't seen before and felt excited to explore and play. He looked around and enjoyed the adventure.",
+        "token_count": 141,
+        "statistics": {
+          "characters": 629,
+          "words": 113,
+          "sentences_heuristic": 13,
+          "unique_word_ratio": 0.6018,
+          "trigram_count": 111,
+          "repeated_trigram_excess": 0,
+          "trigram_repetition_ratio": 0.0,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 9298,
+        "text": "Once upon a time, there was a happy family. They were going on a trip to the airport. The mom packed a useful bag with snacks and toys. The dad carried heavy suitcases to the car. \n\nAt the airport, they saw big planes in the sky. The little boy was excited to see them. They had to wait in line to check their bags. The mom gave the boy a teddy bear to carry. \n\nFinally, they got on the plane and sat in their seats. The boy was happy to have his teddy bear to play with. The plane took off and they flew high in the sky. When they landed, the dad carried the suitcases again. They had a fun trip and were happy to be home.",
+        "token_count": 156,
+        "statistics": {
+          "characters": 623,
+          "words": 128,
+          "sentences_heuristic": 13,
+          "unique_word_ratio": 0.5312,
+          "trigram_count": 126,
+          "repeated_trigram_excess": 3,
+          "trigram_repetition_ratio": 0.0238,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 4004,
+        "text": "Once upon a time, there was a little girl named Karen. She liked to bake cookies and cakes. One day while baking, she saw a blue veil on the kitchen table. She asked her mom, \"What's that?\"\n\nHer mom said, \"That's a veil. It's used for special occasions.\"\n\nKaren said, \"It's so pretty! Can I try it on?\"\n\nHer mom said, \"Yes, of course! That would be very special.\"\n\nKaren put on the veil and twirled around the kitchen. She smiled and said, \"I feel like a princess\" Then she kept baking her cookies and cakes. By the time she was finished, she had made lots of delicious treats. Everyone enjoyed them and said they were the best they had ever tasted!",
+        "token_count": 167,
+        "statistics": {
+          "characters": 649,
+          "words": 122,
+          "sentences_heuristic": 10,
+          "unique_word_ratio": 0.623,
+          "trigram_count": 120,
+          "repeated_trigram_excess": 2,
+          "trigram_repetition_ratio": 0.0167,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 2405,
+        "text": "Once upon a time there was a sleepy little girl named Amy. She was three years old and she loved going on adventures. \n\nOne day she saw a big lock. On the lock was a picture of a zebra. Amy wanted to explore what was behind the lock.\n\nAmy asked her mom, \"Mama, what's behind the lock?\"\n\nHer mom said, \"With the key, you can unlock it and find out!\"\n\nAmy was excited and she grabbed the key. She put it into the lock and twisted it. The lock clicked open!\n\nAmy pulled the lock open and skipped inside. There she found a big surprise - a beautiful, sleepy zebra! \n\nAmy was so excited that she hugged the zebra and gave it a kiss. Then she and the zebra went on a magical adventure together!",
+        "token_count": 177,
+        "statistics": {
+          "characters": 688,
+          "words": 134,
+          "sentences_heuristic": 12,
+          "unique_word_ratio": 0.5299,
+          "trigram_count": 132,
+          "repeated_trigram_excess": 1,
+          "trigram_repetition_ratio": 0.0076,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 3800,
+        "text": "One day, a girl named Amy arrived at her grandmother’s house. She was so excited! Her grandmother greeted her with a big hug and said, “I have a surprise for you!” Amy’s eyes widened and she asked, “What is it, grandma?”\n\nHer grandmother held up a magazine and said, “It’s a special magazine just for you!” Amy clapped her hands. She could not wait to see it!\n\nThe magazine contained all kinds of fun stories, jokes, and activities. Amy was so excited that she spent the entire day reading it!\n\nAt the end of the day, Amy’s grandmother said, “I’m glad you liked the magazine. I bet you never knew it had all these fun things in it!” Amy smiled and nodded, grateful for her surprise.",
+        "token_count": 187,
+        "statistics": {
+          "characters": 682,
+          "words": 131,
+          "sentences_heuristic": 8,
+          "unique_word_ratio": 0.5573,
+          "trigram_count": 129,
+          "repeated_trigram_excess": 2,
+          "trigram_repetition_ratio": 0.0155,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 3554,
+        "text": "Once upon a time, there was a little girl called Lucy. She was only 3 years old. Every day, Lucy enjoyed going to the park with her parents to play.\n\nOne day, after a lot of running around and playing in the park, Lucy began to feel really tired. She decided to sit down and take a nap. \n\nHer parents started to worry, so they gently woke her up. When Lucy opened her eyes, she started to display serious worry as she saw a big tree in front of her.\n\nLucy: \"Oh no! The tree is going to fall on me!\"\nHer parents smiled and hugged her.\n\nMum: \"Don't worry Lucy, the tree isn't going anywhere.\"\nDad: \"That's right. Trees don't suddenly move or fall. Everything is ok.\"\n\nLucy smiled and hugged her parents. She felt reassured and went back to playing in the park all day.",
+        "token_count": 197,
+        "statistics": {
+          "characters": 766,
+          "words": 146,
+          "sentences_heuristic": 13,
+          "unique_word_ratio": 0.589,
+          "trigram_count": 144,
+          "repeated_trigram_excess": 4,
+          "trigram_repetition_ratio": 0.0278,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 555,
+        "text": "Once there was a little boy who was three years old. He liked to explore his house. One day, he heard something scary in his bedroom. He thought it must be a ghost!\n\nHe did not want to see the ghost, so he slowly opened the door. When he looked into the room, he saw the ghost. It was floating around and it looked very scary.\n\nThe little boy was afraid and he started to cry. He wanted to leave the room, but he was too scared to move.\n\nThen the ghost started to talk to him. It said “Don’t be afraid, I just want to be your friend!”\n\nThe little boy stopped crying, and he moved closer to the ghost. They talked and played together, and the little boy quickly forgot how scary the ghost had looked.\n\nFrom then on, the little boy and the ghost were best friends. They did lots of fun things together and the little boy was never scared of the ghost again.",
+        "token_count": 209,
+        "statistics": {
+          "characters": 855,
+          "words": 169,
+          "sentences_heuristic": 14,
+          "unique_word_ratio": 0.5207,
+          "trigram_count": 167,
+          "repeated_trigram_excess": 7,
+          "trigram_repetition_ratio": 0.0419,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 2704,
+        "text": "Once upon a time, in a small town, there lived a little boy named Tim. Tim was very excited because today was a hot day. He knew that on hot days, he could go to the park with his friends and play.\n\nAs Tim went to the park, he saw his best friend, Sam. Sam was sad. \"What's wrong, Sam?\" Tim asked. Sam said, \"I lost my toy car, and I can't find it.\" Tim wanted to help. \"Let's look for it together!\" he said.\n\nTim and Sam searched high and low, and finally, they found the toy car under a big tree. Sam was so happy that he hugged Tim. \"Thank you for helping me,\" Sam said. Tim smiled and said, \"That's what friends are for!\"\n\nThey played with the toy car and had lots of fun. Tim felt good about helping his friend. He learned that when you help others, it makes both you and them happy.\n\nThe moral of the story is: Helping others can bring happiness to everyone.",
+        "token_count": 224,
+        "statistics": {
+          "characters": 864,
+          "words": 172,
+          "sentences_heuristic": 15,
+          "unique_word_ratio": 0.5872,
+          "trigram_count": 170,
+          "repeated_trigram_excess": 3,
+          "trigram_repetition_ratio": 0.0176,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 2021,
+        "text": "Tim was feeling very nervous. He didn't like to talk in front of big crowds. Everyone was watching him and he felt scared. He just wanted to be alone and hide.\n\nBut Tim couldn't hide. He heard his mom calling him to talk in front of the crowd. He was so afraid that he started to cry. But he didn't want to look silly in front of everyone, so he wiped his tears away and slowly stepped forward.\n\nHe was shocked to see all the junk in the room. There were all sorts of broken toys and trash strewn about. He realized it was a junkyard, and he felt even more nervous. He wanted to go back home, but his mom was encouraging him forward.\n\nHe took a deep breath and slowly started to talk. At first it was hard, but soon the words were coming easier and he was no longer scared. He looked out over the crowd and he could tell they were listening.\n\nWhen he was finished talking, there was a big cheer from the crowd. Tim couldn't believe it. He had done it and he was so proud. He looked back over the junkyard and smiled. He was no longer scared.",
+        "token_count": 248,
+        "statistics": {
+          "characters": 1041,
+          "words": 205,
+          "sentences_heuristic": 20,
+          "unique_word_ratio": 0.4878,
+          "trigram_count": 203,
+          "repeated_trigram_excess": 10,
+          "trigram_repetition_ratio": 0.0493,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 4643,
+        "text": "Lily and Ben are friends. They like to play together. Today, they are at Lily's house. Lily has a new puzzle. It is a modern puzzle. It has many colors and shapes.\n\n\"Do you want to play with my puzzle?\" Lily asks Ben.\n\n\"Yes, please. It looks fun,\" Ben says.\n\nThey sit on the floor and open the puzzle box. They try to find the pieces that fit together. They make a big picture of a city. The city has tall buildings, cars, and people.\n\n\"Wow, this is a cool puzzle. I like the city,\" Ben says.\n\n\"Me too. It is a modern city. Maybe we can go there someday,\" Lily says.\n\nThey finish the puzzle and smile. They are proud of their work.\n\n\"Let's show it to my mom,\" Lily says.\n\nThey get up and run to the kitchen. Lily's mom is there. She is making a cake.\n\n\"Mom, look at our puzzle. We made a modern city,\" Lily says.\n\n\"That's wonderful, Lily and Ben. You did a great job. I'm very proud of you,\" Lily's mom says.\n\nShe hugs them and gives them a slice of cake.\n\n\"Thank you, mom. The cake is yummy,\" Lily says.\n\n\"Thank you, Lily's mom. The cake is yummy,\" Ben says.\n\nThey eat their cake and talk about their puzzle. They are happy. They are friends.",
+        "token_count": 326,
+        "statistics": {
+          "characters": 1143,
+          "words": 223,
+          "sentences_heuristic": 37,
+          "unique_word_ratio": 0.4574,
+          "trigram_count": 221,
+          "repeated_trigram_excess": 10,
+          "trigram_repetition_ratio": 0.0452,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 923,
+        "text": "Lily and Ben were playing with their toys in the living room. Lily had a pair of scissors and some paper. She liked to cut out shapes and glue them together. Ben had a box of crayons and a big book. He liked to color and draw.\n\n\"Look, Lily, I made a car!\" Ben said, showing his picture. \"It has four wheels and a door and a window.\"\n\n\"That's nice, Ben,\" Lily said, not looking up. \"I made a flower. It has five petals and a stem and a leaf.\"\n\n\"Can you count the petals?\" Ben asked, curious.\n\n\"Of course I can,\" Lily said, proud. \"One, two, three, four, five. See?\"\n\n\"Wow, you're good at counting,\" Ben said, impressed. \"Can you count the wheels on my car?\"\n\n\"Sure,\" Lily said, glancing at his picture. \"One, two, three, four. There.\"\n\n\"Can you count the scissors?\" Ben asked, pointing at her tool.\n\n\"That's easy,\" Lily said, smiling. \"One.\"\n\n\"Can you count the scissors now?\" Ben asked, grabbing another pair of scissors from the drawer.\n\nLily frowned. \"That's not fair, Ben. You can't change the number of scissors.\"\n\n\"Why not?\" Ben asked, giggling. \"It's fun.\"\n\n\"No, it's not,\" Lily said, annoyed. \"It's cheating. Counting is only fun when the number stays the same.\"\n\n\"Fine,\" Ben said, putting the scissors back. \"Let's count something else then. How about the books on the shelf?\"\n\nLily looked at the shelf. There were many books of different sizes and colors. She felt a bit nervous. \"That's too hard, Ben. There are too many books to count.\"\n\n\"No, it's not,\" Ben said, confident. \"I can count them. Watch me.\"\n\nHe started to point at each book and say a number. \"One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four, twenty-five, twenty-six, twenty-seven, twenty-eight, twenty-nine, thirty, thirty-one, thirty-two, thirty-three, thirty-four, thirty-five, thirty-six, thirty-seven, thirty-eight, thirty-nine, forty, forty-one, forty-two, forty-three, forty-four, forty-five, forty-six, forty-seven, forty-eight, forty-nine, fifty!\"\n\nHe stopped and smiled. \"There are fifty books on the shelf, Lily. I counted them all.\"\n\nLily was amazed. She clapped her hands. \"Wow, Ben, you're amazing. You can count so high. How did you learn to count so well?\"\n\nBen shrugged. \"I don't know. I just like to count things. It's fun.\"\n\nLily nodded. She wanted to learn to count like Ben. She looked around the room and saw something enormous. She had an idea.\n\n\"Ben, can you count the sofa?\" she asked, pointing at the big piece of furniture.\n\nBen looked at the sofa. He scratched his head. He wasn't sure how to count it.\n\n\"The sofa?\" he repeated. \"How do you count the sofa?\"\n\nLily smiled. She had found something that Ben couldn't count. She felt clever.\n\n\"You can count the cushions,\" she said, \"or the legs, or the buttons, or the stitches, or the hairs, or the dust, or the crumbs, or the coins, or the bugs, or the...\"\n\nBen interrupted her. He didn't like her idea. He thought it was silly.\n\n\"Stop, Lily, stop,\" he said, shaking his head. \"That's not counting. That's nonsense. Counting is only fun when the things are clear and simple. Not when they are enormous and messy.\"\n\nLily pouted. She thought her idea was fun. She wanted to challenge Ben.\n\n\"Fine,\" she said, crossing her arms. \"Then let's count something else. How about the stars in the sky?\"\n\nBen looked out the window. It was dark outside. He saw many bright dots in the black. He felt a bit scared. He didn't want to count them.\n\n\"The stars?\" he whispered. \"But there are too many stars to count, Lily. They never end. They go on and on and on.\"\n\nLily smiled. She had found something that Ben couldn't count. She felt brave.\n\n\"Come on, Ben,\" she said, pulling his hand. \"Let's go outside and try. It will be fun.\"\n\nBen hesitated. He didn't want to go outside. He wanted to stay inside and count things he knew.\n\n\"Lily, I don't",
+        "token_count": 1107,
+        "statistics": {
+          "characters": 3934,
+          "words": 699,
+          "sentences_heuristic": 81,
+          "unique_word_ratio": 0.3491,
+          "trigram_count": 697,
+          "repeated_trigram_excess": 51,
+          "trigram_repetition_ratio": 0.0732,
+          "ends_with_sentence_punctuation": false
+        }
+      }
+    ],
+    "validation": [
+      {
+        "row_index": 74,
+        "text": "Once upon a time, a little girl was trying to balance a task. She held the task in one hand and wiggled and wobbled with the other one. She tried to be still and stay balanced, but it was difficult. Suddenly, something unusual happened. A tall giraffe reached down and held her hand. With one more try, she finally could balance the task! She felt so happy and thanked the giraffe. They became good friends and had fun balancing the task together! The end.",
+        "token_count": 103,
+        "statistics": {
+          "characters": 456,
+          "words": 84,
+          "sentences_heuristic": 9,
+          "unique_word_ratio": 0.6667,
+          "trigram_count": 82,
+          "repeated_trigram_excess": 0,
+          "trigram_repetition_ratio": 0.0,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 19,
+        "text": "Once upon a time, there was a nice dog named Max. Max loved to play outside in the grass. One day, Max saw a little flea on his fur. He tried to scratch it off, but it wouldn't go away.\n\nMax asked his friend, the cat, \"What should I do? This flea won't go away.\"\n\nThe cat said, \"You should snap your fur to get rid of the flea.\"\n\nMax tried to snap his fur, and the flea went flying away. Max felt much better.\n\nThe moral of the story is that sometimes we need a little help from our friends to solve our problems.",
+        "token_count": 139,
+        "statistics": {
+          "characters": 513,
+          "words": 105,
+          "sentences_heuristic": 8,
+          "unique_word_ratio": 0.6571,
+          "trigram_count": 103,
+          "repeated_trigram_excess": 0,
+          "trigram_repetition_ratio": 0.0,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 174,
+        "text": "Once upon a time, in a big green park, there was a spoiled little girl named Lucy. She loved to dance and feel the rhythm of the music. One sunny day, Lucy went to the park to play.\n\nWhile she was playing, she met a friendly boy named Tim. Tim said, \"Hi, I like to dance too. Do you want to dance with me?\" Lucy nodded her head and smiled. They both started to dance and feel the rhythm together.\n\nAs they danced, a big fluffy dog came to play with them. The dog wagged its tail and barked happily. Lucy, Tim, and the dog danced and played all day long. They all became good friends and had lots of fun in the big green park.",
+        "token_count": 155,
+        "statistics": {
+          "characters": 625,
+          "words": 126,
+          "sentences_heuristic": 11,
+          "unique_word_ratio": 0.5873,
+          "trigram_count": 124,
+          "repeated_trigram_excess": 5,
+          "trigram_repetition_ratio": 0.0403,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 39,
+        "text": "Once there were two best friends, Tom and Tim. Tom was tidy and had a special present for Tim. He was so excited to give it to him. He asked Tim, \"Do you want me to lead you somewhere?\" \n\nTim smiled and said, \"Yes I do!\" \n\nTom led Tim to a special place. They arrived at a messy room. Tom said, \"Look! Here is your present!\"\n\nTim was so disappointed. He said, \"But this isn't what I wanted! I wanted something tidy!\"\n\nTom felt so bad. He said, \"I'm sorry, I thought you would like it.\" \n\nTim was very sad and went home without any present. \n\nThis was the end of the story. Tom and Tim were never best friends again.",
+        "token_count": 169,
+        "statistics": {
+          "characters": 615,
+          "words": 121,
+          "sentences_heuristic": 12,
+          "unique_word_ratio": 0.5868,
+          "trigram_count": 119,
+          "repeated_trigram_excess": 1,
+          "trigram_repetition_ratio": 0.0084,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 158,
+        "text": "Once upon a time, there was a big dragon named Timmy. Timmy loved to fly around and play with his friends. One day, Timmy and his friends were flying east when they saw a big castle. \n\nTimmy said, \"Wow, that castle looks amazing! Let's go check it out!\" \n\nAs they got closer, they saw that the castle was being destroyed by a big storm. Timmy's friend, Sally, said, \"Oh no, we have to help them!\" \n\nSo, Timmy and his friends used their dragon fire to help put out the fire and save the castle. The people in the castle were very happy and thanked Timmy and his friends for their help. \n\nFrom that day on, Timmy and his friends were known as the amazing dragons who saved the castle from being destroyed.",
+        "token_count": 178,
+        "statistics": {
+          "characters": 703,
+          "words": 132,
+          "sentences_heuristic": 8,
+          "unique_word_ratio": 0.553,
+          "trigram_count": 130,
+          "repeated_trigram_excess": 7,
+          "trigram_repetition_ratio": 0.0538,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 94,
+        "text": "Once upon a time, there was a little boy. He loved to explore the world. One day, he decided to explore outside in nature. He was happy to see all the fun things around him.\n\nAs he was walking, he heard a sound. It was a bird singing. He loved the sound. He decided to add the bird’s song to his exploration. He kept going and came across a lake. The lake was very pretty and it was safe for the little boy to explore.\n\nThe little boy loved the lake and wanted to add the lake to his exploration. On the way back home he saw a big tree. He thought it was special and decided to add the tree to his exploration too.\n\nThe little boy had a wonderful time exploring nature. He saw lots of fun things and felt safe the whole time. He was happy to add so many things to his exploration.",
+        "token_count": 186,
+        "statistics": {
+          "characters": 780,
+          "words": 158,
+          "sentences_heuristic": 16,
+          "unique_word_ratio": 0.4367,
+          "trigram_count": 156,
+          "repeated_trigram_excess": 12,
+          "trigram_repetition_ratio": 0.0769,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 62,
+        "text": "One day, a little girl named Mary was walking through the woods. While she was walking, she saw a raven sitting on a tree branch above her. Suddenly, the raven flew down to the ground and looked up at Mary with its big eyes. It said, \"Hello!\"\n\nMary was very confused. She didn't know what the raven was saying! She just stood there and stared at it.\n\nThe raven said, \"Come on! Let's sit down and have a chat!\" So Mary cautiously sat down next to the raven.\n\nThe raven told Mary lots of funny stories and soon Mary wasn't so confused. She was having a great time.\n\nWhen it was time to leave, the raven said, \"Remember, you can always come back and visit me in the woods!\"\n\nMary said goodbye to the raven and continued on her way. She felt so happy and glad that she had met the friendly raven.",
+        "token_count": 193,
+        "statistics": {
+          "characters": 792,
+          "words": 153,
+          "sentences_heuristic": 12,
+          "unique_word_ratio": 0.5686,
+          "trigram_count": 151,
+          "repeated_trigram_excess": 2,
+          "trigram_repetition_ratio": 0.0132,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 121,
+        "text": "Once upon a time, there was a little girl named Lily. She wanted to go on a trip with her family, so she packed her luggage. Her mom said, \"Lily, don't forget to pack your favorite dress.\" \n\nLily replied, \"I already did, Mommy! Can we go now?\"\n\nThey went to the airport to catch their flight, but there was a problem. The flight was delayed. Lily got bored and said, \"Mommy, can we bake cookies while we wait?\"\n\nHer mom said, \"That's a great idea, Lily! Let's go buy some cookie dough.\"\n\nThey bought the cookie dough and baked cookies together. They became so popular that other people in the airport wanted to try them too. But they didn't have enough cookies to share with everyone. Lily felt sad that they couldn't share with everyone, but her mom said, \"Don't worry, Lily. We can always bake more cookies next time.\"",
+        "token_count": 204,
+        "statistics": {
+          "characters": 820,
+          "words": 150,
+          "sentences_heuristic": 11,
+          "unique_word_ratio": 0.58,
+          "trigram_count": 148,
+          "repeated_trigram_excess": 5,
+          "trigram_repetition_ratio": 0.0338,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 137,
+        "text": "Once upon a time, there was a little girl named Lily. She was always hungry and loved to eat lunch. One day, she went to the park with her mom and forgot to bring her lunch. \n\nLily's tummy started to grumble and she told her mom, \"I'm hungry, can we go home and get my lunch?\" \n\nHer mom replied, \"Sorry sweetie, we can't go back home now. Let's just play and have fun in the park.\" \n\nLily played and had fun, but she was still hungry. When she went to sleep that night, she dreamt of a big sandwich and a yummy apple. \n\nThe next day, Lily woke up and remembered her dream. She was so excited to eat her lunch. But when she opened her lunchbox, she saw that it was empty. She started to cry because she was so hungry and didn't have any food to eat. \n\nFrom that day on, Lily always made sure to check her lunchbox before leaving the house.",
+        "token_count": 221,
+        "statistics": {
+          "characters": 838,
+          "words": 165,
+          "sentences_heuristic": 11,
+          "unique_word_ratio": 0.5515,
+          "trigram_count": 163,
+          "repeated_trigram_excess": 2,
+          "trigram_repetition_ratio": 0.0123,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 97,
+        "text": "Once upon a time, there was a little girl named Mariah who wanted to find a job. She asked her mom about it, and her mom told her that she needed to find a job that was special and hidden.\n\n\"Mommy, what does 'hidden' mean?\" asked Mariah.\n\n\"It means something that is not easily seen. In this case, it means that you need to find a job that is not easily found or obvious,\" replied Mom.\n\nMariah searched and searched, but she had no luck. Then, one day while she was playing in her backyard, she came across a small box with a note inside. The note said \"serve your community\".\n\nMariah was excited! She knew that this was the job she was searching for. She asked her mom what she should do and her mom told her that her job would be hidden from others and she should serve her community in any way she could. Mariah found many ways to help others and even started a soup kitchen in her neighborhood. She was proud of the work she was doing and it made her happy to think that she was making a difference in her community.",
+        "token_count": 241,
+        "statistics": {
+          "characters": 1020,
+          "words": 198,
+          "sentences_heuristic": 13,
+          "unique_word_ratio": 0.5,
+          "trigram_count": 196,
+          "repeated_trigram_excess": 13,
+          "trigram_repetition_ratio": 0.0663,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 123,
+        "text": "Anna and Ben are playing in the park. They see a big, modern car with many wires inside. They are curious and want to touch it.\n\n\"Look, Ben, this car is so shiny and new!\" Anna says.\n\n\"Can we go inside and see the wires?\" Ben asks.\n\nThey sneak to the car and open the door. They see many buttons and lights on the dashboard. They see a wire that is loose and hanging.\n\n\"Wow, what does this wire do?\" Anna wonders.\n\nShe pulls the wire and hears a loud noise. The car starts to move by itself. Anna and Ben are scared and scream.\n\n\"Help, help, we are in a moving car!\" they shout.\n\nA man runs to the car and stops it. He is angry and looks at Anna and Ben.\n\n\"What are you doing in my car? You could have caused an accident!\" he yells.\n\n\"We are sorry, mister, we just wanted to see the wires,\" Anna says.\n\n\"You should never touch a car that is not yours. It is dangerous and rude. Go back to your parents and don't do it again,\" the man says.\n\nAnna and Ben nod and run away. They are sorry and sad. They learned a lesson. They will never touch a modern car with wires again.",
+        "token_count": 287,
+        "statistics": {
+          "characters": 1071,
+          "words": 215,
+          "sentences_heuristic": 25,
+          "unique_word_ratio": 0.4744,
+          "trigram_count": 213,
+          "repeated_trigram_excess": 10,
+          "trigram_repetition_ratio": 0.0469,
+          "ends_with_sentence_punctuation": true
+        }
+      },
+      {
+        "row_index": 66,
+        "text": "Lily and Ben were friends. They liked to play with toys and run in the park. One day, they went to Ben's house for lunch. Ben's mom made them sandwiches and juice. She said they could have dessert if they ate well.\n\nLily and Ben ate their sandwiches and drank their juice. They were happy. They wanted dessert. Ben's mom brought a big cake. It had chocolate and cream and cherries. It looked yummy. Lily and Ben smiled.\n\n\"Can we have some cake, please?\" they asked.\n\n\"Yes, you can. But you have to share. The cake is wide. There is enough for both of you,\" Ben's mom said.\n\nShe cut the cake in two pieces. She gave one piece to Lily and one piece to Ben. She put them on plates. She gave them forks and napkins.\n\n\"Thank you, mom,\" Ben said.\n\n\"Thank you, Ben's mom,\" Lily said.\n\nThey started to eat their cake. It was sweet and soft and good. Lily and Ben liked it a lot. But Ben wanted more. He looked at Lily's plate. Her piece was bigger than his. He felt angry.\n\n\"Hey, that's not fair. Your piece is bigger than mine. Give me some of your cake,\" Ben said.\n\n\"No, it's not. It's the same. And it's mine. You have your own cake. Eat it,\" Lily said.\n\nThey argued. They raised their voices. They did not share. Ben's mom heard them. She came back to the kitchen. She saw them fighting.\n\n\"What's going on here? Why are you yelling? Why are you not sharing?\" she asked.\n\nBen did not answer. He was too mad. He wanted Lily's cake. He did not care about his mom. He did not care about being nice. He did a bad thing. He kicked Lily's plate. The cake flew in the air. It landed on the floor. It made a mess.\n\nLily cried. She was hurt and sad. She did not have any cake. She did not have any friend. Ben's mom was shocked and angry. She did not have any cake. She did not have any fun.\n\nShe scolded Ben. She told him to say sorry. She told him to clean up. She told him to go to his room. She told him he could not have any dessert. She told him he was naughty.\n\nBen did not say sorry. He did not clean up. He did not go to his room. He did not listen. He did another bad thing. He kicked his mom. He hurt her. He made her cry.\n\nLily and Ben's mom cried. They did not have any cake. They did not have any friend. They did not have any happiness. Ben did not cry. He did not have any cake. He did not have any friend. He did not have any happiness. He only had anger. He was alone. He was bad.\n\nThe end.",
+        "token_count": 650,
+        "statistics": {
+          "characters": 2394,
+          "words": 480,
+          "sentences_heuristic": 90,
+          "unique_word_ratio": 0.3417,
+          "trigram_count": 478,
+          "repeated_trigram_excess": 64,
+          "trigram_repetition_ratio": 0.1339,
+          "ends_with_sentence_punctuation": true
+        }
+      }
+    ]
+  },
+  "checkpoints": {
+    "original": {
+      "path": "checkpoints/tinystories_t4_context256/latest.pt",
+      "checkpoint_step": 9000,
+      "prompt_tokenization": {
+        "1": {
+          "original_token_count": 13,
+          "retained_token_count": 13,
+          "was_truncated": false,
+          "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "2": {
+          "original_token_count": 20,
+          "retained_token_count": 20,
+          "was_truncated": false,
+          "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "3": {
+          "original_token_count": 15,
+          "retained_token_count": 15,
+          "was_truncated": false,
+          "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "4": {
+          "original_token_count": 13,
+          "retained_token_count": 13,
+          "was_truncated": false,
+          "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "5": {
+          "original_token_count": 11,
+          "retained_token_count": 11,
+          "was_truncated": false,
+          "retained_prompt": "Mia lost her favorite red balloon at the park.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "6": {
+          "original_token_count": 14,
+          "retained_token_count": 14,
+          "was_truncated": false,
+          "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "7": {
+          "original_token_count": 13,
+          "retained_token_count": 13,
+          "was_truncated": false,
+          "retained_prompt": "The little bear did not want to share his toys with anyone.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "8": {
+          "original_token_count": 15,
+          "retained_token_count": 15,
+          "was_truncated": false,
+          "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        }
+      },
+      "generations": [
+        {
+          "prompt_number": 1,
+          "prompt": "Once upon a time, a little fox found a mysterious key.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261216,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " The bird was very excited to play in the forest. One day, the little girl came to the park to the park. She liked to play with her friends.\n\nOne day, Lily saw a big box in the garden. It was very sad and had a long time. The bird did not have a great time. She put it on the little girl and the little boy was very happy",
+          "continuation_statistics": {
+            "characters": 321,
+            "words": 70,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.5714,
+            "trigram_count": 68,
+            "repeated_trigram_excess": 2,
+            "trigram_repetition_ratio": 0.0294,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 1,
+          "prompt": "Once upon a time, a little fox found a mysterious key.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261217,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " It was a little girl named Lily's hand. One day, she went to the garden. She was very excited to the park with the park. She said yes. \n\nLily was so happy to find it from the door. She picked up the other animals and put the box in the forest. Her mom said they could make a picture for it, so she felt proud of the",
+          "continuation_statistics": {
+            "characters": 316,
+            "words": 67,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.6866,
+            "trigram_count": 65,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 1,
+          "prompt": "Once upon a time, a little fox found a mysterious key.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261218,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " The little girl was very happy and had a big hug. One day, the little girl was very happy and she had a big hug. She was very happy and wanted to play with her friends.\n\nThe little girl was very happy and said, \"I'm sorry, I'm so happy to be careful and I'm sorry for you.\"\n\nThe little girl was so happy and said",
+          "continuation_statistics": {
+            "characters": 313,
+            "words": 65,
+            "sentences_heuristic": 4,
+            "unique_word_ratio": 0.4308,
+            "trigram_count": 63,
+            "repeated_trigram_excess": 17,
+            "trigram_repetition_ratio": 0.2698,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 2,
+          "prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "prompt_handling": {
+            "original_token_count": 20,
+            "retained_token_count": 20,
+            "was_truncated": false,
+            "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261316,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She went to the park with her mom and went home.\n\nThe old man was very excited. The cat said she was very scared. She saw a big box, but she could not get off. She ran back to the tree and put the way away.\n\n\"Maybe we do it,\" she said. \"Let's a moment. You did not know what you will be brave",
+          "continuation_statistics": {
+            "characters": 293,
+            "words": 64,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.7188,
+            "trigram_count": 62,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 2,
+          "prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "prompt_handling": {
+            "original_token_count": 20,
+            "retained_token_count": 20,
+            "was_truncated": false,
+            "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261317,
+          "generated_token_count_including_eos": 30,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " She wanted to go outside and find her name. She went home and asked her mom, \"Yes, Lily, little boy's mom said.",
+          "continuation_statistics": {
+            "characters": 112,
+            "words": 22,
+            "sentences_heuristic": 2,
+            "unique_word_ratio": 0.8182,
+            "trigram_count": 20,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 2,
+          "prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "prompt_handling": {
+            "original_token_count": 20,
+            "retained_token_count": 20,
+            "was_truncated": false,
+            "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261318,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She was so excited to go to the park. She was so excited to her mommy.\n\n\"I'm sorry, I'm sorry, I'm sorry. I'm sorry, I'm sorry. I'm sorry, you can't be careful.\"\n\nThe little girl smiled and said, \"I'm sorry, I'm sorry. I'm sorry for you.\"\n\nThe little",
+          "continuation_statistics": {
+            "characters": 251,
+            "words": 48,
+            "sentences_heuristic": 6,
+            "unique_word_ratio": 0.4583,
+            "trigram_count": 46,
+            "repeated_trigram_excess": 15,
+            "trigram_repetition_ratio": 0.3261,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 3,
+          "prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261416,
+          "generated_token_count_including_eos": 43,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " He thought it was so happy to be careful and he had an idea.\n\nThe dog was so proud of his friends. He was so happy that he had to be kind and scared of his mom.",
+          "continuation_statistics": {
+            "characters": 161,
+            "words": 37,
+            "sentences_heuristic": 3,
+            "unique_word_ratio": 0.6216,
+            "trigram_count": 35,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0286,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 3,
+          "prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261417,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He loved to play with his friends and help him. They were going to buy a big red ball in the world.\n\n\"I'm sorry, that I should be happy.\"\n\nThey hugged each other and dad. They wanted to go away from the park. They had a red red ball and put the world around the slide. They had a lot of fun and it.\n\n",
+          "continuation_statistics": {
+            "characters": 301,
+            "words": 64,
+            "sentences_heuristic": 6,
+            "unique_word_ratio": 0.7031,
+            "trigram_count": 62,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0161,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 3,
+          "prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261418,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was so happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very",
+          "continuation_statistics": {
+            "characters": 290,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.137,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 58,
+            "trigram_repetition_ratio": 0.8169,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 4,
+          "prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261516,
+          "generated_token_count_including_eos": 74,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " The little boy was very scared and he wanted to go back. He had so much fun and couldn't know what to the sky.\n\nThe little boy was happy and he saw the man. He asked his mom to his mom. He had a big box. He was so excited that he had a lot of fun day. He had lots of fun.",
+          "continuation_statistics": {
+            "characters": 272,
+            "words": 63,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.5556,
+            "trigram_count": 61,
+            "repeated_trigram_excess": 3,
+            "trigram_repetition_ratio": 0.0492,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 4,
+          "prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261517,
+          "generated_token_count_including_eos": 66,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " He had so happy and had lots of fun.\n\nThe little boy was proud of her friends. The man felt very proud and looked at the ground. He took a very special of animals, and they found a good idea. Then he was so happy with his toys again and the dog was happy to the park.",
+          "continuation_statistics": {
+            "characters": 268,
+            "words": 57,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.6491,
+            "trigram_count": 55,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 4,
+          "prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261518,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was so happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very",
+          "continuation_statistics": {
+            "characters": 290,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.137,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 58,
+            "trigram_repetition_ratio": 0.8169,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 5,
+          "prompt": "Mia lost her favorite red balloon at the park.",
+          "prompt_handling": {
+            "original_token_count": 11,
+            "retained_token_count": 11,
+            "was_truncated": false,
+            "retained_prompt": "Mia lost her favorite red balloon at the park.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261616,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She looked at the world and the water was a big dog. She had a fun day on the garden. She knew she wanted to go to the forest. She ran to the house, \"It's play with me?\"\n\nThe girl replied, \"What's a big smile!\" she said, \"I want to take a new friend, but it was so proud. You can be a",
+          "continuation_statistics": {
+            "characters": 285,
+            "words": 63,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.6984,
+            "trigram_count": 61,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 5,
+          "prompt": "Mia lost her favorite red balloon at the park.",
+          "prompt_handling": {
+            "original_token_count": 11,
+            "retained_token_count": 11,
+            "was_truncated": false,
+            "retained_prompt": "Mia lost her favorite red balloon at the park.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261617,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " It was a big house!\n\nMom and Ben felt sad and sad. They had lots of fun in the sky and ran outside. It was so proud of fun and Ben. They both did not know what to help.\n\n\"Lily, mom, you can do I will make you.\"\n\n\"Thank you, a little bunny? It's very nice.\"\n\nTom",
+          "continuation_statistics": {
+            "characters": 262,
+            "words": 57,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.7544,
+            "trigram_count": 55,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 5,
+          "prompt": "Mia lost her favorite red balloon at the park.",
+          "prompt_handling": {
+            "original_token_count": 11,
+            "retained_token_count": 11,
+            "was_truncated": false,
+            "retained_prompt": "Mia lost her favorite red balloon at the park.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261618,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She was so excited to go to the park. She said she was so happy that she had a big hug. She was so happy that she had a big hug. She was so happy that she had a big hug. She was so happy and she had a big hug. She was so happy and she had a big hug. She was so happy and she had a big hug. She was",
+          "continuation_statistics": {
+            "characters": 298,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.2192,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 48,
+            "trigram_repetition_ratio": 0.6761,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 6,
+          "prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "prompt_handling": {
+            "original_token_count": 14,
+            "retained_token_count": 14,
+            "was_truncated": false,
+            "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261716,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " They were very happy. They wanted to play with their toys. They had a big hug and a big hug.\n\nThey ran to the sky and felt happy. They liked to the box. They liked to the park and see a lot of the toy. They were happy. They made a loud noise and a big smile. They were very excited.\n\n\"Let's play with a",
+          "continuation_statistics": {
+            "characters": 303,
+            "words": 65,
+            "sentences_heuristic": 10,
+            "unique_word_ratio": 0.4923,
+            "trigram_count": 63,
+            "repeated_trigram_excess": 5,
+            "trigram_repetition_ratio": 0.0794,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 6,
+          "prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "prompt_handling": {
+            "original_token_count": 14,
+            "retained_token_count": 14,
+            "was_truncated": false,
+            "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261717,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was feeling big, but he decided to be careful with his friends. He started to play with his mum, and he was a big and they found a big box. They had a fun day in the beach and asked if they can you too.\n\n\"Look at my ball,\" she said, \"That's make it go home. We have to learn a few days together!\"\n",
+          "continuation_statistics": {
+            "characters": 301,
+            "words": 65,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.7385,
+            "trigram_count": 63,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 6,
+          "prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "prompt_handling": {
+            "original_token_count": 14,
+            "retained_token_count": 14,
+            "was_truncated": false,
+            "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261718,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy. He was very happy. He was very happy. He had a big hug and a big hug. He was very happy. He was very happy. He had a big hug and a big hug. He was very happy. He was very happy. He was very",
+          "continuation_statistics": {
+            "characters": 289,
+            "words": 69,
+            "sentences_heuristic": 12,
+            "unique_word_ratio": 0.1304,
+            "trigram_count": 67,
+            "repeated_trigram_excess": 51,
+            "trigram_repetition_ratio": 0.7612,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 7,
+          "prompt": "The little bear did not want to share his toys with anyone.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "The little bear did not want to share his toys with anyone.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261816,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He wanted to play with his friends.\n\n\"Hello, Tom, Tom, I will be careful?\" Tom asked.\n\n\"I don't worry, please!\" Tom says. \"No, I'm sorry. I want to be careful, but I'm sorry for you.\"\n\nThey ran to the door and saw the other animals. They were happy. They had a big smile",
+          "continuation_statistics": {
+            "characters": 271,
+            "words": 53,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.7358,
+            "trigram_count": 51,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 7,
+          "prompt": "The little bear did not want to share his toys with anyone.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "The little bear did not want to share his toys with anyone.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261817,
+          "generated_token_count_including_eos": 43,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " He felt happy and happy with his friend. He was sad.\n\nThey played with their name. They did not see the park. The dog had had fun that it was just a happy little girl.",
+          "continuation_statistics": {
+            "characters": 168,
+            "words": 35,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.7714,
+            "trigram_count": 33,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 7,
+          "prompt": "The little bear did not want to share his toys with anyone.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "The little bear did not want to share his toys with anyone.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261818,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was so happy that he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very",
+          "continuation_statistics": {
+            "characters": 291,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.1507,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 56,
+            "trigram_repetition_ratio": 0.7887,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 8,
+          "prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261916,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She had a special day and asked her mom if she could have a new friend. She smiled and said, \"No, I can play with me?\" \n\nMommy said, \"I'm sorry, you can't worry. I'll help you want to help me?\"\n\nThe little girl replied, \"Yes, we should always be careful. I can be very nice, and",
+          "continuation_statistics": {
+            "characters": 279,
+            "words": 56,
+            "sentences_heuristic": 4,
+            "unique_word_ratio": 0.7857,
+            "trigram_count": 54,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 8,
+          "prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261917,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She saw a big house with her mum's dad. She asked her mom and she asked her mom what she could go home. \n\nHer mom went to a small and said, \"I'm sorry, Mom!\" They hugged and said, \"Let's go on it. The little boy asked her mum. \n\nThey started to feel sad and even more careful. They decided to",
+          "continuation_statistics": {
+            "characters": 293,
+            "words": 60,
+            "sentences_heuristic": 6,
+            "unique_word_ratio": 0.6333,
+            "trigram_count": 58,
+            "repeated_trigram_excess": 2,
+            "trigram_repetition_ratio": 0.0345,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 8,
+          "prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261918,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She was very happy and wanted to play with her mom. She was very happy and wanted to play with her mom.\n\nOne day, Lily's mommy went to the park and saw a big tree. She was so happy and said, \"I'm sorry, Lily. I'm sorry for you.\"\n\nLily was so happy. She said, \"I'm sorry, Lily",
+          "continuation_statistics": {
+            "characters": 276,
+            "words": 57,
+            "sentences_heuristic": 6,
+            "unique_word_ratio": 0.5088,
+            "trigram_count": 55,
+            "repeated_trigram_excess": 12,
+            "trigram_repetition_ratio": 0.2182,
+            "ends_with_sentence_punctuation": false
+          }
+        }
+      ]
+    },
+    "repaired": {
+      "path": "checkpoints/tinystories_t4_context256_repaired/latest.pt",
+      "checkpoint_step": 11500,
+      "prompt_tokenization": {
+        "1": {
+          "original_token_count": 13,
+          "retained_token_count": 13,
+          "was_truncated": false,
+          "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "2": {
+          "original_token_count": 20,
+          "retained_token_count": 20,
+          "was_truncated": false,
+          "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "3": {
+          "original_token_count": 15,
+          "retained_token_count": 15,
+          "was_truncated": false,
+          "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "4": {
+          "original_token_count": 13,
+          "retained_token_count": 13,
+          "was_truncated": false,
+          "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "5": {
+          "original_token_count": 11,
+          "retained_token_count": 11,
+          "was_truncated": false,
+          "retained_prompt": "Mia lost her favorite red balloon at the park.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "6": {
+          "original_token_count": 14,
+          "retained_token_count": 14,
+          "was_truncated": false,
+          "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "7": {
+          "original_token_count": 13,
+          "retained_token_count": 13,
+          "was_truncated": false,
+          "retained_prompt": "The little bear did not want to share his toys with anyone.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        },
+        "8": {
+          "original_token_count": 15,
+          "retained_token_count": 15,
+          "was_truncated": false,
+          "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "full_prompt_roundtrip_exact": true,
+          "eos_token_id": 50256
+        }
+      },
+      "generations": [
+        {
+          "prompt_number": 1,
+          "prompt": "Once upon a time, a little fox found a mysterious key.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261216,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " The bird was very excited to play outside and explore the tree. One day, the girl came to the forest to the park. She saw the other animals in the garden, and the man wanted to find a big box.\n\nThe little girl was so happy that she was so excited that the old man had a lot of fun things. The little boy said, \"Let's very angry,",
+          "continuation_statistics": {
+            "characters": 329,
+            "words": 68,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.6324,
+            "trigram_count": 66,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 1,
+          "prompt": "Once upon a time, a little fox found a mysterious key.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261217,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " It was a little girl named Lily's hand. One day, Lily went to the garden. She was very excited to the park with the park. She said yes. \n\nLily was so happy and she was very sad. She didn't know what it was for being good again. She started to go home and they could make it safe. Her mom was having fun and had a",
+          "continuation_statistics": {
+            "characters": 313,
+            "words": 66,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.6818,
+            "trigram_count": 64,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0156,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 1,
+          "prompt": "Once upon a time, a little fox found a mysterious key.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "Once upon a time, a little fox found a mysterious key.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261218,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was very happy and loved to play with his friends. One day, he saw a big tree in the park. He was very happy and wanted to play with his friends.\n\nOne day, he saw a big tree in the park. He was so excited to see what he was. He was so excited to see what he was. He was so happy that he had a big hug",
+          "continuation_statistics": {
+            "characters": 304,
+            "words": 70,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.4,
+            "trigram_count": 68,
+            "repeated_trigram_excess": 28,
+            "trigram_repetition_ratio": 0.4118,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 2,
+          "prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "prompt_handling": {
+            "original_token_count": 20,
+            "retained_token_count": 20,
+            "was_truncated": false,
+            "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261316,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She went to the park with her mom and dad. She wanted to eat her room and see what she saw the slide.\n\n\"It's go to the garden?\" asked.\n\nLily asked her mommy, \"That's my friend. I can't worry.\"\n\n\"No, mommy, Mommy. It's a very proud of my friend. The little girl",
+          "continuation_statistics": {
+            "characters": 261,
+            "words": 52,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.6923,
+            "trigram_count": 50,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 2,
+          "prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "prompt_handling": {
+            "original_token_count": 20,
+            "retained_token_count": 20,
+            "was_truncated": false,
+            "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261317,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She wanted to go outside and find her name. She went home and saw her room.\n\nSara was scared and said, \"What's so much!\"\n\n\"Thank you, Lily, Lily! Do you want to help me?\" Ben asked. \"Hello, you doing in the tree and my ball. I don't have a special place to have a good surprise.\"\n\n",
+          "continuation_statistics": {
+            "characters": 282,
+            "words": 56,
+            "sentences_heuristic": 6,
+            "unique_word_ratio": 0.7857,
+            "trigram_count": 54,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 2,
+          "prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+          "prompt_handling": {
+            "original_token_count": 20,
+            "retained_token_count": 20,
+            "was_truncated": false,
+            "retained_prompt": "Lily was afraid of the dark, but one night she heard a tiny voice outside her window.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261318,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She was very happy and she had a big hug. She was very happy and wanted to play with her mom.\n\nOne day, Lily's mom said, \"I'm sorry, Lily. I'm sorry, but you can't be careful. You can't be careful and be careful.\"\n\nLily and Lily were happy. They had a big hug and a big hug. They",
+          "continuation_statistics": {
+            "characters": 280,
+            "words": 58,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.5,
+            "trigram_count": 56,
+            "repeated_trigram_excess": 8,
+            "trigram_repetition_ratio": 0.1429,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 3,
+          "prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261416,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He thought it was so happy to be careful and he had an idea. He looked around and ran to the park with his friends.\n\nWhen he had a big hug. He was sad, so he could not feel happy. He felt sad. He did not want to play. He liked his new toy and he didn't like his mom. He knew that he could see what to take",
+          "continuation_statistics": {
+            "characters": 306,
+            "words": 69,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.6377,
+            "trigram_count": 67,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 3,
+          "prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261417,
+          "generated_token_count_including_eos": 48,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " He loved to play with his friends and help him in the floor. His friends had lots of fun in a bag. They played together and a small bird and some water. They were happy and they would cry. They were angry.",
+          "continuation_statistics": {
+            "characters": 206,
+            "words": 42,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.7381,
+            "trigram_count": 40,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 3,
+          "prompt": "Tom and his best friend went to the forest to build a treehouse.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "Tom and his best friend went to the forest to build a treehouse.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261418,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " They were very happy and had a big hug. They had a big hug and a big hug. They had a big hug and a big hug. They were happy and happy. They were happy and happy. They had a big hug and a big hug. They had a big hug and a big hug. They were happy and happy. They were happy and happy. They were happy. They had",
+          "continuation_statistics": {
+            "characters": 310,
+            "words": 70,
+            "sentences_heuristic": 11,
+            "unique_word_ratio": 0.1286,
+            "trigram_count": 68,
+            "repeated_trigram_excess": 47,
+            "trigram_repetition_ratio": 0.6912,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 4,
+          "prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261516,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was happy and started to play in the park.\n\n\"I want to do!\" Tom said. \"We can do it!\"\n\nThe little girl smiled and said, \"Can I love you for a big hug.\"\n\n\"That's my friend,\" Ben said. \"I'm sorry, Mom. It's a little boy. You can play with you. I will be",
+          "continuation_statistics": {
+            "characters": 255,
+            "words": 54,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.7222,
+            "trigram_count": 52,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 4,
+          "prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261517,
+          "generated_token_count_including_eos": 55,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " He had so happy and had lots of fun in the sky. He was so proud of his friends. The man felt very proud and looked at the ground. \n\nThe moral of the little girl had been very good, but he could not find something too.",
+          "continuation_statistics": {
+            "characters": 218,
+            "words": 46,
+            "sentences_heuristic": 4,
+            "unique_word_ratio": 0.6957,
+            "trigram_count": 44,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 4,
+          "prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "A small rabbit wanted to help a bird whose wing was hurt.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261518,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was so happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very",
+          "continuation_statistics": {
+            "characters": 290,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.137,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 58,
+            "trigram_repetition_ratio": 0.8169,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 5,
+          "prompt": "Mia lost her favorite red balloon at the park.",
+          "prompt_handling": {
+            "original_token_count": 11,
+            "retained_token_count": 11,
+            "was_truncated": false,
+            "retained_prompt": "Mia lost her favorite red balloon at the park.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261616,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She looked at the world and the water was a big dog. She had a fun day long time. She said she had a fun day. She gave her a big hug and a little boy named Tim. He loved it and said, \"We can't have some food. You are you very happy!\" \n\nAfter a little boy, Tim saw a new toy. He went to the",
+          "continuation_statistics": {
+            "characters": 290,
+            "words": 66,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.6364,
+            "trigram_count": 64,
+            "repeated_trigram_excess": 4,
+            "trigram_repetition_ratio": 0.0625,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 5,
+          "prompt": "Mia lost her favorite red balloon at the park.",
+          "prompt_handling": {
+            "original_token_count": 11,
+            "retained_token_count": 11,
+            "was_truncated": false,
+            "retained_prompt": "Mia lost her favorite red balloon at the park.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261617,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " It was a very happy friend and it was playing with the bird. \n\nThe moral of the house was and the little little girl said, \"Hello!\" The dog laughed and said, \"I'm so happy. Can I did it here in my tree. Now you can I will make you your help.\"\n\nFinally, a little boy came over and smiled. He asked, \"",
+          "continuation_statistics": {
+            "characters": 300,
+            "words": 61,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.6885,
+            "trigram_count": 59,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 5,
+          "prompt": "Mia lost her favorite red balloon at the park.",
+          "prompt_handling": {
+            "original_token_count": 11,
+            "retained_token_count": 11,
+            "was_truncated": false,
+            "retained_prompt": "Mia lost her favorite red balloon at the park.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261618,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She was so excited to see what she was. She was so excited to be careful and she had a big hug. She was so happy and she had a big hug. She was so happy and she had a big hug. She was so happy and she had a big hug. She was so happy and she had a big hug. She was so happy and she had a big hug. She",
+          "continuation_statistics": {
+            "characters": 300,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.2055,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 49,
+            "trigram_repetition_ratio": 0.6901,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 6,
+          "prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "prompt_handling": {
+            "original_token_count": 14,
+            "retained_token_count": 14,
+            "was_truncated": false,
+            "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261716,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " They were very happy. They wanted to play with their toys. They had a big hug and a big hug.\n\nThey ran to the sky and felt happy. They said, \"I'm sorry, Lily. I'm sorry, who can't find you.\"\n\n\"Let's go to the tree, Lily. You are very excited. You are a good friend.\"\n\nThey",
+          "continuation_statistics": {
+            "characters": 273,
+            "words": 55,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.6182,
+            "trigram_count": 53,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0189,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 6,
+          "prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "prompt_handling": {
+            "original_token_count": 14,
+            "retained_token_count": 14,
+            "was_truncated": false,
+            "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261717,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was feeling big, but he decided to be an idea.\n\n\"It's play with me?\" her mom asked.\n\n\"You are glad you is so fast!\" Anna said. \"No, you have a special idea. It's okay, can give it up together.\"\n\n\"Wow, look at it's home, this is so sweet. It's very happy.",
+          "continuation_statistics": {
+            "characters": 258,
+            "words": 52,
+            "sentences_heuristic": 6,
+            "unique_word_ratio": 0.8269,
+            "trigram_count": 50,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 6,
+          "prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+          "prompt_handling": {
+            "original_token_count": 14,
+            "retained_token_count": 14,
+            "was_truncated": false,
+            "retained_prompt": "When the rain started, Ben invited a lonely puppy into his house.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261718,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was very happy and he had a big hug. He was very happy. He had a big hug and a big hug. He was very happy. He had a big hug and a big hug. He was very happy. He had a big hug and a big hug. He was very happy. He had a big hug and a big hug. He was very happy. He had a big",
+          "continuation_statistics": {
+            "characters": 276,
+            "words": 70,
+            "sentences_heuristic": 11,
+            "unique_word_ratio": 0.1286,
+            "trigram_count": 68,
+            "repeated_trigram_excess": 53,
+            "trigram_repetition_ratio": 0.7794,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 7,
+          "prompt": "The little bear did not want to share his toys with anyone.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "The little bear did not want to share his toys with anyone.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261816,
+          "generated_token_count_including_eos": 44,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " He was happy and he loved his mom.\n\nBut the boy had a lot of fun day. He had been good friends. He knew that he had to have the dog. He had a new friend.",
+          "continuation_statistics": {
+            "characters": 154,
+            "words": 36,
+            "sentences_heuristic": 5,
+            "unique_word_ratio": 0.7222,
+            "trigram_count": 34,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 7,
+          "prompt": "The little bear did not want to share his toys with anyone.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "The little bear did not want to share his toys with anyone.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261817,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He felt happy and happy with his friend. He was sad.\n\nThey played with their name. They did not see the park. They told him it was that it is just a big smile. He does not want to eat him.\n\nThey liked to make each other. The girl thought they had a few days. She had an idea. She was ready to keep them in the",
+          "continuation_statistics": {
+            "characters": 310,
+            "words": 67,
+            "sentences_heuristic": 10,
+            "unique_word_ratio": 0.7015,
+            "trigram_count": 65,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 7,
+          "prompt": "The little bear did not want to share his toys with anyone.",
+          "prompt_handling": {
+            "original_token_count": 13,
+            "retained_token_count": 13,
+            "was_truncated": false,
+            "retained_prompt": "The little bear did not want to share his toys with anyone.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261818,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " He was very happy and he had a new friend. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very happy and he had a big hug. He was very",
+          "continuation_statistics": {
+            "characters": 295,
+            "words": 73,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.1507,
+            "trigram_count": 71,
+            "repeated_trigram_excess": 57,
+            "trigram_repetition_ratio": 0.8028,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 8,
+          "prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "conservative",
+            "temperature": 0.7,
+            "top_k": 40,
+            "top_p": 0.9,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261916,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": true,
+          "stop_reason": "eos",
+          "continuation": " She had a special day and asked her mom if she could keep her toys. \n\nOne day, she was very happy and her mom came to the woods and said, \"What are you doing?\"\n\nSo, she saw a big house in the air. It was so happy and she said, \"Don't worry, I'm so excited that it can be very nice.\"",
+          "continuation_statistics": {
+            "characters": 283,
+            "words": 61,
+            "sentences_heuristic": 3,
+            "unique_word_ratio": 0.6721,
+            "trigram_count": 59,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          }
+        },
+        {
+          "prompt_number": 8,
+          "prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "balanced",
+            "temperature": 0.9,
+            "top_k": 50,
+            "top_p": 0.95,
+            "repetition_penalty": 1.05
+          },
+          "seed": 20261917,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She saw a big house with her mum's dad. She asked her mom, \"Can you want to try you go!\"\n\nJack was sad, \"I'm going to see your name, I am your toys to get me.\"\n\nAs she saw the big hug her eyes and saw how to take her eyes. \n\nThe sun smiled and said, \"Let's go inside",
+          "continuation_statistics": {
+            "characters": 267,
+            "words": 59,
+            "sentences_heuristic": 3,
+            "unique_word_ratio": 0.7119,
+            "trigram_count": 57,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": false
+          }
+        },
+        {
+          "prompt_number": 8,
+          "prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+          "prompt_handling": {
+            "original_token_count": 15,
+            "retained_token_count": 15,
+            "was_truncated": false,
+            "retained_prompt": "One morning, a girl discovered that her garden was full of glowing flowers.",
+            "full_prompt_roundtrip_exact": true,
+            "eos_token_id": 50256
+          },
+          "sampling": {
+            "name": "greedy",
+            "temperature": 0.0,
+            "top_k": 0,
+            "top_p": 1.0,
+            "repetition_penalty": 1.0
+          },
+          "seed": 20261918,
+          "generated_token_count_including_eos": 80,
+          "eos_emitted": false,
+          "stop_reason": "max_new_tokens",
+          "continuation": " She was very happy and she had a big hug. She was very happy and wanted to play with her friends.\n\nOne day, she saw a big tree in the park. She was so excited to be careful and she had a big hug. She was so happy and she had a big hug.\n\nThe little girl was so happy. She was so happy that she had a big",
+          "continuation_statistics": {
+            "characters": 303,
+            "words": 69,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.4203,
+            "trigram_count": 67,
+            "repeated_trigram_excess": 20,
+            "trigram_repetition_ratio": 0.2985,
+            "ends_with_sentence_punctuation": false
+          }
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Automatic repetition and punctuation statistics cannot judge narrative coherence or factual sense.",
+    "Human review of the included training and validation examples and generated continuations is required.",
+    "Only train and validation examples are sampled; test data is intentionally excluded from diagnostic tuning."
+  ]
+}
