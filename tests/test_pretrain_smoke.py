@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 
 import torch
+from click.testing import CliRunner
 
+from cogitron.cli import main
 from cogitron.data.tokenizer import CogitronTokenizer
 from cogitron.train.pretrain import pretrain
 
@@ -99,3 +101,25 @@ def test_cpu_pretraining_smoke_and_checkpoint_resume(tmp_path):
     final_checkpoint = torch.load(latest, map_location="cpu", weights_only=False)
     assert final_checkpoint["step"] == 3
     assert final_checkpoint["model_state"]
+
+
+    evaluated = CliRunner().invoke(
+        main,
+        [
+            "evaluate",
+            "--checkpoint",
+            str(latest),
+            "--dataset",
+            str(val_path),
+            "--tokenizer-dir",
+            str(tokenizer_dir),
+            "--batch-size",
+            "1",
+            "--device",
+            "cpu",
+        ],
+    )
+    assert evaluated.exit_code == 0, evaluated.output
+    evaluation_report = json.loads(evaluated.output)
+    assert evaluation_report["validation"]["tokens"] > 0
+    assert evaluation_report["validation"]["perplexity"] > 0
