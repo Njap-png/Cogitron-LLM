@@ -49,7 +49,8 @@ def _norm(dim: int, kind: str) -> nn.Module:
 
 def _rope(x: torch.Tensor) -> torch.Tensor:
     dim = x.size(-1)
-    if dim % 2: raise ValueError("RoPE requires an even attention head dimension")
+    if dim % 2:
+        raise ValueError("RoPE requires an even attention head dimension")
     pos = torch.arange(x.size(-2), device=x.device, dtype=torch.float32)
     inv = 1.0 / (10000 ** (torch.arange(0, dim, 2, device=x.device, dtype=torch.float32) / dim))
     angle = pos[:, None] * inv[None, :]
