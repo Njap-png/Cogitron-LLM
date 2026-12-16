@@ -19,10 +19,9 @@ Bounded test of the large source: python scripts/build_language_knowledge.py --i
 
 Add thesaurus relations: python scripts/build_language_knowledge.py --thesaurus --thesaurus-limit 500
 
-Supply Open English WordNet JSONL: python scripts/build_language_knowledge.py --wordnet-jsonl path/to/wordnet.jsonl
+Include Open English WordNet directly from its official GWA XML release: python scripts/build_language_knowledge.py --include-wordnet --wordnet-version 2025+
 
-WordNet JSONL schema (one record per synset):
-{"words":["brave","courageous"],"pos":"adjective","definition":"...","example":"...","synonyms":["courageous"],"antonyms":["cowardly"],"related_words":[]}
+The builder maps the 2025+ release name to the official `english-wordnet-2025-plus.xml.gz` download. Completed source downloads are cached and reused on reruns.
 
 ## Output
 
