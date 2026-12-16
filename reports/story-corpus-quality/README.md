@@ -12,9 +12,8 @@ Always update from the repository first:
 ```bash
 %cd /content/Cogitron-LLM
 !git fetch origin
-!git checkout main
-!git pull --ff-only origin main
-!git checkout -b diagnostics/story-corpus-quality-audit origin/main
+!git fetch origin diagnostics/story-corpus-quality-audit
+!git checkout -B diagnostics/story-corpus-quality-audit FETCH_HEAD
 !pip install -e . -q
 !python scripts/audit_story_corpus_quality.py \
   --config configs/tinystories-t4-context256.yaml \
