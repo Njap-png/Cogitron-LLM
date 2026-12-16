@@ -13,9 +13,8 @@ from pathlib import Path
 import yaml
 from datasets import load_from_disk
 
-# Apply the most specific sequences before the shorter â€ prefix.
+# Specific multi-character sequences precede the generic â€ prefix.
 TARGETED_REPLACEMENTS = (
-    ("â€\\x9d", "”"),
     ("â€œ", "“"),
     ("â€™", "’"),
     ("â€“", "–"),
@@ -119,7 +118,10 @@ def main() -> None:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    output.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     print(json.dumps({
         name: {
             "documents": split["rows"],
