@@ -1,4 +1,11 @@
-from scripts.audit_mojibake_repair import marker_count, targeted_repair
+from pathlib import Path
+import runpy
+
+_MODULE = runpy.run_path(
+    str(Path(__file__).resolve().parents[1] / "scripts" / "audit_mojibake_repair.py")
+)
+marker_count = _MODULE["marker_count"]
+targeted_repair = _MODULE["targeted_repair"]
 
 
 def test_repairs_known_quote_and_apostrophe_sequences():
