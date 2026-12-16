@@ -19,9 +19,9 @@ from datasets import load_from_disk
 from cogitron.data.tokenizer import CogitronTokenizer
 
 
-SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\\s+")
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
-REPLACEMENT = "\\ufffd"
+REPLACEMENT = "\ufffd"
 
 
 def percentile(values: list[int], p: float) -> float:
@@ -175,7 +175,7 @@ def main() -> None:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
         "output": str(output),
         "documents": {name: split["nonempty_documents"] for name, split in splits.items()},
