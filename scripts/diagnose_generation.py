@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -61,7 +62,7 @@ def audit_data(texts: list[str]) -> dict:
         "max_characters": max(lengths, default=0),
         "short_documents_under_40_chars": sum(n < 40 for n in lengths),
         "documents_with_replacement_character": sum("\ufffd" in t for t in texts),
-        "documents_with_repeated_whitespace_runs": sum(any(len(part) > 1 for part in t.split(" ") if not part) for t in texts),
+        "documents_with_repeated_whitespace_runs": sum(bool(re.search(r"\\s{2,}", t)) for t in texts),
     }
 
 
