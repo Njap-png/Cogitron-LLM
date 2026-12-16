@@ -247,3 +247,27 @@ def test_checkpoint_comparison_rejects_non_integer_token_counts(tokens):
         compare_evaluation_results({
             "checkpoint": {"loss": 1.0, "perplexity": 2.0, "tokens": tokens}
         })
+
+
+
+@pytest.mark.parametrize("vocab_size", [0, -1, 2.5, True])
+def test_evaluation_rejects_non_integer_or_nonpositive_model_vocab(vocab_size):
+    class InvalidConfigModel(FixedLogitsModel):
+        cfg = {"vocab_size": vocab_size}
+
+    model = InvalidConfigModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="vocab_size must be a positive integer"):
+        evaluate_perplexity(
+            model,
+            [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}],
+        )
+
+
+@pytest.mark.parametrize("threshold", [True, "0.5"])
+def test_generalization_rejects_non_numeric_threshold_types(threshold):
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        summarize_generalization(
+            {"loss": 1.0},
+            {"loss": 1.1},
+            max_loss_gap=threshold,
+        )
