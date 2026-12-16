@@ -212,3 +212,38 @@ def test_compare_evaluation_results_rejects_zero_token_reports():
     with pytest.raises(ValueError, match="token count"):
         compare_evaluation_results({"empty": {"loss": 1.0, "perplexity": 2.0, "tokens": 0}})
 
+
+
+def test_evaluation_accepts_int32_token_tensors():
+    model = FixedLogitsModel([2.0, 0.0])
+    result = evaluate_perplexity(
+        model,
+        [{
+            "input_ids": torch.tensor([[0]], dtype=torch.int32),
+            "labels": torch.tensor([[0]], dtype=torch.int32),
+        }],
+    )
+    assert result["tokens"] == 1
+    assert result["accuracy"] == 1.0
+
+
+def test_evaluation_restores_mode_when_model_vocab_config_is_invalid():
+    class InvalidVocabModel(FixedLogitsModel):
+        cfg = {"vocab_size": "not-an-integer"}
+
+    model = InvalidVocabModel([1.0, 0.0])
+    model.train()
+    with pytest.raises(ValueError, match="vocab_size must be a positive integer"):
+        evaluate_perplexity(
+            model,
+            [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}],
+        )
+    assert model.training is True
+
+
+@pytest.mark.parametrize("tokens", [1.5, True, "10"])
+def test_checkpoint_comparison_rejects_non_integer_token_counts(tokens):
+    with pytest.raises(ValueError, match="token count"):
+        compare_evaluation_results({
+            "checkpoint": {"loss": 1.0, "perplexity": 2.0, "tokens": tokens}
+        })
