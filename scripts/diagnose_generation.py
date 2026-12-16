@@ -176,7 +176,7 @@ def main() -> None:
 
     # Aggregate by sampling config: heuristic warning rate is only a triage metric.
     aggregate = []
-    for index, setting in enumerate(SAMPLING):
+    for setting in SAMPLING:
         group = [r for r in results if r["sampling"] == setting]
         aggregate.append({
             "sampling": setting,
