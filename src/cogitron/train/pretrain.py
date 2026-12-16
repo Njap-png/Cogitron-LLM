@@ -56,6 +56,17 @@ def _validate_training_settings(grad_accum: int, max_grad_norm: float) -> None:
         raise ValueError("train.max_grad_norm must be a finite value greater than 0")
 
 
+def _validate_loop_intervals(*, eval_every: int, save_every: int, log_every: int) -> None:
+    """Reject zero/negative modulo intervals before entering the training loop."""
+    for name, value in (
+        ("eval_every", eval_every),
+        ("save_every", save_every),
+        ("log_every", log_every),
+    ):
+        if value < 1:
+            raise ValueError(f"train.{name} must be at least 1")
+
+
 def _rescale_partial_gradients(model: GPTModel, grad_accum: int, microbatches: int) -> None:
     """Correctly average a final, incomplete gradient-accumulation window."""
     if microbatches <= 0 or microbatches >= grad_accum:
@@ -78,13 +89,20 @@ def _capture_rng_state() -> dict[str, Any]:
 
 
 def _restore_rng_state(state: dict[str, Any] | None) -> None:
-    if not state:
+    """Restore available RNG streams; older/partial checkpoints must not block resume."""
+    if not isinstance(state, dict):
         return
-    random.setstate(state["python"])
-    np.random.set_state(state["numpy"])
-    torch.set_rng_state(state["torch"])
+    try:
+        random.setstate(state["python"])
+        np.random.set_state(state["numpy"])
+        torch.set_rng_state(state["torch"])
+    except (KeyError, TypeError, ValueError, RuntimeError):
+        return
     if "cuda" in state and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(state["cuda"])
+        try:
+            torch.cuda.set_rng_state_all(state["cuda"])
+        except (TypeError, ValueError, RuntimeError):
+            pass
 
 
 def _autocast_context(device: torch.device, dtype: torch.dtype):
@@ -159,7 +177,9 @@ def evaluate(
                 loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
             total_loss += float(loss_sum.item())
             total_tokens += int((y != -100).sum().item())
-        return total_loss / max(total_tokens, 1)
+        if total_tokens == 0:
+            raise RuntimeError("Evaluation loader produced no valid target tokens")
+        return total_loss / total_tokens
     finally:
         model.train(was_training)
 
@@ -469,6 +489,7 @@ def pretrain(
     eval_every = int(train_cfg.get("eval_every", 200))
     save_every = int(train_cfg.get("save_every", 500))
     log_every = int(train_cfg.get("log_every", 20))
+    _validate_loop_intervals(eval_every=eval_every, save_every=save_every, log_every=log_every)
     keep_last = int(train_cfg.get("keep_last_checkpoints", 2))
     early_patience = int(train_cfg.get("early_stopping_patience", 0))
     plateau_patience = int(train_cfg.get("plateau_patience", 0))

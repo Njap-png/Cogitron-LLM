@@ -20,6 +20,10 @@ class CausalLMDataset(TorchDataset):
         max_length: int,
         stride: int | None = None,
     ) -> None:
+        if max_length < 1:
+            raise ValueError("max_length must be at least 1")
+        if stride is not None and stride < 1:
+            raise ValueError("stride must be at least 1")
         self.tokenizer = tokenizer
         self.max_length = max_length
         self.stride = stride or max_length

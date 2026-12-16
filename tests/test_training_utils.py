@@ -7,6 +7,7 @@ from cogitron.train.pretrain import (
     _restore_rng_state,
     _calc_loss_batch,
     _rescale_partial_gradients,
+    _validate_loop_intervals,
     _validate_training_settings,
 )
 from cogitron.utils import get_lr
@@ -20,6 +21,14 @@ def test_training_settings_require_positive_accumulation_and_clip_norm():
         _validate_training_settings(1, 0.0)
     with pytest.raises(ValueError, match="max_grad_norm"):
         _validate_training_settings(1, float("inf"))
+
+
+@pytest.mark.parametrize("name", ["eval_every", "save_every", "log_every"])
+def test_training_loop_intervals_must_be_positive(name):
+    values = {"eval_every": 10, "save_every": 10, "log_every": 10}
+    values[name] = 0
+    with pytest.raises(ValueError, match=name):
+        _validate_loop_intervals(**values)
 
 
 def test_partial_accumulation_rescales_gradients_to_actual_microbatch_count():
@@ -127,6 +136,14 @@ def test_rng_checkpoint_state_restores_python_numpy_and_torch():
     assert torch.equal(actual[2], expected[2])
 
 
+def test_rng_restore_ignores_partial_or_malformed_state():
+    # Older checkpoints may not carry every RNG stream; resume must still work.
+    _restore_rng_state(None)
+    _restore_rng_state({})
+    _restore_rng_state({"python": 1, "numpy": 2})
+    _restore_rng_state({"python": object(), "numpy": object(), "torch": object()})
+
+
 def test_checkpoint_payload_persists_scheduler_and_rng_state(tmp_path):
     from cogitron.train.pretrain import save_checkpoint
 
@@ -161,6 +178,18 @@ def test_evaluate_restores_model_mode_on_success_and_error():
     with pytest.raises(KeyError):
         evaluate(model, [{}], torch.device("cpu"))
     assert model.training is False
+
+
+def test_evaluate_rejects_batches_without_valid_targets():
+    from cogitron.train.pretrain import evaluate
+
+    model = UnevenTokenModel()
+    batch = {
+        "input_ids": torch.zeros((1, 2), dtype=torch.long),
+        "labels": torch.full((1, 2), -100, dtype=torch.long),
+    }
+    with pytest.raises(RuntimeError, match="no valid target tokens"):
+        evaluate(model, [batch], torch.device("cpu"))
 
 
 @pytest.mark.parametrize("values", [
