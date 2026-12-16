@@ -13,16 +13,15 @@ from pathlib import Path
 import yaml
 from datasets import load_from_disk
 
-# Exact known UTF-8-as-Windows-1252 sequences found by audit_mojibake.py.
-# Longer keys must be applied first (notably opening quotes before â€).
+# Apply the most specific sequences before the shorter â€ prefix.
 TARGETED_REPLACEMENTS = (
-    ("â€\x9d", "”"),
+    ("â€\\x9d", "”"),
     ("â€œ", "“"),
     ("â€™", "’"),
-    ("â€", "”"),
     ("â€“", "–"),
     ("â€”", "—"),
     ("â€¦", "…"),
+    ("â€", "”"),
     ("Ã©", "é"),
     ("Ã¨", "è"),
     ("Ã¡", "á"),
@@ -62,20 +61,17 @@ def audit_split(path: Path, column: str, sample_limit: int) -> dict:
         before = marker_count(original)
         if before == 0:
             continue
-
         affected += 1
         for bad, _ in TARGETED_REPLACEMENTS:
             count = original.count(bad)
             if count:
                 occurrences[bad] += count
-
         repaired = targeted_repair(original)
         after = marker_count(repaired)
         if after < before:
             candidate_count += 1
         if after:
             unresolved_count += 1
-
         if len(samples) < sample_limit:
             samples.append({
                 "row_index": row_index,
@@ -103,23 +99,15 @@ def main() -> None:
     parser.add_argument("--output", default="reports/story-corpus-quality/targeted-repair-audit.json")
     parser.add_argument("--samples", type=int, default=30)
     args = parser.parse_args()
-
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     data = cfg["data"]
-    split_specs = (
-        ("train", "train_path"),
-        ("validation", "val_path"),
-        ("test", "test_path"),
-    )
+    split_specs = (("train", "train_path"), ("validation", "val_path"), ("test", "test_path"))
     splits = {}
     for name, key in split_specs:
         path = Path(data[key])
         if not path.exists():
             raise FileNotFoundError(f"Missing {name} split: {path}")
-        splits[name] = audit_split(
-            path, data.get("text_column", "text"), args.samples
-        )
-
+        splits[name] = audit_split(path, data.get("text_column", "text"), args.samples)
     report = {
         "config": args.config,
         "method": "exact allowlisted substitutions; no general-purpose decoding",
@@ -131,18 +119,13 @@ def main() -> None:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     print(json.dumps({
         name: {
             "documents": split["rows"],
             "affected": split["documents_with_known_markers"],
-            "improved_by_targeted_substitutions":
-                split["documents_improved_by_exact_substitutions"],
-            "still_with_markers":
-                split["documents_with_markers_remaining_after_preview"],
+            "improved_by_targeted_substitutions": split["documents_improved_by_exact_substitutions"],
+            "still_with_markers": split["documents_with_markers_remaining_after_preview"],
         }
         for name, split in splits.items()
     }, indent=2))
