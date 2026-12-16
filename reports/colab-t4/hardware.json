@@ -1,0 +1,7 @@
+{
+  "gpu": "Tesla T4",
+  "cuda": "13.0",
+  "pytorch": "2.14.1+cu130",
+  "gpu_memory_gb": 14.56,
+  "timestamp_utc": "2026-12-16T10:39:48.178021+00:00"
+}

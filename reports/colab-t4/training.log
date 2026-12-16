@@ -1,0 +1,12 @@
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (1106 > 1024). Running this sequence through the model will result in indexing errors
+/content/Cogitron-LLM/src/cogitron/train/pretrain.py:394: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler = torch.cuda.amp.GradScaler(enabled=amp_enabled and dtype == torch.float16)
+{
+  "output_dir": "checkpoints/tinystories_t4",
+  "steps": 300,
+  "params": {
+    "total": 21100800,
+    "trainable": 21100800
+  },
+  "latest": "checkpoints/tinystories_t4/latest.pt"
+}

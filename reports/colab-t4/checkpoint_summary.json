@@ -1,0 +1,16 @@
+{
+  "step": 300,
+  "model_config": {
+    "vocab_size": 50257,
+    "context_length": 128,
+    "emb_dim": 192,
+    "n_heads": 6,
+    "n_layers": 4,
+    "drop_rate": 0.1,
+    "qkv_bias": false,
+    "position_embedding": "rope",
+    "norm_type": "rmsnorm"
+  },
+  "has_optimizer_state": true,
+  "has_rng_state": true
+}

@@ -1,0 +1,15 @@
+{
+  "source": "hf://roneneldan/TinyStories",
+  "source_split": null,
+  "source_revision": null,
+  "license": null,
+  "license_status": "not_recorded",
+  "num_documents": 10000,
+  "num_raw_documents": 10000,
+  "duplicates_removed": 0,
+  "audit_status": "pass",
+  "audit_warnings": [],
+  "train_ratio": 0.95,
+  "test_ratio": 0.025,
+  "seed": 42
+}
