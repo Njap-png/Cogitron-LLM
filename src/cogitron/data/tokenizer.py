@@ -33,25 +33,15 @@ class CogitronTokenizer:
 
     def encode(self, text: str, *, max_length: int | None = None) -> list[int]:
         """Encode text, optionally keeping only the final max_length tokens."""
+        if max_length is not None and max_length < 1:
+            raise ValueError("max_length must be at least 1")
         if self.backend == "train_bpe":
             ids = self.inner.encode(text).ids
-            return ids[-max_length:] if max_length is not None else ids
-
-        if max_length is None:
-            return list(self.inner.encode(text, add_special_tokens=False))
-
-        # Keep the prompt suffix, matching native generation's previous ids[-context:] behavior.
-        previous_side = getattr(self.inner, "truncation_side", "right")
-        try:
-            self.inner.truncation_side = "left"
-            return list(self.inner.encode(
-                text,
-                add_special_tokens=False,
-                truncation=True,
-                max_length=max_length,
-            ))
-        finally:
-            self.inner.truncation_side = previous_side
+        else:
+            ids = list(self.inner.encode(text, add_special_tokens=False))
+        # Slice instead of mutating the shared tokenizer's truncation_side so
+        # concurrent dashboard requests cannot affect each other.
+        return ids[-max_length:] if max_length is not None else ids
 
     def decode(self, ids: Sequence[int]) -> str:
         ids = list(ids)

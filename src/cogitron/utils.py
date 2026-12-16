@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import random
 from typing import Any
 
@@ -25,7 +26,20 @@ def resolve_device(name: str = "auto") -> torch.device:
         if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
             return torch.device("mps")
         return torch.device("cpu")
-    return torch.device(name)
+    try:
+        device = torch.device(name)
+    except (RuntimeError, ValueError) as exc:
+        raise ValueError(f"Unsupported device: {name}") from exc
+    if device.type == "cuda":
+        if not torch.cuda.is_available():
+            raise ValueError("CUDA device requested but CUDA is not available")
+        if device.index is not None and not 0 <= device.index < torch.cuda.device_count():
+            raise ValueError(f"CUDA device index out of range: {device.index}")
+    if device.type == "mps" and not (
+        getattr(torch.backends, "mps", None) and torch.backends.mps.is_available()
+    ):
+        raise ValueError("MPS device requested but MPS is not available")
+    return device
 
 
 def resolve_dtype(name: str, device: torch.device) -> torch.dtype:
@@ -62,13 +76,21 @@ def get_lr(
     min_lr_ratio: float = 0.1,
 ) -> float:
     """Linear warmup followed by cosine, linear, or constant LR scheduling."""
+    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+        raise ValueError("step must be a non-negative integer")
+    if max_steps < 1:
+        raise ValueError("max_steps must be at least 1")
+    if warmup_steps < 0:
+        raise ValueError("warmup_steps must be non-negative")
+    if warmup_steps > max_steps:
+        raise ValueError("warmup_steps cannot exceed max_steps")
+    if not math.isfinite(float(lr)) or lr <= 0:
+        raise ValueError("lr must be finite and positive")
     schedule = schedule.lower()
     if schedule not in {"cosine", "linear", "constant"}:
         raise ValueError("lr_schedule must be 'cosine', 'linear', or 'constant'")
     if not 0.0 <= min_lr_ratio <= 1.0:
         raise ValueError("min_lr_ratio must be between 0 and 1")
-    if warmup_steps < 0:
-        raise ValueError("warmup_steps must be non-negative")
     if warmup_steps > 0 and step < warmup_steps:
         return lr * float(step + 1) / float(warmup_steps)
     if schedule == "constant":

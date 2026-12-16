@@ -10,8 +10,8 @@ def audit_generation(prompt: str, output: str, *, ngram_size: int = 4,
 
     This is a lightweight regression signal, not a semantic quality score.
     """
-    if ngram_size < 1:
-        raise ValueError("ngram_size must be positive")
+    if isinstance(ngram_size, bool) or not isinstance(ngram_size, int) or ngram_size < 1:
+        raise ValueError("ngram_size must be a positive integer")
     if not 0.0 <= max_repetition_ratio <= 1.0:
         raise ValueError("max_repetition_ratio must be between 0 and 1")
     words = output.split()

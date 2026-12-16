@@ -10,7 +10,7 @@ from cogitron.train.pretrain import (
     _validate_loop_intervals,
     _validate_training_settings,
 )
-from cogitron.utils import get_lr
+from cogitron.utils import get_lr, resolve_device
 
 
 def test_training_settings_require_positive_accumulation_and_clip_norm():
@@ -69,6 +69,27 @@ def test_learning_rate_schedule_rejects_invalid_options():
         get_lr(0, max_steps=10, warmup_steps=0, lr=1.0, schedule="exponential")
     with pytest.raises(ValueError, match="min_lr_ratio"):
         get_lr(0, max_steps=10, warmup_steps=0, lr=1.0, min_lr_ratio=1.5)
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    ({"step": -1, "max_steps": 10, "warmup_steps": 0, "lr": 1.0}, "step"),
+    ({"step": 0, "max_steps": 0, "warmup_steps": 0, "lr": 1.0}, "max_steps"),
+    ({"step": 0, "max_steps": 10, "warmup_steps": 11, "lr": 1.0}, "warmup_steps"),
+    ({"step": 0, "max_steps": 10, "warmup_steps": 0, "lr": 0.0}, "lr"),
+    ({"step": 0, "max_steps": 10, "warmup_steps": 0, "lr": float("nan")}, "lr"),
+])
+def test_learning_rate_schedule_rejects_invalid_core_arguments(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        get_lr(**kwargs)
+
+
+def test_resolve_device_validates_names_and_availability():
+    assert resolve_device("cpu") == torch.device("cpu")
+    with pytest.raises(ValueError, match="Unsupported device"):
+        resolve_device("definitely-not-a-device")
+    if not torch.cuda.is_available():
+        with pytest.raises(ValueError, match="CUDA"):
+            resolve_device("cuda")
 
 
 def test_atomic_checkpoint_write_preserves_previous_file_on_failure(tmp_path, monkeypatch):

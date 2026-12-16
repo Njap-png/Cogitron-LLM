@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from cogitron.data.tokenizer import CogitronTokenizer
 
 
@@ -24,3 +26,27 @@ def test_encode_truncates_to_context_from_left():
 def test_encode_without_max_length_preserves_full_training_text():
     tokenizer = CogitronTokenizer("hf", FakeHFTokenizer())
     assert tokenizer.encode("training document") == list(range(10))
+
+
+class NoMutationTokenizer(FakeHFTokenizer):
+    @property
+    def truncation_side(self):
+        return "right"
+
+    @truncation_side.setter
+    def truncation_side(self, value):
+        raise AssertionError("encode must not mutate truncation_side")
+
+
+def test_encode_does_not_mutate_the_shared_tokenizer():
+    tokenizer = CogitronTokenizer("hf", NoMutationTokenizer())
+
+    assert tokenizer.encode("long prompt", max_length=4) == [6, 7, 8, 9]
+
+
+@pytest.mark.parametrize("max_length", [0, -1])
+def test_encode_rejects_nonpositive_max_length(max_length):
+    tokenizer = CogitronTokenizer("hf", FakeHFTokenizer())
+
+    with pytest.raises(ValueError, match="max_length"):
+        tokenizer.encode("prompt", max_length=max_length)

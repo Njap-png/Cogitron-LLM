@@ -37,3 +37,9 @@ def test_generation_suite_rejects_empty_or_incomplete_cases():
         audit_generation_suite([])
     with pytest.raises(ValueError, match="requires prompt and output"):
         audit_generation_suite([{"prompt": "Hello"}])
+
+
+@pytest.mark.parametrize("ngram_size", [0, -1, 2.5, True])
+def test_generation_audit_rejects_invalid_ngram_sizes(ngram_size):
+    with pytest.raises(ValueError, match="positive integer"):
+        audit_generation("prompt", "some varied output words", ngram_size=ngram_size)

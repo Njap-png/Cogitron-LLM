@@ -38,14 +38,22 @@ def estimate_resource_requirements(model_cfg: dict[str, Any], *, dtype_bytes: in
         raise ValueError("dtype_bytes must be one of 2, 4, or 8")
     parameters = estimate_parameters(model_cfg)["total"]
     parameter_bytes = parameters * dtype_bytes
-    # Adam commonly keeps two FP32 moments; include FP32 master weights for low precision.
-    optimizer_bytes = parameters * (8 + (4 if dtype_bytes < 4 else 0))
+    gradient_bytes = parameters * dtype_bytes
+    # Adam keeps two FP32 moments; mixed precision also keeps FP32 master weights.
+    adam_moment_bytes = parameters * 8
+    master_weight_bytes = parameters * 4 if dtype_bytes < 4 else 0
+    optimizer_bytes = adam_moment_bytes + master_weight_bytes
     return {
         "parameters": parameters,
         "parameter_bytes": parameter_bytes,
         "parameter_gib": parameter_bytes / (1024 ** 3),
+        "gradient_bytes": gradient_bytes,
+        "adam_moment_bytes": adam_moment_bytes,
+        "master_weight_bytes": master_weight_bytes,
         "adam_optimizer_bytes_estimate": optimizer_bytes,
-        "training_state_bytes_estimate": parameter_bytes + optimizer_bytes + parameters * 4,
+        "training_state_bytes_estimate": (
+            parameter_bytes + gradient_bytes + optimizer_bytes
+        ),
         "dtype_bytes": dtype_bytes,
-        "note": "Estimates exclude activations, gradients communication buffers, allocator fragmentation, and framework overhead.",
+        "note": "Estimates exclude activations, gradient communication buffers, allocator fragmentation, and framework overhead.",
     }
