@@ -160,3 +160,21 @@ def test_checkpoint_comparison_rejects_nonfinite_metrics_and_negative_tokens():
 def test_generalization_rejects_nonfinite_gap_threshold():
     with pytest.raises(ValueError, match="finite"):
         summarize_generalization({"loss": 1}, {"loss": 2}, max_loss_gap=float("inf"))
+
+
+def test_evaluation_rejects_non_integer_labels():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="labels must contain integer"):
+        evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0.5]])}])
+
+
+def test_evaluation_rejects_out_of_vocabulary_labels():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="outside the model vocabulary"):
+        evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[2]])}])
+
+
+def test_evaluation_rejects_nonfinite_logits():
+    model = FixedLogitsModel([float("nan"), 0.0])
+    with pytest.raises(ValueError, match="non-finite"):
+        evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}])
