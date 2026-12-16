@@ -83,3 +83,31 @@ def test_generate_rejects_invalid_sampling_options_before_loading_checkpoint():
     assert result.exit_code != 0
     assert "Invalid value" in result.output
     assert "top-p" in result.output
+
+
+
+def test_publish_rejects_invalid_repo_id_before_contacting_hub(tmp_path, monkeypatch):
+    import huggingface_hub
+
+    class UnreachableApi:
+        def __init__(self, *args, **kwargs):
+            raise AssertionError("invalid repository IDs must be rejected before Hub access")
+
+    monkeypatch.setattr(huggingface_hub, "HfApi", UnreachableApi)
+    checkpoint = tmp_path / "latest.pt"
+    checkpoint.write_bytes(b"checkpoint")
+
+    result = CliRunner().invoke(
+        main,
+        [
+            "publish",
+            "--repo",
+            "not-a-valid-repository",
+            "--checkpoint",
+            str(checkpoint),
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert isinstance(result.exception, ValueError)
+    assert "user/Cogitron-LLM" in str(result.exception)
