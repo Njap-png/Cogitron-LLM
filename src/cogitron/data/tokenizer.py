@@ -37,6 +37,13 @@ class CogitronTokenizer:
             raise ValueError("max_length must be at least 1")
         if self.backend == "train_bpe":
             ids = self.inner.encode(text).ids
+        elif getattr(self.inner, "backend_tokenizer", None) is not None:
+            # Calling the Rust backend directly avoids Transformers' generic
+            # model_max_length warning. Cogitron applies its own context window
+            # below, so long source documents are intentionally sliced here.
+            ids = self.inner.backend_tokenizer.encode(
+                text, add_special_tokens=False
+            ).ids
         else:
             ids = list(self.inner.encode(text, add_special_tokens=False))
         # Slice instead of mutating the shared tokenizer's truncation_side so
