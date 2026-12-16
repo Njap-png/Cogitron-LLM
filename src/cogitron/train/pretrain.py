@@ -391,7 +391,15 @@ def pretrain(
     if precision_name in {"bf16", "bfloat16"} and device.type == "cuda" and not torch.cuda.is_bf16_supported():
         raise ValueError("BF16 is not supported by this CUDA device")
     amp_enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
-    scaler = torch.cuda.amp.GradScaler(enabled=amp_enabled and dtype == torch.float16)
+    scaler_enabled = amp_enabled and dtype == torch.float16
+    # torch.cuda.amp.GradScaler is deprecated on recent PyTorch releases.
+    # Keep compatibility with the project's PyTorch >=2.1 floor.
+    amp_namespace = getattr(torch, "amp", None)
+    modern_scaler = getattr(amp_namespace, "GradScaler", None) if amp_namespace else None
+    if modern_scaler is not None:
+        scaler = modern_scaler("cuda", enabled=scaler_enabled)
+    else:
+        scaler = torch.cuda.amp.GradScaler(enabled=scaler_enabled)
 
     out_dir = Path(train_cfg.get("output_dir", "checkpoints/pretrain"))
     out_dir.mkdir(parents=True, exist_ok=True)
