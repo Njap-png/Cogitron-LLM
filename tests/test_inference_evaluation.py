@@ -162,6 +162,20 @@ def test_generalization_rejects_nonfinite_gap_threshold():
         summarize_generalization({"loss": 1}, {"loss": 2}, max_loss_gap=float("inf"))
 
 
+def test_generalization_rejects_missing_or_non_numeric_losses():
+    with pytest.raises(ValueError, match="numeric loss"):
+        summarize_generalization({}, {"loss": 1.0})
+    with pytest.raises(ValueError, match="numeric loss"):
+        summarize_generalization({"loss": 1.0}, {"loss": None})
+
+
+def test_evaluation_rejects_out_of_vocabulary_input_ids():
+    model = tiny_model()
+    input_ids = torch.tensor([[int(model.cfg["vocab_size"])]])
+    with pytest.raises(ValueError, match="input_ids contain token IDs outside"):
+        evaluate_perplexity(model, [{"input_ids": input_ids, "labels": torch.tensor([[0]])}])
+
+
 def test_evaluation_rejects_non_integer_labels():
     model = FixedLogitsModel([1.0, 0.0])
     with pytest.raises(ValueError, match="labels must contain integer"):

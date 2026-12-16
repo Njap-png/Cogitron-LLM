@@ -27,15 +27,21 @@ def benchmark_generation(
         raise ValueError("max_new_tokens and repeats must be positive; warmup cannot be negative")
     if input_ids.dtype not in (torch.int32, torch.int64):
         raise ValueError("input_ids must contain integer token IDs")
-    if not bool(torch.isfinite(input_ids).all()):
-        raise ValueError("input_ids must contain finite token IDs")
-    if hasattr(model, "cfg") and "vocab_size" in model.cfg:
-        vocab_size = int(model.cfg["vocab_size"])
+    model_cfg = getattr(model, "cfg", None)
+    if isinstance(model_cfg, dict) and "vocab_size" in model_cfg:
+        vocab_size = int(model_cfg["vocab_size"])
         if bool(((input_ids < 0) | (input_ids >= vocab_size)).any()):
             raise ValueError("input_ids contain token IDs outside the model vocabulary")
     device = input_ids.device
-    context = int(context_size if context_size is not None else model.cfg["context_length"])
-    if context < 1 or context > int(model.cfg["context_length"]):
+    model_context = (
+        int(model_cfg["context_length"])
+        if isinstance(model_cfg, dict) and "context_length" in model_cfg
+        else None
+    )
+    if context_size is None and model_context is None:
+        raise ValueError("context_size is required when the model has no context_length config")
+    context = int(context_size if context_size is not None else model_context)
+    if context < 1 or (model_context is not None and context > model_context):
         raise ValueError("context_size must be positive and cannot exceed the model context length")
     if input_ids.size(1) > context:
         raise ValueError("prompt length cannot exceed context_size")

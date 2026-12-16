@@ -35,6 +35,11 @@ def evaluate_perplexity(
                 raise ValueError("input_ids must contain integer token IDs")
             if labels.dtype not in (torch.int32, torch.int64):
                 raise ValueError("labels must contain integer token IDs")
+            model_cfg = getattr(model, "cfg", None)
+            if isinstance(model_cfg, dict) and "vocab_size" in model_cfg:
+                vocab_size = int(model_cfg["vocab_size"])
+                if bool(((input_ids < 0) | (input_ids >= vocab_size)).any()):
+                    raise ValueError("input_ids contain token IDs outside the model vocabulary")
             if device is not None:
                 input_ids, labels = input_ids.to(device), labels.to(device)
             logits = model(input_ids)
@@ -111,7 +116,10 @@ def summarize_generalization(train, validation, test=None, *, max_loss_gap: floa
     if test is not None:
         datasets["test"] = test
     for name, metrics in datasets.items():
-        loss = float(metrics["loss"])
+        try:
+            loss = float(metrics["loss"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"{name} metrics must include a numeric loss") from exc
         if not math.isfinite(loss) or loss < 0:
             raise ValueError(f"{name} loss must be finite and non-negative")
     train_loss = float(train["loss"])
