@@ -1,6 +1,8 @@
 """Validate all rows and optionally save a separate repaired dataset copy."""
 from __future__ import annotations
-import argparse\nimport hashlib\nimport json
+import argparse
+import hashlib
+import json
 from collections import Counter
 from pathlib import Path
 import yaml
@@ -43,7 +45,8 @@ def process_split(source: Path, destination: Path, column: str,
         if not isinstance(original, str):
             raise TypeError(f"{source} row {i}: text value is not a string")
         fixed = repair_text(original)
-        before_values.append(original)\n        after_values.append(fixed)
+        before_values.append(original)
+        after_values.append(fixed)
         if count_markers(original):
             affected += 1
             for marker in MARKERS:
@@ -93,7 +96,8 @@ def main():
     p.add_argument("--samples", type=int, default=30)
     args = p.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    data = cfg["data"]\n    root = Path(args.destination_root)
+    data = cfg["data"]
+    root = Path(args.destination_root)
     specs = (("train", "train_path"), ("validation", "val_path"), ("test", "test_path"))
     splits = {}
     for name, key in specs:
@@ -106,7 +110,8 @@ def main():
         "splits": splits, "status": "passed",
         "safety": "Original data is read-only. New copies are separately saved and reloaded; row counts and text SHA-256 digests are checked. Tokenizer/checkpoints are untouched.",
     }
-    out = Path(args.output)\n    out.parent.mkdir(parents=True, exist_ok=True)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
     print(json.dumps({"status": "passed", "build": args.build, "source_data_modified": False,
         "splits":{k:{"rows":v["rows"],"affected":v["documents_with_known_markers"],
