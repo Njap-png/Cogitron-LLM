@@ -5,7 +5,7 @@
 **Base:** `origin/pr-20` (`3278420`)
 **Worktree:** `C:\Users\ADMIN\Projects\Cogitron-LLM`
 **Status:** Software fixes complete for the audited PR #14–#20 surface; **166 tests pass**.
-Nothing was pushed, merged, released, or trained on real data.
+The integration branch was pushed to GitHub and validated by CI. Nothing was merged into `main`, released, or trained on real data.
 
 ## 1. Scope and constraints
 
@@ -26,7 +26,7 @@ Nothing was pushed, merged, released, or trained on real data.
 | Training infrastructure | **Ready for CPU/small-scale runs** | Loop intervals, RNG restore, empty-target evaluation, dataset windows hardened |
 | Model training | **Not started** | No CUDA; `torch 2.15.0+cpu`; no approved GPU budget or real corpus run |
 | Evaluation | **Logic verified; real held-out run pending** | Synthetic tensor/loader tests pass; no real checkpoint evaluated end-to-end |
-| Release readiness | **Code-review ready; not release ready** | No PR merge, no push, no HF upload, no trained model artifacts |
+| Release readiness | **Code-review ready; not release ready** | Draft validation PR #21 open; integration branch pushed; no merge, HF upload, or trained model artifacts |
 
 ## 3. Baseline and environment
 
@@ -145,9 +145,11 @@ batch 6  162
 batch 7  166
 ```
 
-No tests were deleted, skipped, or weakened, and no test results were fabricated. The test
-suite is the repository's CI contract; `.github/workflows/tests.yml` runs `pytest -v` on
-Python 3.10, 3.11, and 3.12.
+No tests were deleted, skipped, or weakened. The repository CI matrix ran successfully on
+Python 3.10, 3.11, and 3.12 for integration commit `4251b1e` through draft PR #21
+([GitHub Actions run #99](https://github.com/Njap-png/Cogitron-LLM/actions/runs/49758456227)).
+The reported local 166-test run above is OpenCode's local result; CI independently confirms
+that the test command succeeds on all three supported Python versions.
 
 ## 6. Remaining tasks and blockers
 
@@ -157,9 +159,8 @@ Python 3.10, 3.11, and 3.12.
    environment. Training was intentionally not started without approval and suitable hardware.
 2. **No real corpus/checkpoint in the repository.** Evaluation and publishing have been
    verified on synthetic/tiny inputs, not on a representative held-out dataset.
-3. **PR integration decision is pending.** The 7 commits are local on `integration/pr14-20`;
-   they have not been pushed into any PR or merged. The owner must decide whether to review
-   them as a new PR or fold them into the stack.
+3. **PR integration decision is pending.** The cumulative integration branch is pushed and
+   available through draft validation PR #21. The PR is intentionally unmerged pending review.
 
 ### Remaining engineering tasks
 
@@ -194,8 +195,9 @@ git log --oneline origin/pr-20..HEAD
 git diff --stat origin/pr-20..HEAD
 ```
 
-Expected branch state: `integration/pr14-20` is 8 commits ahead of `origin/pr-20` (7 code/test
-batches plus this report); the worktree is clean.
+Expected branch state at the time of this report: `integration/pr14-20` is 8 commits ahead
+of `origin/pr-20` (7 code/test batches plus this report). The branch is also the head of draft
+validation PR #21 targeting `main`; no merge has been performed.
 
 ## 9. Integrity statement
 
