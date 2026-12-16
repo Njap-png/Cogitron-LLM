@@ -260,3 +260,25 @@ def test_save_checkpoint_rejects_invalid_step(tmp_path):
     optimizer = torch.optim.AdamW(model.parameters())
     with pytest.raises(ValueError, match="non-negative integer"):
         save_checkpoint(tmp_path / "bad.pt", model, optimizer, -1, {})
+
+
+
+@pytest.mark.parametrize("step", [1.5, True, "2"])
+def test_checkpoint_step_rejects_non_integer_step_values(tmp_path, step):
+    from cogitron.train.pretrain import checkpoint_step
+
+    path = tmp_path / "invalid-step.pt"
+    torch.save({"step": step}, path)
+    with pytest.raises(ValueError, match="non-negative integer"):
+        checkpoint_step(path)
+
+
+@pytest.mark.parametrize("step", [1.5, True, "2"])
+def test_checkpoint_payload_rejects_non_integer_step_values(tmp_path, step):
+    from cogitron.train.pretrain import _validate_checkpoint_payload
+
+    with pytest.raises(ValueError, match="non-negative integer"):
+        _validate_checkpoint_payload(
+            {"model_cfg": {}, "model_state": {}, "step": step},
+            tmp_path / "invalid-step.pt",
+        )
