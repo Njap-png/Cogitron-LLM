@@ -6,7 +6,7 @@ A separate lexical corpus builder. It does not modify TinyStories, existing proc
 
 - Nonkid Open Data: 5,000 common words, plain definitions, parts of speech and examples. CC BY 4.0; retain the attribution: Data: Nonkid (https://nonkid.com), CC BY 4.0.
 - Kaikki English Wiktionary: large Wiktionary-derived JSONL with senses, glosses, examples and relations. Wiktionary content is CC BY-SA 4.0 and GFDL where applicable. It is kept in a separate shard; review share-alike obligations before combining or distributing.
-- Open English WordNet: semantic definitions and relations, CC BY 4.0. Supplied as JSONL to the builder using the documented schema below.
+- Open English WordNet: semantic definitions, examples and semantic/lexical relations, CC BY 4.0. The builder downloads the official GWA WN-LMF XML and converts it into a separate JSONL shard.
 - Datamuse API: thesaurus-style synonym relations. Underlying source licences may vary, so these results are stored separately and marked not training eligible.
 
 ## Run
@@ -21,7 +21,7 @@ Add thesaurus relations: python scripts/build_language_knowledge.py --thesaurus 
 
 Include Open English WordNet directly from its official GWA XML release: python scripts/build_language_knowledge.py --include-wordnet --wordnet-version 2025+
 
-The builder maps the 2025+ release name to the official `english-wordnet-2025-plus.xml.gz` download. Completed source downloads are cached and reused on reruns.
+The builder maps the pinned `2025+` release name to the official `english-wordnet-2025-plus.xml.gz` download. The parser reads WN-LMF `Synset`, `LexicalEntry`, `Sense`, `Definition`, `Example`, `SynsetRelation` and `SenseRelation` elements. It keeps sense-level examples and antonyms, records synset/sense IDs, and avoids duplicate lemma rows within a synset. Completed source downloads are cached and reused on reruns. Downloads are written to a temporary `.part` file and only moved into the cache after a complete, non-empty transfer.
 
 ## Output
 
@@ -31,7 +31,7 @@ The builder maps the 2025+ release name to the official `english-wordnet-2025-pl
 - data/language_knowledge/thesaurus_relations_non_training.jsonl (optional)
 - data/language_knowledge/data_manifest.json
 
-Every definition record carries a stable ID, source URL, source name, licence, attribution, part of speech, definition, example and word relations. The builder filters non-English Kaikki entries and preserves source boundaries. Structural checks do not establish semantic correctness; human review and a held-out vocabulary benchmark are required before training.
+Every definition record carries a stable ID, source URL, source name, licence, attribution, part of speech, definition, example and word relations. WordNet rows additionally retain their source synset and sense IDs. The builder filters non-English Kaikki entries and preserves source boundaries. Structural checks do not establish semantic correctness; human review and a held-out vocabulary benchmark are required before training.
 
 ## Training policy
 
