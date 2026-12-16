@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -33,31 +34,30 @@ def _read_latest_metric(path: Path) -> dict[str, Any]:
     return latest
 
 
-def _dataset_frontmatter(dataset: str | None) -> str:
-    if not dataset:
-        return ""
-    value = dataset.removeprefix("hf://").strip()
-    if not value or " " in value or value.startswith(("data/", "http://", "https://")):
-        return ""
-    if value.count("/") != 1:
-        return ""
-    return f"datasets:\n- {value}\n"
-
-
 def _validate_repo_id(repo_id: str) -> str:
     """Reject malformed Hub repo IDs before exporting or touching the network."""
     if not isinstance(repo_id, str):
         raise TypeError("repo_id must be a string")
     parts = repo_id.split("/")
+    component = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
     if (
         len(parts) != 2
-        or not all(parts)
-        or any(character.isspace() for character in repo_id)
-        or any(part in {".", ".."} for part in parts)
-        or parts[1].endswith(".git")
+        or any(not component.fullmatch(part) for part in parts)
+        or any("--" in part or ".." in part or part.endswith(".git") for part in parts)
     ):
         raise ValueError("repo must look like 'user/Cogitron-LLM'")
     return repo_id
+
+
+def _dataset_frontmatter(dataset: str | None) -> str:
+    if not dataset:
+        return ""
+    value = dataset.removeprefix("hf://").strip()
+    try:
+        _validate_repo_id(value)
+    except (TypeError, ValueError):
+        return ""
+    return f"datasets:\n- {value}\n"
 
 
 def build_model_card(
@@ -88,7 +88,11 @@ def build_model_card(
     val_text = f"{val_loss:.6f}" if isinstance(val_loss, (int, float)) else "—"
     train_text = f"{train_loss:.6f}" if isinstance(train_loss, (int, float)) else "—"
     repo_line = f"\nModel repo: https://huggingface.co/{repo_id}" if repo_id else ""
-    dataset_text = dataset or "the training corpus configured for this checkpoint"
+    dataset_text = (
+        str(dataset).replace("\\", "\\\\").replace("|", "\\|")
+        .replace("`", "\\`").replace("\r", " ").replace("\n", " ")
+        if dataset else "the training corpus configured for this checkpoint"
+    )
     dataset_meta = _dataset_frontmatter(dataset)
     load_repo = repo_id or "user/Cogitron-LLM"
 
