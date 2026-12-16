@@ -24,6 +24,12 @@ def evaluate_perplexity(
     total_tokens = 0
     correct_tokens = 0
     top5_correct_tokens = 0
+    model_cfg = getattr(model, "cfg", None)
+    vocab_size = (
+        int(model_cfg["vocab_size"])
+        if isinstance(model_cfg, dict) and "vocab_size" in model_cfg
+        else None
+    )
     try:
         for batch in batches:
             if "input_ids" not in batch or "labels" not in batch:
@@ -35,9 +41,7 @@ def evaluate_perplexity(
                 raise ValueError("input_ids must contain integer token IDs")
             if labels.dtype not in (torch.int32, torch.int64):
                 raise ValueError("labels must contain integer token IDs")
-            model_cfg = getattr(model, "cfg", None)
-            if isinstance(model_cfg, dict) and "vocab_size" in model_cfg:
-                vocab_size = int(model_cfg["vocab_size"])
+            if vocab_size is not None:
                 if bool(((input_ids < 0) | (input_ids >= vocab_size)).any()):
                     raise ValueError("input_ids contain token IDs outside the model vocabulary")
             if device is not None:
@@ -45,6 +49,8 @@ def evaluate_perplexity(
             logits = model(input_ids)
             if logits.ndim != 3 or logits.shape[:2] != labels.shape or logits.size(-1) < 1:
                 raise ValueError("Model logits must have shape [batch, sequence, vocabulary]")
+            if vocab_size is not None and logits.size(-1) != vocab_size:
+                raise ValueError("Model logits vocabulary size does not match model cfg")
             if not bool(torch.isfinite(logits).all()):
                 raise ValueError("Model logits contain non-finite values")
             flat_labels = labels.reshape(-1)
@@ -93,8 +99,8 @@ def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
             raise ValueError(f"Missing or invalid evaluation metrics for {name}") from exc
         if not math.isfinite(loss) or loss < 0 or not math.isfinite(perplexity) or perplexity <= 0:
             raise ValueError(f"Invalid evaluation metrics for {name}: loss/perplexity must be finite and in range")
-        if tokens < 0:
-            raise ValueError(f"Invalid token count for {name}")
+        if tokens <= 0:
+            raise ValueError(f"Invalid token count for {name}: evaluation must cover at least one token")
         return loss, perplexity, tokens
 
     base_loss, base_ppl, _ = validated_metrics(baseline_name, results[baseline_name])

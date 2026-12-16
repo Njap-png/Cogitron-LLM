@@ -6,7 +6,11 @@ import pytest
 import torch
 from torch import nn
 
-from cogitron.evaluation import evaluate_perplexity, summarize_generalization
+from cogitron.evaluation import (
+    compare_evaluation_results,
+    evaluate_perplexity,
+    summarize_generalization,
+)
 from cogitron.model.gpt import GPTModel, generate_text, generate_text_batch
 
 
@@ -79,9 +83,6 @@ def test_perplexity_rejects_empty_targets():
         ])
 
 
-from cogitron.evaluation import compare_evaluation_results
-
-
 def test_compare_evaluation_results_reports_deltas_against_baseline():
     compared = compare_evaluation_results({
         "baseline.pt": {"loss": 2.0, "perplexity": 7.4, "tokens": 100},
@@ -150,7 +151,6 @@ def test_generalization_summary_validates_threshold_and_losses():
 
  
 def test_checkpoint_comparison_rejects_nonfinite_metrics_and_negative_tokens():
-    from cogitron.evaluation import compare_evaluation_results
     with pytest.raises(ValueError, match="finite"):
         compare_evaluation_results({"bad": {"loss": float("nan"), "perplexity": 2}})
     with pytest.raises(ValueError, match="token count"):
@@ -192,3 +192,23 @@ def test_evaluation_rejects_nonfinite_logits():
     model = FixedLogitsModel([float("nan"), 0.0])
     with pytest.raises(ValueError, match="non-finite"):
         evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}])
+
+
+def test_evaluation_rejects_logits_vocabulary_mismatch():
+    class MismatchedVocab(nn.Module):
+        cfg = {"vocab_size": 2}
+
+        def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+            return torch.zeros(*token_ids.shape, 3)
+
+    with pytest.raises(ValueError, match="logits vocabulary size"):
+        evaluate_perplexity(
+            MismatchedVocab(),
+            [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}],
+        )
+
+
+def test_compare_evaluation_results_rejects_zero_token_reports():
+    with pytest.raises(ValueError, match="token count"):
+        compare_evaluation_results({"empty": {"loss": 1.0, "perplexity": 2.0, "tokens": 0}})
+
