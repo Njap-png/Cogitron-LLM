@@ -21,10 +21,10 @@ MODEL_CFG = {
 }
 
 
-def _write_checkpoint(tmp_path):
-    model = GPTModel(MODEL_CFG)
+def _write_checkpoint(tmp_path, cfg=MODEL_CFG):
+    model = GPTModel(cfg)
     torch.save(
-        {"model_state": model.state_dict(), "model_cfg": MODEL_CFG, "step": 7},
+        {"model_state": model.state_dict(), "model_cfg": cfg, "step": 7},
         tmp_path / "latest.pt",
     )
     return model
@@ -101,3 +101,126 @@ def test_export_rejects_invalid_checkpoint_step(tmp_path):
     with pytest.raises(ValueError, match="checkpoint step"):
         export_hf_checkpoint(checkpoint, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("overrides", [
+    {"position_embedding": "rope", "norm_type": "rmsnorm"},
+    {"qkv_bias": True},
+    {"position_embedding": "rope", "norm_type": "rmsnorm", "qkv_bias": True},
+])
+def test_exported_architecture_variants_match_native_logits(tmp_path, overrides):
+    cfg = {**MODEL_CFG, **overrides}
+    native = _write_checkpoint(tmp_path, cfg)
+    native.eval()
+    export_hf_checkpoint(tmp_path / "latest.pt", tmp_path / "hf")
+
+    from transformers import AutoModelForCausalLM
+
+    exported = AutoModelForCausalLM.from_pretrained(
+        tmp_path / "hf",
+        trust_remote_code=True,
+    )
+    exported.eval()
+
+    ids = torch.randint(0, cfg["vocab_size"], (2, cfg["context_length"]))
+    with torch.no_grad():
+        expected = native(ids)
+        actual = exported(ids).logits
+
+    assert set(exported.state_dict()) == set(native.state_dict())
+    assert torch.allclose(expected, actual, atol=1e-6, rtol=1e-6)
+
+
+def test_export_rejects_mismatched_tokenizer_vocabulary(tmp_path, monkeypatch):
+    _write_checkpoint(tmp_path)
+    tokenizer_dir = tmp_path / "tokenizer"
+    tokenizer_dir.mkdir()
+
+    class WrongTokenizer:
+        eos_token_id = 0
+
+        def __len__(self) -> int:
+            return MODEL_CFG["vocab_size"] + 1
+
+    import transformers
+
+    monkeypatch.setattr(
+        transformers.AutoTokenizer,
+        "from_pretrained",
+        lambda *args, **kwargs: WrongTokenizer(),
+    )
+    with pytest.raises(ValueError, match="tokenizer vocabulary size"):
+        export_hf_checkpoint(tmp_path / "latest.pt", tmp_path / "hf", tokenizer_dir=tokenizer_dir)
+    assert not (tmp_path / "hf").exists()
+
+
+def test_export_rejects_tokenizer_eos_outside_vocabulary(tmp_path, monkeypatch):
+    _write_checkpoint(tmp_path)
+    tokenizer_dir = tmp_path / "tokenizer"
+    tokenizer_dir.mkdir()
+
+    class BadEosTokenizer:
+        eos_token_id = MODEL_CFG["vocab_size"]
+
+        def __len__(self) -> int:
+            return MODEL_CFG["vocab_size"]
+
+    import transformers
+
+    monkeypatch.setattr(
+        transformers.AutoTokenizer,
+        "from_pretrained",
+        lambda *args, **kwargs: BadEosTokenizer(),
+    )
+    with pytest.raises(ValueError, match="eos_token_id"):
+        export_hf_checkpoint(tmp_path / "latest.pt", tmp_path / "hf", tokenizer_dir=tokenizer_dir)
+
+
+def test_export_records_tokenizer_metadata(tmp_path, monkeypatch):
+    _write_checkpoint(tmp_path)
+    tokenizer_dir = tmp_path / "tokenizer"
+    tokenizer_dir.mkdir()
+    (tokenizer_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+
+    class GoodTokenizer:
+        eos_token_id = 3
+
+        def __len__(self) -> int:
+            return MODEL_CFG["vocab_size"]
+
+    import transformers
+
+    monkeypatch.setattr(
+        transformers.AutoTokenizer,
+        "from_pretrained",
+        lambda *args, **kwargs: GoodTokenizer(),
+    )
+    manifest = export_hf_checkpoint(
+        tmp_path / "latest.pt", tmp_path / "hf", tokenizer_dir=tokenizer_dir
+    )
+
+    config = json.loads((tmp_path / "hf" / "config.json").read_text(encoding="utf-8"))
+    generation = json.loads(
+        (tmp_path / "hf" / "generation_config.json").read_text(encoding="utf-8")
+    )
+    assert config["bos_token_id"] == 3
+    assert config["eos_token_id"] == 3
+    assert generation["eos_token_id"] == 3
+    assert manifest["tokenizer_files"] == ["tokenizer.json"]
+
+
+def test_exported_model_rejects_padded_attention_masks(tmp_path):
+    _write_checkpoint(tmp_path)
+    export_hf_checkpoint(tmp_path / "latest.pt", tmp_path / "hf")
+
+    from transformers import AutoModelForCausalLM
+
+    exported = AutoModelForCausalLM.from_pretrained(
+        tmp_path / "hf",
+        trust_remote_code=True,
+    )
+    input_ids = torch.randint(0, MODEL_CFG["vocab_size"], (1, 4))
+    attention_mask = torch.ones_like(input_ids)
+    attention_mask[0, 0] = 0
+    with pytest.raises(ValueError, match="padded attention masks"):
+        exported(input_ids, attention_mask=attention_mask)

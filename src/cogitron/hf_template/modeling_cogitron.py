@@ -250,6 +250,11 @@ class CogitronForCausalLM(PreTrainedModel, GenerationMixin):
     ) -> CausalLMOutputWithPast:
         if input_ids is None:
             raise ValueError("input_ids is required")
+        if attention_mask is not None:
+            if attention_mask.shape != input_ids.shape:
+                raise ValueError("attention_mask must match input_ids shape")
+            if not bool(attention_mask.all()):
+                raise ValueError("Cogitron remote code does not support padded attention masks")
         if input_ids.shape[1] > self.config.context_length:
             input_ids = input_ids[:, -self.config.context_length :]
         if labels is not None and labels.shape[1] > self.config.context_length:

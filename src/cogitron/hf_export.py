@@ -26,15 +26,24 @@ def _read_json(path: Path) -> dict[str, Any]:
         return {}
 
 
-def _eos_token_id(tokenizer_dir: Path) -> int | None:
-    """Read the EOS id without requiring a network call."""
+def _tokenizer_metadata(tokenizer_dir: Path, vocab_size: int) -> int | None:
+    """Read EOS metadata and reject tokenizer/model vocabulary mismatches."""
     try:
         from transformers import AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir), local_files_only=True)
     except Exception:  # noqa: BLE001 - tokenizer metadata is optional for export
         return None
-    return getattr(tokenizer, "eos_token_id", None)
+    tokenizer_vocab = len(tokenizer)
+    if tokenizer_vocab != vocab_size:
+        raise ValueError(
+            f"tokenizer vocabulary size {tokenizer_vocab} does not match "
+            f"model vocabulary size {vocab_size}"
+        )
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
+        raise ValueError("tokenizer eos_token_id is outside the model vocabulary")
+    return None if eos_id is None else int(eos_id)
 
 
 def export_hf_checkpoint(
@@ -89,6 +98,12 @@ def export_hf_checkpoint(
         raise ValueError("checkpoint model_state does not match model_cfg") from exc
     if tokenizer_dir is not None and not Path(tokenizer_dir).is_dir():
         raise FileNotFoundError(f"tokenizer directory not found: {tokenizer_dir}")
+    # Validate tokenizer metadata before creating any output files.
+    eos_id = (
+        _tokenizer_metadata(Path(tokenizer_dir), dimensions["vocab_size"])
+        if tokenizer_dir
+        else None
+    )
 
     weights = {
         name: tensor.detach().to("cpu").contiguous().clone()
@@ -101,7 +116,6 @@ def export_hf_checkpoint(
     out.mkdir(parents=True, exist_ok=True)
     save_file(weights, str(out / "model.safetensors"), metadata={"format": "pt"})
 
-    eos_id = _eos_token_id(Path(tokenizer_dir)) if tokenizer_dir else None
     config: dict[str, Any] = {
         "architectures": ["CogitronForCausalLM"],
         "model_type": "cogitron",
