@@ -1,7 +1,8 @@
 # Cogitron-LLM — Completion and Verification Report
 
 **Date:** 2026-12-16
-**Integration branch:** `integration/pr14-20`
+**Integration branch:** `integration/pr14-20`  
+**Continuation branch:** `opencode/project-completion`
 **Base:** `origin/pr-20` (`3278420`)
 **Worktree:** `C:\Users\ADMIN\Projects\Cogitron-LLM`
 **Status:** Core software fixes and added CLI/dashboard regression coverage are passing in GitHub Actions; real-data training and release validation remain outstanding.
@@ -26,7 +27,7 @@ The integration branch was pushed to GitHub and validated by CI. Nothing was mer
 | Training infrastructure | **Ready for CPU/small-scale runs** | Loop intervals, RNG restore, empty-target evaluation, dataset windows hardened |
 | Model training | **Not started** | No CUDA; `torch 2.15.0+cpu`; no approved GPU budget or real corpus run |
 | Evaluation | **Logic verified; real held-out run pending** | Synthetic tensor/loader tests pass; no real checkpoint evaluated end-to-end |
-| Release readiness | **Not release ready** | Draft validation PR #21 open; integration branch pushed; no merge, HF upload, or trained model artifacts |
+| Release readiness | **Not release ready** | Draft validation PRs #21 and #22 open; continuation branch CI green on Python 3.10–3.12; no merge, HF upload, or trained model artifacts |
 
 ## 3. Baseline and environment
 
@@ -145,9 +146,7 @@ batch 6  162
 batch 7  166
 ```
 
-No tests were deleted, skipped, or weakened. The repository CI matrix ran successfully on
-Python 3.10, 3.11, and 3.12 for integration commit `4251b1e` through draft PR #21
-([GitHub Actions run #99](https://github.com/Njap-png/Cogitron-LLM/actions/runs/49758456227)).
+No tests were deleted, skipped, or weakened. The repository CI matrix ran successfully on Python 3.10, 3.11, and 3.12 for integration commits through draft PR #21 (runs #99–#104). CLI and dashboard API regression coverage was added and passed in runs #101 and #102. Mocked Hugging Face publishing coverage passed in run #105 on continuation branch `opencode/project-completion`; evaluation and publishing validation hardening is being extended on that branch.
 The reported local 166-test run above is OpenCode's local result; CI independently confirms
 that the test command succeeds on all three supported Python versions.
 
@@ -159,8 +158,7 @@ that the test command succeeds on all three supported Python versions.
    environment. Training was intentionally not started without approval and suitable hardware.
 2. **No real corpus/checkpoint in the repository.** Evaluation and publishing have been
    verified on synthetic/tiny inputs, not on a representative held-out dataset.
-3. **PR integration decision is pending.** The cumulative integration branch is pushed and
-   available through draft validation PR #21. The PR is intentionally unmerged pending review.
+3. **PR integration decision is pending.** The cumulative integration branch is pushed through draft PR #21, and the continuation branch is available through draft PR #22. Both PRs are intentionally unmerged pending review.
 
 ### Remaining engineering tasks
 
@@ -168,10 +166,9 @@ that the test command succeeds on all three supported Python versions.
   including generalization-gap output.
 - Run a short real pretraining smoke test on a GPU host, including resume-from-checkpoint and
   RNG reproducibility checks.
-- Exercise `publish_checkpoint` against a private Hugging Face test repository; the model-card
-  renderer is tested, but the full upload path is not.
-- Add CLI/dashboard integration tests (no `CliRunner` coverage exists today) and consider a
-  Ruff check gate; CI currently runs pytest only.
+- Exercise `publish_checkpoint` against a private Hugging Face test repository; the mocked upload path is tested, but no real Hub upload has been authorized or performed.
+- Extend CLI/dashboard coverage beyond the initial regression tests, including job lifecycle, cancellation, status, invalid IDs, and concurrent submissions.
+- Ruff is installed as a development dependency; a CI `ruff check src tests` gate has been added on the continuation branch and its first run is pending.
 - Regenerate existing tokenizer directories with `CogitronTokenizer.save` so legacy native BPE
   tokenizers gain `tokenizer_config.json` (export has a fallback, but regenerating is cleaner).
 - Create `requirements.txt` only if a compatibility shim is desired; the canonical install is
@@ -195,9 +192,8 @@ git log --oneline origin/pr-20..HEAD
 git diff --stat origin/pr-20..HEAD
 ```
 
-Expected branch state at the time of this report: `integration/pr14-20` is 8 commits ahead
-of `origin/pr-20` (7 code/test batches plus this report). The branch is also the head of draft
-validation PR #21 targeting `main`; no merge has been performed.
+Expected branch state at the time of the original integration report: `integration/pr14-20` is 8 commits ahead
+of `origin/pr-20` (7 code/test batches plus this report). The integration branch is the head of draft PR #21; `opencode/project-completion` is the head of draft PR #22 targeting `main`. Neither PR has been merged.
 
 ## 9. Integrity statement
 
