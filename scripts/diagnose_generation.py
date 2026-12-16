@@ -49,6 +49,7 @@ def audit_data(texts: list[str]) -> dict:
     normalized = [" ".join(t.split()) for t in texts]
     counts = Counter(normalized)
     lengths = [len(t) for t in texts]
+    lines = [line for text in texts for line in text.splitlines()]
     return {
         "documents": len(texts),
         "empty_documents": sum(not t for t in texts),
@@ -61,11 +62,9 @@ def audit_data(texts: list[str]) -> dict:
         "max_characters": max(lengths, default=0),
         "short_documents_under_40_chars": sum(n < 40 for n in lengths),
         "documents_with_replacement_character": sum("\ufffd" in t for t in texts),
-        "documents_with_tabs": sum("\\t" in t for t in texts),
-        "documents_with_trailing_horizontal_whitespace": sum(bool(re.search(r"[ \\t]+$", line)) for t in texts for line in t.splitlines()),
-        "documents_with_replacement_character": sum("\\ufffd" in t for t in texts),
+        "documents_with_tabs": sum("\t" in t for t in texts),
+        "lines_with_trailing_horizontal_whitespace": sum(bool(re.search(r"[ \t]+$", line)) for line in lines),
     }
-
 
 def main() -> None:
     parser = argparse.ArgumentParser()
