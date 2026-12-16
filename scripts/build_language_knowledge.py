@@ -19,7 +19,7 @@ from typing import Any, Iterable
 
 NONKID_URL = "https://nonkid.com/data/nonkid-simple-definitions-5000.csv"
 KAIKKI_URL = "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl"
-WORDNET_URL = "https://en-word.net/static/english-wordnet-{version}.xml.gz"
+WORDNET_URL = "https://en-word.net/static/english-wordnet-{version_slug}.xml.gz"
 USER_AGENT = "Cogitron-LanguageKnowledge/1.0"
 NONKID_ATTRIBUTION = "Data: Nonkid (https://nonkid.com), CC BY 4.0"
 WIKTIONARY_ATTRIBUTION = (
@@ -32,6 +32,9 @@ WORDNET_ATTRIBUTION = (
 
 def fetch(url: str, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Reuse completed downloads so reruns do not fetch the 870 MB Kaikki dump again.
+    if destination.is_file() and destination.stat().st_size > 0:
+        return destination
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=90) as response:
         with destination.open("wb") as output:
@@ -332,7 +335,9 @@ def main() -> int:
     if args.include_wordnet:
         if not re.fullmatch(r"\d{4}\+?", args.wordnet_version):
             parser.error("WordNet version must look like 2025 or 2025+.")
-        url = WORDNET_URL.format(version=args.wordnet_version)
+        # The official 2025+ filename uses "-plus", not a literal plus sign.
+        version_slug = args.wordnet_version.replace("+", "-plus")
+        url = WORDNET_URL.format(version_slug=version_slug)
         wordnet_path = fetch(
             url,
             args.cache_dir / f"english-wordnet-{args.wordnet_version}.xml.gz",
