@@ -279,3 +279,33 @@ def test_publish_real_export_rejects_missing_tokenizer_before_upload(tmp_path, m
 
     with pytest.raises(FileNotFoundError, match="tokenizer directory not found"):
         publish_checkpoint(checkpoint, "user/model", tokenizer_dir=tmp_path / "missing-tokenizer")
+
+
+
+@pytest.mark.parametrize(
+    "repo_id",
+    [
+        "owner/name--invalid",
+        "owner/name..invalid",
+        "owner/name-",
+        "owner/name.",
+        "owner/name:tag",
+    ],
+)
+def test_publish_rejects_malformed_hub_repository_ids(tmp_path, repo_id):
+    from cogitron.publish import publish_checkpoint
+
+    checkpoint = tmp_path / "latest.pt"
+    checkpoint.write_bytes(b"checkpoint")
+    with pytest.raises(ValueError, match="user/Cogitron-LLM"):
+        publish_checkpoint(checkpoint, repo_id)
+
+
+def test_model_card_escapes_dataset_markdown_table_content():
+    card = build_model_card(
+        SIDECAR,
+        {},
+        "user/Cogitron-LLM",
+        dataset="owner/data|Injected cell",
+    )
+    assert "| Training data | owner/data\\|Injected cell |" in card
