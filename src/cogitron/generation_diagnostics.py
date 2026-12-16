@@ -9,7 +9,7 @@ from collections import Counter
 from typing import Any, Iterable
 
 WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
-SENTENCE_RE = re.compile(r"(?<=[.!?])\\s+")
+SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
 
 def text_statistics(text: str) -> dict[str, Any]:
