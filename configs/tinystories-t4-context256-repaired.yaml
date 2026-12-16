@@ -20,7 +20,7 @@ tokenizer:
     - <|endoftext|>
 data:
   raw_dir: data/raw
-  processed_dir: data/tinystories_mojibake_repaired
+  processed_dir: data/tinystories  # Reuse the unchanged GPT-2 tokenizer; train/val/test paths below use repaired data.
   train_path: data/tinystories_mojibake_repaired/train
   val_path: data/tinystories_mojibake_repaired/validation
   test_path: data/tinystories_mojibake_repaired/test
