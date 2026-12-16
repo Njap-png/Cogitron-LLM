@@ -193,13 +193,11 @@ def _validate_checkpoint_payload(ckpt: Any, path: str | Path) -> dict[str, Any]:
     if not isinstance(ckpt.get("model_state"), dict):
         raise ValueError(f"Invalid checkpoint at {path}: missing or invalid model_state")
     raw_step = ckpt.get("step", 0)
-    try:
-        step = int(raw_step or 0)
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError(f"Invalid checkpoint at {path}: step must be a non-negative integer") from exc
-    if isinstance(raw_step, bool) or step < 0 or (isinstance(raw_step, float) and not math.isfinite(raw_step)):
+    if raw_step is None:
+        raw_step = 0
+    if isinstance(raw_step, bool) or not isinstance(raw_step, int) or raw_step < 0:
         raise ValueError(f"Invalid checkpoint at {path}: step must be a non-negative integer")
-    ckpt["step"] = step
+    ckpt["step"] = raw_step
     return ckpt
 
 
@@ -281,12 +279,13 @@ def checkpoint_step(path: str | Path | None) -> int:
     try:
         if not isinstance(ckpt, dict):
             raise ValueError(f"Invalid checkpoint payload at {checkpoint_path}: expected a mapping")
-        try:
-            step = int(ckpt.get("step", 0) or 0)
-        except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError(f"Invalid training step in checkpoint {checkpoint_path}") from exc
-        if step < 0:
-            raise ValueError(f"Invalid negative training step in checkpoint {checkpoint_path}")
+        step = ckpt.get("step", 0)
+        if step is None:
+            step = 0
+        if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+            raise ValueError(
+                f"Invalid training step in checkpoint {checkpoint_path}: expected a non-negative integer"
+            )
         return step
     finally:
         del ckpt
