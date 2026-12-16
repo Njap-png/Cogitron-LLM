@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+import math
 
 import torch
 import torch.nn as nn
@@ -23,9 +24,12 @@ class GPTModel(nn.Module):
         qkv_bias = bool(cfg.get("qkv_bias", False))
         self.position_embedding = str(cfg.get("position_embedding", "learned")).lower()
         self.norm_type = str(cfg.get("norm_type", "layernorm")).lower()
-        if self.position_embedding not in {"learned", "rope"}: raise ValueError("position_embedding must be 'learned' or 'rope'")
-        if self.norm_type not in {"layernorm", "rmsnorm"}: raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
-        if self.position_embedding == "rope" and (emb_dim // n_heads) % 2: raise ValueError("RoPE requires an even attention head dimension")
+        if self.position_embedding not in {"learned", "rope"}:
+            raise ValueError("position_embedding must be 'learned' or 'rope'")
+        if self.norm_type not in {"layernorm", "rmsnorm"}:
+            raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
+        if self.position_embedding == "rope" and (emb_dim // n_heads) % 2:
+            raise ValueError("RoPE requires an even attention head dimension")
         self.tok_emb = nn.Embedding(vocab_size, emb_dim)
         self.pos_emb = nn.Embedding(context_length, emb_dim)
         self.drop_emb = nn.Dropout(drop_rate)
@@ -53,7 +57,8 @@ class GPTModel(nn.Module):
                 f"Sequence length {seq_len} exceeds context_length {self.cfg['context_length']}"
             )
         tok_embeds = self.tok_emb(in_idx)
-        if self.position_embedding == "learned": tok_embeds = tok_embeds + self.pos_emb(torch.arange(seq_len, device=in_idx.device))
+        if self.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(torch.arange(seq_len, device=in_idx.device))
         x = self.drop_emb(tok_embeds)
         x = self.trf_blocks(x)
         x = self.final_norm(x)
@@ -68,7 +73,8 @@ class GPTModel(nn.Module):
             raise ValueError(f"Cached sequence length {total_len} exceeds context_length {self.cfg['context_length']}")
         positions = torch.arange(past_len, total_len, device=in_idx.device)
         tok_embeds = self.tok_emb(in_idx)
-        if self.position_embedding == "learned": tok_embeds = tok_embeds + self.pos_emb(positions)
+        if self.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(positions)
         x = self.drop_emb(tok_embeds)
         presents = []
         for i, block in enumerate(self.trf_blocks):
@@ -83,7 +89,7 @@ class GPTModel(nn.Module):
 
 
 @torch.no_grad()
-def generate_text(
+def _generate_text_impl(
     model: GPTModel,
     idx: torch.Tensor,
     max_new_tokens: int,
@@ -98,10 +104,14 @@ def generate_text(
     stop_sequences: list[list[int]] | None = None,
 ) -> torch.Tensor:
     """Generate tokens with optional top-k/top-p sampling and repetition control."""
-    if not 0.0 < top_p <= 1.0:
-        raise ValueError("top_p must be in the interval (0, 1].")
-    if repetition_penalty <= 0.0:
-        raise ValueError("repetition_penalty must be greater than 0.")
+    if not math.isfinite(float(temperature)):
+        raise ValueError("temperature must be finite.")
+    if not math.isfinite(float(top_p)) or not 0.0 < top_p <= 1.0:
+        raise ValueError("top_p must be finite and in the interval (0, 1].")
+    if not math.isfinite(float(repetition_penalty)) or repetition_penalty <= 0.0:
+        raise ValueError("repetition_penalty must be finite and greater than 0.")
+    if top_k is not None and top_k < 0:
+        raise ValueError("top_k must be non-negative or None.")
     if context_size <= 0:
         raise ValueError("context_size must be positive.")
     if max_new_tokens < 0:
@@ -109,9 +119,31 @@ def generate_text(
     if min_new_tokens < 0 or min_new_tokens > max_new_tokens:
         raise ValueError("min_new_tokens must be between 0 and max_new_tokens.")
 
+    if idx.ndim != 2 or idx.size(0) == 0 or idx.size(1) == 0:
+        raise ValueError("idx must be a non-empty 2D tensor.")
+    if idx.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise ValueError("idx must contain integer token IDs.")
+    if hasattr(model, "cfg"):
+        vocab_size = int(model.cfg["vocab_size"])
+        if context_size > int(model.cfg["context_length"]):
+            raise ValueError("context_size cannot exceed the model context_length.")
+    else:
+        # The metadata probe must not run dropout or batch-norm updates in train mode.
+        was_training = model.training
+        model.eval()
+        try:
+            vocab_size = int(model(torch.zeros_like(idx[:, -1:])).size(-1))
+        finally:
+            model.train(was_training)
+    if bool((idx < 0).any()) or bool((idx >= vocab_size).any()):
+        raise ValueError("idx contains token IDs outside the model vocabulary.")
+    if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
+        raise ValueError("eos_id must be within the model vocabulary.")
     normalized_stops = [list(stop) for stop in (stop_sequences or [])]
     if any(not stop for stop in normalized_stops):
         raise ValueError("stop_sequences cannot contain empty sequences.")
+    if any(token < 0 or token >= vocab_size for stop in normalized_stops for token in stop):
+        raise ValueError("stop_sequences contain token IDs outside the model vocabulary.")
 
     model.eval()
     generator = None
@@ -194,6 +226,20 @@ def generate_text(
             break
     return idx
 
+
+def generate_text(*args: Any, **kwargs: Any) -> torch.Tensor:
+    """Generate tokens without changing the caller's train/eval mode."""
+    if args:
+        model = args[0]
+    else:
+        model = kwargs["model"]
+    was_training = model.training
+    try:
+        return _generate_text_impl(*args, **kwargs)
+    finally:
+        model.train(was_training)
+
+
 @torch.no_grad()
 def generate_text_batch(model: GPTModel, input_ids: torch.Tensor, max_new_tokens: int, context_size: int, **generation_kwargs: Any) -> torch.Tensor:
     """Generate a batch of equally-sized prompts in one model pass."""
@@ -209,9 +255,28 @@ def generate_text_stream(model, idx, max_new_tokens, context_size, **generation_
     min_new_tokens = int(generation_kwargs.pop("min_new_tokens", 0))
     stops = [list(s) for s in generation_kwargs.pop("stop_sequences", [])]
     seed = generation_kwargs.pop("seed", None)
+    if idx.ndim != 2 or idx.size(0) == 0 or idx.size(1) == 0:
+        raise ValueError("idx must be a non-empty 2D tensor.")
+    if idx.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise ValueError("idx must contain integer token IDs.")
+    if context_size <= 0:
+        raise ValueError("context_size must be positive.")
+    if max_new_tokens < 0:
+        raise ValueError("max_new_tokens cannot be negative.")
     if min_new_tokens < 0 or min_new_tokens > max_new_tokens:
         raise ValueError("min_new_tokens must be between 0 and max_new_tokens.")
-    if any(not s for s in stops): raise ValueError("stop_sequences cannot contain empty sequences.")
+    if any(not s for s in stops):
+        raise ValueError("stop_sequences cannot contain empty sequences.")
+    if hasattr(model, "cfg"):
+        vocab_size = int(model.cfg["vocab_size"])
+        if bool((idx < 0).any()) or bool((idx >= vocab_size).any()):
+            raise ValueError("idx contains token IDs outside the model vocabulary.")
+        if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
+            raise ValueError("eos_id must be within the model vocabulary.")
+        if any(token < 0 or token >= vocab_size for stop in stops for token in stop):
+            raise ValueError("stop_sequences contain token IDs outside the model vocabulary.")
+        if context_size > int(model.cfg["context_length"]):
+            raise ValueError("context_size cannot exceed the model context_length.")
     result = idx
     for step in range(max_new_tokens):
         output = generate_text(model, result, 1, context_size, eos_id=None,
@@ -220,5 +285,11 @@ def generate_text_stream(model, idx, max_new_tokens, context_size, **generation_
         result = torch.cat((result, token), dim=1)
         yield token
         if step + 1 >= min_new_tokens:
-            if eos_id is not None and bool(token.eq(eos_id).all()): break
-            if any(result.size(1) >= len(s) and bool((result[:, -len(s):] == torch.tensor(s, device=result.device)).all()) for s in stops): break
+            if eos_id is not None and bool(token.eq(eos_id).all()):
+                break
+            if any(
+                result.size(1) >= len(s)
+                and bool((result[:, -len(s):] == torch.tensor(s, device=result.device)).all())
+                for s in stops
+            ):
+                break

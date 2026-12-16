@@ -62,6 +62,10 @@ weights** into the larger network (`cogitron/train/grow.py`):
 If weight surgery fails, it falls back to a fresh larger model. Caps live in `configs/default.yaml`
 under `evolve:` and can be edited live from the Evolve page (`configs/live.yaml` is written).
 
+## Corpus quality and provenance
+
+Run `cogitron data-audit --source data/raw --json-out reports/audit.json` before training. It reports duplicates, empty/short documents, and character-length distribution, and fails when fewer than two unique documents are present. Pass `--license` and `--source-revision` to `cogitron ingest` to record provenance in `data_manifest.json`; missing license metadata is marked `not_recorded`, never assumed permissive.
+
 ## CLI quick start
 
 ```bash
@@ -139,6 +143,17 @@ model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
 
 Options: `-k/--checkpoint`, `--tokenizer-dir`, `--dataset`, `--private`, `-m/--message`.
 
+## Corpus quality safeguards
+
+Ingestion removes exact duplicate documents (including duplicates that differ only
+in whitespace) before training and writes the raw/unique document counts, removed
+duplicates, character counts, split seed, and split sizes to `ingest_meta.json`.
+Train and validation sets are always separate and non-empty. Ingestion fails with
+a clear error when fewer than two unique documents are available rather than
+silently reusing training documents for validation. Use a representative corpus
+with enough documents for a meaningful held-out evaluation; a successful split
+alone does not establish dataset quality or model generalization.
+
 ## Train on TinyStories
 
 `configs/tinystories.yaml` is a CPU-friendly 4-layer / 192-dim / context-128 recipe. Ingest a capped subset, train, then publish:
@@ -192,3 +207,26 @@ start.bat / start.sh       # one-click dashboard launchers
 - Checkpoints get a tiny `.json` sidecar (step, parameter count, model shape) so the UI can show the real organism without loading 100+ MB tensors.
 - RSI is optional recursive improvement: generate → filter → mix → continue training.
 - Long jobs run in background threads with a live log console; cancellation is checked between steps.
+
+
+### Held-out test split and memory planning
+
+Ingestion now creates deterministic, disjoint `train/`, `val/`, and `test/` datasets. Set `data.train_ratio` and `data.test_ratio` (their sum must be below 1), or pass `--train-ratio` and `--test-ratio`. Evaluate validation and test separately with `cogitron evaluate --checkpoint ... --dataset data/processed/val --test-dataset data/processed/test`. The `info` command also reports analytical parameter and memory estimates; estimates exclude activations and runtime overhead.
+
+ 
+## Evaluation and generation regression checks
+
+Evaluation reports token-level top-1 and top-5 accuracy alongside loss and perplexity.
+Use `summarize_generalization(train_metrics, validation_metrics, test_metrics)` from
+`cogitron.evaluation` to inspect held-out loss gaps; warnings are diagnostic, not a
+standalone measure of model quality. For repeatable generation checks, keep a fixed
+set of prompts and deterministic outputs (for example, greedy decoding with
+`temperature=0`) and pass prompt/output cases to `audit_generation_suite` from
+`cogitron.generation_quality`. It reports per-case warnings and aggregate counts,
+without claiming to score semantic quality.
+
+ 
+To include the training split in the same report, pass `--train-dataset data/processed/train`.
+The CLI then reports train, validation, and optional test metrics plus a configurable
+generalization warning threshold (`--max-loss-gap 0.5`). This compares losses from the
+same checkpoint and tokenizer; it does not replace checking split leakage or corpus quality.

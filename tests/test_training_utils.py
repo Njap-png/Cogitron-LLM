@@ -7,9 +7,10 @@ from cogitron.train.pretrain import (
     _restore_rng_state,
     _calc_loss_batch,
     _rescale_partial_gradients,
+    _validate_loop_intervals,
     _validate_training_settings,
 )
-from cogitron.utils import get_lr
+from cogitron.utils import get_lr, resolve_device
 
 
 def test_training_settings_require_positive_accumulation_and_clip_norm():
@@ -20,6 +21,14 @@ def test_training_settings_require_positive_accumulation_and_clip_norm():
         _validate_training_settings(1, 0.0)
     with pytest.raises(ValueError, match="max_grad_norm"):
         _validate_training_settings(1, float("inf"))
+
+
+@pytest.mark.parametrize("name", ["eval_every", "save_every", "log_every"])
+def test_training_loop_intervals_must_be_positive(name):
+    values = {"eval_every": 10, "save_every": 10, "log_every": 10}
+    values[name] = 0
+    with pytest.raises(ValueError, match=name):
+        _validate_loop_intervals(**values)
 
 
 def test_partial_accumulation_rescales_gradients_to_actual_microbatch_count():
@@ -60,6 +69,27 @@ def test_learning_rate_schedule_rejects_invalid_options():
         get_lr(0, max_steps=10, warmup_steps=0, lr=1.0, schedule="exponential")
     with pytest.raises(ValueError, match="min_lr_ratio"):
         get_lr(0, max_steps=10, warmup_steps=0, lr=1.0, min_lr_ratio=1.5)
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    ({"step": -1, "max_steps": 10, "warmup_steps": 0, "lr": 1.0}, "step"),
+    ({"step": 0, "max_steps": 0, "warmup_steps": 0, "lr": 1.0}, "max_steps"),
+    ({"step": 0, "max_steps": 10, "warmup_steps": 11, "lr": 1.0}, "warmup_steps"),
+    ({"step": 0, "max_steps": 10, "warmup_steps": 0, "lr": 0.0}, "lr"),
+    ({"step": 0, "max_steps": 10, "warmup_steps": 0, "lr": float("nan")}, "lr"),
+])
+def test_learning_rate_schedule_rejects_invalid_core_arguments(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        get_lr(**kwargs)
+
+
+def test_resolve_device_validates_names_and_availability():
+    assert resolve_device("cpu") == torch.device("cpu")
+    with pytest.raises(ValueError, match="Unsupported device"):
+        resolve_device("definitely-not-a-device")
+    if not torch.cuda.is_available():
+        with pytest.raises(ValueError, match="CUDA"):
+            resolve_device("cuda")
 
 
 def test_atomic_checkpoint_write_preserves_previous_file_on_failure(tmp_path, monkeypatch):
@@ -127,6 +157,14 @@ def test_rng_checkpoint_state_restores_python_numpy_and_torch():
     assert torch.equal(actual[2], expected[2])
 
 
+def test_rng_restore_ignores_partial_or_malformed_state():
+    # Older checkpoints may not carry every RNG stream; resume must still work.
+    _restore_rng_state(None)
+    _restore_rng_state({})
+    _restore_rng_state({"python": 1, "numpy": 2})
+    _restore_rng_state({"python": object(), "numpy": object(), "torch": object()})
+
+
 def test_checkpoint_payload_persists_scheduler_and_rng_state(tmp_path):
     from cogitron.train.pretrain import save_checkpoint
 
@@ -145,3 +183,102 @@ def test_checkpoint_payload_persists_scheduler_and_rng_state(tmp_path):
     assert saved["scheduler_state"] == {"step": 12, "schedule": "cosine"}
     assert {"python", "numpy", "torch"} <= saved["rng_state"].keys()
     assert saved["optimizer_state"]
+
+
+def test_evaluate_restores_model_mode_on_success_and_error():
+    from cogitron.train.pretrain import evaluate
+
+    model = UnevenTokenModel()
+    model.train()
+    batch = {"input_ids": torch.zeros((1, 1), dtype=torch.long),
+             "labels": torch.zeros((1, 1), dtype=torch.long)}
+    evaluate(model, [batch], torch.device("cpu"))
+    assert model.training is True
+
+    model.eval()
+    with pytest.raises(KeyError):
+        evaluate(model, [{}], torch.device("cpu"))
+    assert model.training is False
+
+
+def test_evaluate_rejects_batches_without_valid_targets():
+    from cogitron.train.pretrain import evaluate
+
+    model = UnevenTokenModel()
+    batch = {
+        "input_ids": torch.zeros((1, 2), dtype=torch.long),
+        "labels": torch.full((1, 2), -100, dtype=torch.long),
+    }
+    with pytest.raises(RuntimeError, match="no valid target tokens"):
+        evaluate(model, [batch], torch.device("cpu"))
+
+
+@pytest.mark.parametrize("values", [
+    (2, 2, float("nan"), 0.1, 0.0),
+    (2, 2, 0.5, float("inf"), 0.0),
+    (2, 2, 0.5, 0.1, float("nan")),
+])
+def test_plateau_settings_reject_nonfinite_values(values):
+    from cogitron.train.pretrain import _validate_plateau_settings
+
+    early, plateau, factor, scale, delta = values
+    with pytest.raises(ValueError, match="finite"):
+        _validate_plateau_settings(early_patience=early, plateau_patience=plateau,
+                                    factor=factor, min_scale=scale, min_delta=delta)
+
+
+def test_checkpoint_step_distinguishes_missing_from_corrupt(tmp_path):
+    from cogitron.train.pretrain import checkpoint_step
+
+    corrupt = tmp_path / "corrupt.pt"
+    corrupt.write_bytes(b"not a torch checkpoint")
+    with pytest.raises(ValueError, match="Cannot read checkpoint step"):
+        checkpoint_step(corrupt)
+
+    invalid = tmp_path / "invalid.pt"
+    torch.save({"step": -3}, invalid)
+    with pytest.raises(ValueError, match="negative"):
+        checkpoint_step(invalid)
+
+
+def test_checkpoint_validation_rejects_incomplete_and_invalid_payloads(tmp_path):
+    from cogitron.train.pretrain import _validate_checkpoint_payload
+
+    with pytest.raises(ValueError, match="model_cfg"):
+        _validate_checkpoint_payload({"model_state": {}}, tmp_path / "bad.pt")
+    with pytest.raises(ValueError, match="model_state"):
+        _validate_checkpoint_payload({"model_cfg": {}}, tmp_path / "bad.pt")
+    with pytest.raises(ValueError, match="non-negative"):
+        _validate_checkpoint_payload({"model_cfg": {}, "model_state": {}, "step": -1}, tmp_path / "bad.pt")
+
+
+def test_save_checkpoint_rejects_invalid_step(tmp_path):
+    from cogitron.train.pretrain import save_checkpoint
+
+    model = torch.nn.Linear(2, 2)
+    model.cfg = {"emb_dim": 2, "context_length": 4, "n_layers": 1, "vocab_size": 8}
+    optimizer = torch.optim.AdamW(model.parameters())
+    with pytest.raises(ValueError, match="non-negative integer"):
+        save_checkpoint(tmp_path / "bad.pt", model, optimizer, -1, {})
+
+
+
+@pytest.mark.parametrize("step", [1.5, True, "2"])
+def test_checkpoint_step_rejects_non_integer_step_values(tmp_path, step):
+    from cogitron.train.pretrain import checkpoint_step
+
+    path = tmp_path / "invalid-step.pt"
+    torch.save({"step": step}, path)
+    with pytest.raises(ValueError, match="non-negative integer"):
+        checkpoint_step(path)
+
+
+@pytest.mark.parametrize("step", [1.5, True, "2"])
+def test_checkpoint_payload_rejects_non_integer_step_values(tmp_path, step):
+    from cogitron.train.pretrain import _validate_checkpoint_payload
+
+    with pytest.raises(ValueError, match="non-negative integer"):
+        _validate_checkpoint_payload(
+            {"model_cfg": {}, "model_state": {}, "step": step},
+            tmp_path / "invalid-step.pt",
+        )

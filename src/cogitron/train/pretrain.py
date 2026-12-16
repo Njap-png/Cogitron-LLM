@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import tempfile
@@ -38,8 +39,12 @@ def _calc_loss_batch(
 
 
 def _validate_plateau_settings(*, early_patience: int, plateau_patience: int, factor: float, min_scale: float, min_delta: float) -> None:
-    if early_patience < 0 or plateau_patience < 0 or min_delta < 0:
-        raise ValueError("patience and min_delta cannot be negative")
+    if early_patience < 0 or plateau_patience < 0:
+        raise ValueError("patience cannot be negative")
+    if not all(math.isfinite(float(value)) for value in (factor, min_scale, min_delta)):
+        raise ValueError("plateau settings must be finite")
+    if min_delta < 0:
+        raise ValueError("min_delta cannot be negative")
     if not 0.0 < factor < 1.0 or not 0.0 < min_scale <= 1.0:
         raise ValueError("plateau_factor must be in (0, 1) and plateau_min_lr_scale in (0, 1]")
 
@@ -49,6 +54,17 @@ def _validate_training_settings(grad_accum: int, max_grad_norm: float) -> None:
         raise ValueError("train.grad_accum_steps must be at least 1")
     if not torch.isfinite(torch.tensor(float(max_grad_norm))) or max_grad_norm <= 0:
         raise ValueError("train.max_grad_norm must be a finite value greater than 0")
+
+
+def _validate_loop_intervals(*, eval_every: int, save_every: int, log_every: int) -> None:
+    """Reject zero/negative modulo intervals before entering the training loop."""
+    for name, value in (
+        ("eval_every", eval_every),
+        ("save_every", save_every),
+        ("log_every", log_every),
+    ):
+        if value < 1:
+            raise ValueError(f"train.{name} must be at least 1")
 
 
 def _rescale_partial_gradients(model: GPTModel, grad_accum: int, microbatches: int) -> None:
@@ -73,13 +89,20 @@ def _capture_rng_state() -> dict[str, Any]:
 
 
 def _restore_rng_state(state: dict[str, Any] | None) -> None:
-    if not state:
+    """Restore available RNG streams; older/partial checkpoints must not block resume."""
+    if not isinstance(state, dict):
         return
-    random.setstate(state["python"])
-    np.random.set_state(state["numpy"])
-    torch.set_rng_state(state["torch"])
+    try:
+        random.setstate(state["python"])
+        np.random.set_state(state["numpy"])
+        torch.set_rng_state(state["torch"])
+    except (KeyError, TypeError, ValueError, RuntimeError):
+        return
     if "cuda" in state and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(state["cuda"])
+        try:
+            torch.cuda.set_rng_state_all(state["cuda"])
+        except (TypeError, ValueError, RuntimeError):
+            pass
 
 
 def _autocast_context(device: torch.device, dtype: torch.dtype):
@@ -139,21 +162,43 @@ def evaluate(
     model: GPTModel, loader: DataLoader, device: torch.device, max_batches: int = 50,
     dtype: torch.dtype = torch.float32,
 ) -> float:
+    was_training = model.training
     model.eval()
     total_loss, total_tokens = 0.0, 0
-    for i, batch in enumerate(loader):
-        if i >= max_batches:
-            break
-        x = batch["input_ids"].to(device)
-        y = batch["labels"].to(device)
-        # Sum token losses and divide once at the end. Averaging batch means
-        # would overweight a smaller final batch or batches with more padding.
-        with _autocast_context(device, dtype):
-            loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
-        total_loss += float(loss_sum.item())
-        total_tokens += int((y != -100).sum().item())
-    model.train()
-    return total_loss / max(total_tokens, 1)
+    try:
+        for i, batch in enumerate(loader):
+            if i >= max_batches:
+                break
+            x = batch["input_ids"].to(device)
+            y = batch["labels"].to(device)
+            # Sum token losses and divide once at the end. Averaging batch means
+            # would overweight a smaller final batch or batches with more padding.
+            with _autocast_context(device, dtype):
+                loss_sum = _calc_loss_batch(x, y, model, reduction="sum")
+            total_loss += float(loss_sum.item())
+            total_tokens += int((y != -100).sum().item())
+        if total_tokens == 0:
+            raise RuntimeError("Evaluation loader produced no valid target tokens")
+        return total_loss / total_tokens
+    finally:
+        model.train(was_training)
+
+
+def _validate_checkpoint_payload(ckpt: Any, path: str | Path) -> dict[str, Any]:
+    """Validate the minimum native checkpoint contract before restoring state."""
+    if not isinstance(ckpt, dict):
+        raise ValueError(f"Invalid checkpoint at {path}: expected a mapping")
+    if not isinstance(ckpt.get("model_cfg"), dict):
+        raise ValueError(f"Invalid checkpoint at {path}: missing or invalid model_cfg")
+    if not isinstance(ckpt.get("model_state"), dict):
+        raise ValueError(f"Invalid checkpoint at {path}: missing or invalid model_state")
+    raw_step = ckpt.get("step", 0)
+    if raw_step is None:
+        raw_step = 0
+    if isinstance(raw_step, bool) or not isinstance(raw_step, int) or raw_step < 0:
+        raise ValueError(f"Invalid checkpoint at {path}: step must be a non-negative integer")
+    ckpt["step"] = raw_step
+    return ckpt
 
 
 def save_checkpoint(
@@ -167,6 +212,8 @@ def save_checkpoint(
     scaler: Any | None = None,
     scheduler_state: dict[str, Any] | None = None,
 ) -> None:
+    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+        raise ValueError("checkpoint step must be a non-negative integer")
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "model_state": model.state_dict(),
@@ -195,7 +242,9 @@ def load_checkpoint(
     path: Path,
     device: torch.device,
 ) -> tuple[GPTModel, torch.optim.Optimizer | None, int, dict[str, Any]]:
-    ckpt = torch.load(path, map_location=device, weights_only=False)
+    ckpt = _validate_checkpoint_payload(
+        torch.load(path, map_location=device, weights_only=False), path
+    )
     model = GPTModel(ckpt["model_cfg"])
     model.load_state_dict(ckpt["model_state"])
     model.to(device)
@@ -220,12 +269,24 @@ def checkpoint_step(path: str | Path | None) -> int:
     """Read the training step from a checkpoint without keeping tensors in memory."""
     if not path:
         return 0
-    try:
-        ckpt = torch.load(path, map_location="cpu", mmap=True, weights_only=False)
-    except Exception:  # noqa: BLE001 - missing/corrupt checkpoint means "fresh"
+    checkpoint_path = Path(path)
+    if not checkpoint_path.exists():
         return 0
     try:
-        return int(ckpt.get("step", 0) or 0)
+        ckpt = torch.load(checkpoint_path, map_location="cpu", mmap=True, weights_only=False)
+    except Exception as exc:  # noqa: BLE001 - do not silently restart from a corrupt checkpoint
+        raise ValueError(f"Cannot read checkpoint step from {checkpoint_path}") from exc
+    try:
+        if not isinstance(ckpt, dict):
+            raise ValueError(f"Invalid checkpoint payload at {checkpoint_path}: expected a mapping")
+        step = ckpt.get("step", 0)
+        if step is None:
+            step = 0
+        if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+            raise ValueError(
+                f"Invalid training step in checkpoint {checkpoint_path}: expected a non-negative integer"
+            )
+        return step
     finally:
         del ckpt
 
@@ -343,7 +404,9 @@ def pretrain(
         log(f"auto-resuming from {resume}")
     if resume:
         try:
-            ckpt = torch.load(resume, map_location="cpu", weights_only=False)
+            ckpt = _validate_checkpoint_payload(
+                torch.load(resume, map_location="cpu", weights_only=False), resume
+            )
             state = ckpt.get("model_state")
             ckpt_cfg = dict(ckpt.get("model_cfg") or {})
             grew_on_resume = False
@@ -425,6 +488,7 @@ def pretrain(
     eval_every = int(train_cfg.get("eval_every", 200))
     save_every = int(train_cfg.get("save_every", 500))
     log_every = int(train_cfg.get("log_every", 20))
+    _validate_loop_intervals(eval_every=eval_every, save_every=save_every, log_every=log_every)
     keep_last = int(train_cfg.get("keep_last_checkpoints", 2))
     early_patience = int(train_cfg.get("early_stopping_patience", 0))
     plateau_patience = int(train_cfg.get("plateau_patience", 0))
@@ -558,7 +622,8 @@ def pretrain(
                 if plateau_patience and plateau_state["bad_evals"] >= plateau_patience:
                     plateau_state["lr_scale"] = max(plateau_min_scale, plateau_state["lr_scale"] * plateau_factor)
                     plateau_state["bad_evals"] = 0
-                    if log: log(f"validation plateau · reducing LR scale to {plateau_state['lr_scale']:.3f}")
+                    if log:
+                        log(f"validation plateau · reducing LR scale to {plateau_state['lr_scale']:.3f}")
             should_early_stop = bool(early_patience and plateau_state["stop_evals"] >= early_patience)
             if log:
                 log(
@@ -585,7 +650,8 @@ def pretrain(
             if log:
                 log(f"saved checkpoint -> {ckpt_path.relative_to(Path.cwd()) if ckpt_path.is_relative_to(Path.cwd()) else ckpt_path}")
         if should_early_stop:
-            if log: log(f"early stopping · validation did not improve for {early_patience} evaluations")
+            if log:
+                log(f"early stopping · validation did not improve for {early_patience} evaluations")
             break
 
     pbar.close()

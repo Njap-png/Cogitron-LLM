@@ -40,9 +40,12 @@ def main(ctx: click.Context) -> None:
 @click.option("--out", "-o", default=None, help="Output dir (default: config data.processed_dir)")
 @click.option("--config", "-c", default="configs/default.yaml", show_default=True)
 @click.option("--text-column", default=None, help="HF text column name")
+@click.option("--license", "license_name", default=None, help="Dataset license identifier")
+@click.option("--source-revision", default=None, help="Dataset revision/commit identifier")
 @click.option("--split", default=None, help="HF split name (train/validation/...)")
 @click.option("--max-samples", type=int, default=None, help="Cap number of documents")
 @click.option("--train-ratio", type=float, default=None, help="Train split ratio")
+@click.option("--test-ratio", type=float, default=None, help="Held-out test split ratio")
 @click.option(
     "--tokenizer",
     "tokenizer_backend",
@@ -55,9 +58,12 @@ def ingest_cmd(
     out: str | None,
     config: str,
     text_column: str | None,
+    license_name: str | None,
+    source_revision: str | None,
     split: str | None,
     max_samples: int | None,
     train_ratio: float | None,
+    test_ratio: float | None,
     tokenizer_backend: str | None,
 ) -> None:
     """Ingest data from Hugging Face or local files into processed datasets + tokenizer."""
@@ -73,6 +79,8 @@ def ingest_cmd(
         data["max_samples"] = max_samples
     if train_ratio is not None:
         data["train_ratio"] = train_ratio
+    if test_ratio is not None:
+        data["test_ratio"] = test_ratio
     if text_column:
         data["text_column"] = text_column
 
@@ -80,21 +88,48 @@ def ingest_cmd(
         source,
         out_dir,
         text_column=data.get("text_column", "text"),
-        train_ratio=float(data.get("train_ratio", 0.95)),
+        train_ratio=float(data.get("train_ratio", 0.90)),
+        test_ratio=(float(data["test_ratio"]) if data.get("test_ratio") is not None else None),
         max_samples=data.get("max_samples"),
         seed=int(data.get("shuffle_seed", 42)),
         tokenizer_cfg=tok,
         split=split,
+        license_name=license_name,
+        source_revision=source_revision,
     )
     # keep config paths aligned
     data["processed_dir"] = str(out_dir)
     data["train_path"] = meta["train_path"]
     data["val_path"] = meta["val_path"]
+    data["test_path"] = meta["test_path"]
     cfg["model"]["vocab_size"] = meta["vocab_size"]
     cfg["rsi"]["generate_prompts_path"] = meta["rsi_prompts_path"]
     save_config(cfg, Path(out_dir) / "resolved_config.yaml")
     click.echo(json.dumps(meta, indent=2))
     click.echo(f"Ingest complete -> {out_dir}")
+
+
+@main.command("data-audit")
+@click.option("--source", "-s", required=True, help="Local corpus path, HTTPS text URL, or HF dataset")
+@click.option("--text-column", default="text", show_default=True)
+@click.option("--max-samples", type=click.IntRange(min=1), default=None)
+@click.option("--min-doc-chars", type=click.IntRange(min=1), default=20)
+@click.option("--max-duplicate-ratio", type=click.FloatRange(min=0.0, max=1.0), default=0.25)
+@click.option("--json-out", default=None)
+def data_audit_cmd(source: str, text_column: str, max_samples: int | None,
+                   min_doc_chars: int, max_duplicate_ratio: float, json_out: str | None) -> None:
+    """Audit corpus size, duplicates, and document-length quality."""
+    from cogitron.data.audit import audit_texts
+    from cogitron.data.ingest import load_texts_from_source
+    report = audit_texts(load_texts_from_source(source, text_column=text_column, max_samples=max_samples),
+                         min_doc_chars=min_doc_chars, max_duplicate_ratio=max_duplicate_ratio, source=source)
+    rendered = json.dumps(report, indent=2)
+    click.echo(rendered)
+    if json_out:
+        Path(json_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(json_out).write_text(rendered + "\n", encoding="utf-8")
+    if report["status"] == "fail":
+        raise click.ClickException("Corpus audit failed; fix blockers before training.")
 
 
 @main.command("train")
@@ -264,14 +299,19 @@ def benchmark_cmd(checkpoint: str, prompt: str, tokenizer_dir: str, new_tokens: 
 @click.option("--batch-size", type=click.IntRange(min=1), default=8, show_default=True)
 @click.option("--device", default="auto")
 @click.option("--compare-checkpoint", multiple=True, help="Additional checkpoint(s) evaluated on the same data")
+@click.option("--test-dataset", default=None, help="Optional held-out test dataset evaluated separately")
+@click.option("--train-dataset", default=None, help="Optional training split for generalization-gap reporting")
+@click.option("--max-loss-gap", type=click.FloatRange(min=0.0), default=0.5, show_default=True,
+              help="Warn when held-out loss exceeds training loss by this amount")
 def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: int, device: str,
-                 compare_checkpoint: tuple[str, ...]) -> None:
+                 compare_checkpoint: tuple[str, ...], test_dataset: str | None,
+                 train_dataset: str | None, max_loss_gap: float) -> None:
     """Measure validation loss/perplexity and optionally compare checkpoints."""
     import torch
     from torch.utils.data import DataLoader
     from cogitron.data.dataset import build_causal_dataset, collate_batch
     from cogitron.data.tokenizer import CogitronTokenizer
-    from cogitron.evaluation import evaluate_perplexity, compare_evaluation_results
+    from cogitron.evaluation import evaluate_perplexity, compare_evaluation_results, summarize_generalization
     from cogitron.model.gpt import GPTModel
     from cogitron.utils import resolve_device
 
@@ -286,11 +326,29 @@ def evaluate_cmd(checkpoint: str, dataset: str, tokenizer_dir: str, batch_size: 
         dataset_obj = build_causal_dataset(dataset, tokenizer, int(model.cfg["context_length"]))
         loader = DataLoader(dataset_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
         reports[checkpoint_path] = evaluate_perplexity(model, loader, device=target_device)
+        if test_dataset:
+            test_obj = build_causal_dataset(test_dataset, tokenizer, int(model.cfg["context_length"]))
+            test_loader = DataLoader(test_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
+            reports[checkpoint_path + "::test"] = evaluate_perplexity(model, test_loader, device=target_device)
+            del test_obj, test_loader
+        if train_dataset and checkpoint_path == checkpoint:
+            train_obj = build_causal_dataset(train_dataset, tokenizer, int(model.cfg["context_length"]))
+            train_loader = DataLoader(train_obj, batch_size=batch_size, shuffle=False, collate_fn=collate_batch)
+            reports[checkpoint_path + "::train"] = evaluate_perplexity(model, train_loader, device=target_device)
+            del train_obj, train_loader
         del model, checkpoint_data, dataset_obj, loader
         if target_device.type == "cuda":
             torch.cuda.empty_cache()
-    output = ({"baseline": checkpoint, "comparisons": compare_evaluation_results(reports, baseline=checkpoint)}
-              if compare_checkpoint else reports[checkpoint])
+    output = {"validation": reports[checkpoint], "test": reports.get(checkpoint + "::test"),
+              "train": reports.get(checkpoint + "::train")}
+    if train_dataset:
+        output["generalization"] = summarize_generalization(
+            reports[checkpoint + "::train"], reports[checkpoint],
+            reports.get(checkpoint + "::test"), max_loss_gap=max_loss_gap)
+    if compare_checkpoint:
+        output["comparisons"] = compare_evaluation_results(
+            {k: v for k, v in reports.items()
+             if not k.endswith("::test") and not k.endswith("::train")}, baseline=checkpoint)
     click.echo(json.dumps(output, indent=2))
 
 @main.command("publish")
@@ -334,12 +392,15 @@ def publish_cmd(
 def info_cmd(config: str) -> None:
     """Show model size for the current config (no training)."""
     from cogitron.model.gpt import GPTModel
+    from cogitron.model.params import estimate_resource_requirements
     from cogitron.utils import count_parameters
 
     cfg = load_config(config)
     model = GPTModel.from_config(cfg["model"])
     stats = count_parameters(model)
-    click.echo(json.dumps({"model": cfg["model"], "parameters": stats}, indent=2))
+    click.echo(json.dumps({"model": cfg["model"], "parameters": stats,
+                           "resources_fp32": estimate_resource_requirements(cfg["model"], dtype_bytes=4),
+                           "resources_fp16_bf16": estimate_resource_requirements(cfg["model"], dtype_bytes=2)}, indent=2))
 
 
 @main.command("evolve")

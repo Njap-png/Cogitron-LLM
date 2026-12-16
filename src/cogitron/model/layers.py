@@ -33,14 +33,17 @@ class RMSNorm(nn.Module):
 
 
 def _make_norm(emb_dim: int, kind: str) -> nn.Module:
-    if kind == "rmsnorm": return RMSNorm(emb_dim)
-    if kind == "layernorm": return LayerNorm(emb_dim)
+    if kind == "rmsnorm":
+        return RMSNorm(emb_dim)
+    if kind == "layernorm":
+        return LayerNorm(emb_dim)
     raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
 
 
 def _apply_rope(x: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
     dim = x.size(-1)
-    if dim % 2: raise ValueError("RoPE requires an even attention head dimension")
+    if dim % 2:
+        raise ValueError("RoPE requires an even attention head dimension")
     inv = 1.0 / (10000 ** (torch.arange(0, dim, 2, device=x.device, dtype=torch.float32) / dim))
     angles = positions.float().unsqueeze(-1) * inv.unsqueeze(0)
     cos, sin = angles.cos().to(x.dtype)[None, None], angles.sin().to(x.dtype)[None, None]

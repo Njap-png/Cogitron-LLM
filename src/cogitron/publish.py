@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,33 +14,59 @@ CODE_URL = "https://github.com/Njap-png/Cogitron-LLM"
 
 def _read_json(path: Path) -> dict[str, Any]:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return {}
+    return value if isinstance(value, dict) else {}
 
 
 def _read_latest_metric(path: Path) -> dict[str, Any]:
-    if not path.exists():
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
         return {}
     latest: dict[str, Any] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in lines:
         line = line.strip()
         if not line:
             continue
         try:
-            latest = json.loads(line)
+            value = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if isinstance(value, dict):
+            latest = value
     return latest
+
+
+def _validate_repo_id(repo_id: str) -> str:
+    """Reject malformed Hub repo IDs before exporting or touching the network."""
+    if not isinstance(repo_id, str):
+        raise TypeError("repo_id must be a string")
+    parts = repo_id.split("/")
+    component = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
+    if (
+        len(parts) != 2
+        or any(
+            not component.fullmatch(part)
+            or part.endswith((".", "-"))
+            or "--" in part
+            or ".." in part
+            or part.endswith(".git")
+            for part in parts
+        )
+    ):
+        raise ValueError("repo must look like 'user/Cogitron-LLM'")
+    return repo_id
 
 
 def _dataset_frontmatter(dataset: str | None) -> str:
     if not dataset:
         return ""
     value = dataset.removeprefix("hf://").strip()
-    if not value or " " in value or value.startswith(("data/", "http://", "https://")):
-        return ""
-    if value.count("/") != 1:
+    try:
+        _validate_repo_id(value)
+    except (TypeError, ValueError):
         return ""
     return f"datasets:\n- {value}\n"
 
@@ -51,9 +78,12 @@ def build_model_card(
     dataset: str | None = None,
 ) -> str:
     """Render a Hugging Face model card from checkpoint metadata."""
-    metric = metric or {}
-    model = sidecar.get("model_cfg") or {}
-    params = (sidecar.get("params") or {}).get("total")
+    sidecar = sidecar if isinstance(sidecar, dict) else {}
+    metric = metric if isinstance(metric, dict) else {}
+    model = sidecar.get("model_cfg")
+    model = model if isinstance(model, dict) else {}
+    params_meta = sidecar.get("params")
+    params = params_meta.get("total") if isinstance(params_meta, dict) else None
     step = sidecar.get("step", "?")
     val_loss = metric.get("val_loss")
     train_loss = metric.get("train_loss")
@@ -72,7 +102,11 @@ def build_model_card(
     val_text = f"{val_loss:.6f}" if isinstance(val_loss, (int, float)) else "—"
     train_text = f"{train_loss:.6f}" if isinstance(train_loss, (int, float)) else "—"
     repo_line = f"\nModel repo: https://huggingface.co/{repo_id}" if repo_id else ""
-    dataset_text = dataset or "the training corpus configured for this checkpoint"
+    dataset_text = (
+        str(dataset).replace("\\", "\\\\").replace("|", "\\|")
+        .replace("`", "\\`").replace("\r", " ").replace("\n", " ")
+        if dataset else "the training corpus configured for this checkpoint"
+    )
     dataset_meta = _dataset_frontmatter(dataset)
     load_repo = repo_id or "user/Cogitron-LLM"
 
@@ -173,8 +207,7 @@ def publish_checkpoint(
     ckpt = Path(checkpoint)
     if not ckpt.exists():
         raise FileNotFoundError(f"checkpoint not found: {ckpt}")
-    if "/" not in repo_id:
-        raise ValueError("repo must look like 'user/Cogitron-LLM'")
+    repo_id = _validate_repo_id(repo_id)
 
     sidecar_path = ckpt.with_suffix(".json")
     config_path = ckpt.with_suffix(".yaml")

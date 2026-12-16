@@ -6,7 +6,11 @@ import pytest
 import torch
 from torch import nn
 
-from cogitron.evaluation import evaluate_perplexity
+from cogitron.evaluation import (
+    compare_evaluation_results,
+    evaluate_perplexity,
+    summarize_generalization,
+)
 from cogitron.model.gpt import GPTModel, generate_text, generate_text_batch
 
 
@@ -79,9 +83,6 @@ def test_perplexity_rejects_empty_targets():
         ])
 
 
-from cogitron.evaluation import compare_evaluation_results
-
-
 def test_compare_evaluation_results_reports_deltas_against_baseline():
     compared = compare_evaluation_results({
         "baseline.pt": {"loss": 2.0, "perplexity": 7.4, "tokens": 100},
@@ -124,3 +125,149 @@ def test_evaluation_restores_mode_when_batch_validation_fails():
             {"input_ids": torch.tensor([[0, 1]]), "labels": torch.tensor([[0]])}
         ])
     assert model.training is True
+
+ 
+def test_evaluation_reports_top5_accuracy():
+    model = FixedLogitsModel([1.0, 0.9, 0.8, 0.7, 0.6, 0.5])
+    result = evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[4]])}])
+    assert result["accuracy"] == 0.0
+    assert result["top5_accuracy"] == 1.0
+    assert result["top5_correct_tokens"] == 1
+
+
+def test_generalization_summary_flags_held_out_loss_gap():
+    report = summarize_generalization({"loss": 1.0}, {"loss": 1.8}, {"loss": 1.7}, max_loss_gap=0.5)
+    assert report["status"] == "warn"
+    assert report["loss_gaps_vs_train"]["validation"] == pytest.approx(0.8)
+    assert report["loss_gaps_vs_train"]["test"] == pytest.approx(0.7)
+    assert "validation_generalization_gap" in report["warnings"]
+
+
+def test_generalization_summary_validates_threshold_and_losses():
+    with pytest.raises(ValueError, match="non-negative"):
+        summarize_generalization({"loss": 1.0}, {"loss": 1.2}, max_loss_gap=-1)
+    with pytest.raises(ValueError, match="finite"):
+        summarize_generalization({"loss": 1.0}, {"loss": float("nan")})
+
+ 
+def test_checkpoint_comparison_rejects_nonfinite_metrics_and_negative_tokens():
+    with pytest.raises(ValueError, match="finite"):
+        compare_evaluation_results({"bad": {"loss": float("nan"), "perplexity": 2}})
+    with pytest.raises(ValueError, match="token count"):
+        compare_evaluation_results({"bad": {"loss": 1, "perplexity": 2, "tokens": -1}})
+
+
+def test_generalization_rejects_nonfinite_gap_threshold():
+    with pytest.raises(ValueError, match="finite"):
+        summarize_generalization({"loss": 1}, {"loss": 2}, max_loss_gap=float("inf"))
+
+
+def test_generalization_rejects_missing_or_non_numeric_losses():
+    with pytest.raises(ValueError, match="numeric loss"):
+        summarize_generalization({}, {"loss": 1.0})
+    with pytest.raises(ValueError, match="numeric loss"):
+        summarize_generalization({"loss": 1.0}, {"loss": None})
+
+
+def test_evaluation_rejects_out_of_vocabulary_input_ids():
+    model = tiny_model()
+    input_ids = torch.tensor([[int(model.cfg["vocab_size"])]])
+    with pytest.raises(ValueError, match="input_ids contain token IDs outside"):
+        evaluate_perplexity(model, [{"input_ids": input_ids, "labels": torch.tensor([[0]])}])
+
+
+def test_evaluation_rejects_non_integer_labels():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="labels must contain integer"):
+        evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0.5]])}])
+
+
+def test_evaluation_rejects_out_of_vocabulary_labels():
+    model = FixedLogitsModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="outside the model vocabulary"):
+        evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[2]])}])
+
+
+def test_evaluation_rejects_nonfinite_logits():
+    model = FixedLogitsModel([float("nan"), 0.0])
+    with pytest.raises(ValueError, match="non-finite"):
+        evaluate_perplexity(model, [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}])
+
+
+def test_evaluation_rejects_logits_vocabulary_mismatch():
+    class MismatchedVocab(nn.Module):
+        cfg = {"vocab_size": 2}
+
+        def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+            return torch.zeros(*token_ids.shape, 3)
+
+    with pytest.raises(ValueError, match="logits vocabulary size"):
+        evaluate_perplexity(
+            MismatchedVocab(),
+            [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}],
+        )
+
+
+def test_compare_evaluation_results_rejects_zero_token_reports():
+    with pytest.raises(ValueError, match="token count"):
+        compare_evaluation_results({"empty": {"loss": 1.0, "perplexity": 2.0, "tokens": 0}})
+
+
+
+def test_evaluation_accepts_int32_token_tensors():
+    model = FixedLogitsModel([2.0, 0.0])
+    result = evaluate_perplexity(
+        model,
+        [{
+            "input_ids": torch.tensor([[0]], dtype=torch.int32),
+            "labels": torch.tensor([[0]], dtype=torch.int32),
+        }],
+    )
+    assert result["tokens"] == 1
+    assert result["accuracy"] == 1.0
+
+
+def test_evaluation_restores_mode_when_model_vocab_config_is_invalid():
+    class InvalidVocabModel(FixedLogitsModel):
+        cfg = {"vocab_size": "not-an-integer"}
+
+    model = InvalidVocabModel([1.0, 0.0])
+    model.train()
+    with pytest.raises(ValueError, match="vocab_size must be a positive integer"):
+        evaluate_perplexity(
+            model,
+            [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}],
+        )
+    assert model.training is True
+
+
+@pytest.mark.parametrize("tokens", [1.5, True, "10"])
+def test_checkpoint_comparison_rejects_non_integer_token_counts(tokens):
+    with pytest.raises(ValueError, match="token count"):
+        compare_evaluation_results({
+            "checkpoint": {"loss": 1.0, "perplexity": 2.0, "tokens": tokens}
+        })
+
+
+
+@pytest.mark.parametrize("vocab_size", [0, -1, 2.5, True])
+def test_evaluation_rejects_non_integer_or_nonpositive_model_vocab(vocab_size):
+    class InvalidConfigModel(FixedLogitsModel):
+        cfg = {"vocab_size": vocab_size}
+
+    model = InvalidConfigModel([1.0, 0.0])
+    with pytest.raises(ValueError, match="vocab_size must be a positive integer"):
+        evaluate_perplexity(
+            model,
+            [{"input_ids": torch.tensor([[0]]), "labels": torch.tensor([[0]])}],
+        )
+
+
+@pytest.mark.parametrize("threshold", [True, "0.5"])
+def test_generalization_rejects_non_numeric_threshold_types(threshold):
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        summarize_generalization(
+            {"loss": 1.0},
+            {"loss": 1.1},
+            max_loss_gap=threshold,
+        )

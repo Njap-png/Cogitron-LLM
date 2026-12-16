@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from cogitron.data.dataset import CausalLMDataset
@@ -23,3 +24,13 @@ def test_full_length_targets_are_not_masked():
     dataset = CausalLMDataset(["tiny"], TinyTokenizer(), max_length=2)
 
     assert dataset[0]["labels"].tolist() == [2, 9]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"max_length": 0},
+    {"max_length": 4, "stride": 0},
+    {"max_length": 4, "stride": -1},
+])
+def test_dataset_rejects_invalid_window_settings(kwargs):
+    with pytest.raises(ValueError, match="at least 1"):
+        CausalLMDataset(["tiny"], TinyTokenizer(), **kwargs)

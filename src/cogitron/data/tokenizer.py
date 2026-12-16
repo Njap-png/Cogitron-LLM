@@ -33,25 +33,15 @@ class CogitronTokenizer:
 
     def encode(self, text: str, *, max_length: int | None = None) -> list[int]:
         """Encode text, optionally keeping only the final max_length tokens."""
+        if max_length is not None and max_length < 1:
+            raise ValueError("max_length must be at least 1")
         if self.backend == "train_bpe":
             ids = self.inner.encode(text).ids
-            return ids[-max_length:] if max_length is not None else ids
-
-        if max_length is None:
-            return list(self.inner.encode(text, add_special_tokens=False))
-
-        # Keep the prompt suffix, matching native generation's previous ids[-context:] behavior.
-        previous_side = getattr(self.inner, "truncation_side", "right")
-        try:
-            self.inner.truncation_side = "left"
-            return list(self.inner.encode(
-                text,
-                add_special_tokens=False,
-                truncation=True,
-                max_length=max_length,
-            ))
-        finally:
-            self.inner.truncation_side = previous_side
+        else:
+            ids = list(self.inner.encode(text, add_special_tokens=False))
+        # Slice instead of mutating the shared tokenizer's truncation_side so
+        # concurrent dashboard requests cannot affect each other.
+        return ids[-max_length:] if max_length is not None else ids
 
     def decode(self, ids: Sequence[int]) -> str:
         ids = list(ids)
@@ -66,6 +56,18 @@ class CogitronTokenizer:
         (directory / "cogitron_tokenizer.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         if self.backend == "train_bpe":
             self.inner.save(str(directory / "tokenizer.json"))
+            eos_id = self.inner.token_to_id(self.eos_token)
+            fast_config: dict[str, Any] = {
+                "tokenizer_class": "PreTrainedTokenizerFast",
+                "unk_token": None,
+                "clean_up_tokenization_spaces": False,
+            }
+            if eos_id is not None:
+                fast_config["bos_token"] = self.eos_token
+                fast_config["eos_token"] = self.eos_token
+            (directory / "tokenizer_config.json").write_text(
+                json.dumps(fast_config, indent=2) + "\n", encoding="utf-8"
+            )
         else:
             self.inner.save_pretrained(str(directory))
 

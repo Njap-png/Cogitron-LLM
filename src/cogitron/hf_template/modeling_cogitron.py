@@ -49,7 +49,8 @@ def _norm(dim: int, kind: str) -> nn.Module:
 
 def _rope(x: torch.Tensor) -> torch.Tensor:
     dim = x.size(-1)
-    if dim % 2: raise ValueError("RoPE requires an even attention head dimension")
+    if dim % 2:
+        raise ValueError("RoPE requires an even attention head dimension")
     pos = torch.arange(x.size(-2), device=x.device, dtype=torch.float32)
     inv = 1.0 / (10000 ** (torch.arange(0, dim, 2, device=x.device, dtype=torch.float32) / dim))
     angle = pos[:, None] * inv[None, :]
@@ -250,6 +251,11 @@ class CogitronForCausalLM(PreTrainedModel, GenerationMixin):
     ) -> CausalLMOutputWithPast:
         if input_ids is None:
             raise ValueError("input_ids is required")
+        if attention_mask is not None:
+            if attention_mask.shape != input_ids.shape:
+                raise ValueError("attention_mask must match input_ids shape")
+            if not bool(attention_mask.all()):
+                raise ValueError("Cogitron remote code does not support padded attention masks")
         if input_ids.shape[1] > self.config.context_length:
             input_ids = input_ids[:, -self.config.context_length :]
         if labels is not None and labels.shape[1] > self.config.context_length:
