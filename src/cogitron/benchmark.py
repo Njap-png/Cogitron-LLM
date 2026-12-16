@@ -25,29 +25,45 @@ def benchmark_generation(
         raise ValueError("input_ids must be a non-empty 2D tensor")
     if max_new_tokens < 1 or warmup < 0 or repeats < 1:
         raise ValueError("max_new_tokens and repeats must be positive; warmup cannot be negative")
+    if input_ids.dtype not in (torch.int32, torch.int64):
+        raise ValueError("input_ids must contain integer token IDs")
+    if not bool(torch.isfinite(input_ids).all()):
+        raise ValueError("input_ids must contain finite token IDs")
+    if hasattr(model, "cfg") and "vocab_size" in model.cfg:
+        vocab_size = int(model.cfg["vocab_size"])
+        if bool(((input_ids < 0) | (input_ids >= vocab_size)).any()):
+            raise ValueError("input_ids contain token IDs outside the model vocabulary")
     device = input_ids.device
-    context = int(context_size or model.cfg["context_length"])
+    context = int(context_size if context_size is not None else model.cfg["context_length"])
+    if context < 1 or context > int(model.cfg["context_length"]):
+        raise ValueError("context_size must be positive and cannot exceed the model context length")
+    if input_ids.size(1) > context:
+        raise ValueError("prompt length cannot exceed context_size")
+    was_training = model.training
     model.eval()
 
     def synchronize() -> None:
         if device.type == "cuda":
             torch.cuda.synchronize(device)
 
-    for _ in range(warmup):
-        generate_text(model, input_ids, max_new_tokens, context, temperature=0, top_k=None)
-    synchronize()
+    try:
+        for _ in range(warmup):
+            generate_text(model, input_ids, max_new_tokens, context, temperature=0, top_k=None)
+        synchronize()
 
-    if device.type == "cuda":
-        torch.cuda.reset_peak_memory_stats(device)
-    durations = []
-    output_tokens = 0
-    for _ in range(repeats):
-        synchronize()
-        started = time.perf_counter()
-        output = generate_text(model, input_ids, max_new_tokens, context, temperature=0, top_k=None)
-        synchronize()
-        durations.append(time.perf_counter() - started)
-        output_tokens = int((output.size(1) - input_ids.size(1)) * input_ids.size(0))
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
+        durations = []
+        output_tokens = 0
+        for _ in range(repeats):
+            synchronize()
+            started = time.perf_counter()
+            output = generate_text(model, input_ids, max_new_tokens, context, temperature=0, top_k=None)
+            synchronize()
+            durations.append(time.perf_counter() - started)
+            output_tokens = int((output.size(1) - input_ids.size(1)) * input_ids.size(0))
+    finally:
+        model.train(was_training)
 
     avg_seconds = sum(durations) / len(durations)
     result: dict[str, Any] = {

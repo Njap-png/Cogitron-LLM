@@ -31,12 +31,21 @@ def evaluate_perplexity(
             input_ids, labels = batch["input_ids"], batch["labels"]
             if input_ids.ndim != 2 or labels.shape != input_ids.shape:
                 raise ValueError("input_ids and labels must have the same 2D shape")
+            if input_ids.dtype not in (torch.int32, torch.int64):
+                raise ValueError("input_ids must contain integer token IDs")
+            if labels.dtype not in (torch.int32, torch.int64):
+                raise ValueError("labels must contain integer token IDs")
             if device is not None:
                 input_ids, labels = input_ids.to(device), labels.to(device)
             logits = model(input_ids)
-            if logits.ndim != 3 or logits.shape[:2] != labels.shape:
+            if logits.ndim != 3 or logits.shape[:2] != labels.shape or logits.size(-1) < 1:
                 raise ValueError("Model logits must have shape [batch, sequence, vocabulary]")
+            if not bool(torch.isfinite(logits).all()):
+                raise ValueError("Model logits contain non-finite values")
             flat_labels = labels.reshape(-1)
+            valid_labels = flat_labels[flat_labels != -100]
+            if valid_labels.numel() and bool(((valid_labels < 0) | (valid_labels >= logits.size(-1))).any()):
+                raise ValueError("labels contain token IDs outside the model vocabulary")
             valid = flat_labels != -100
             if not bool(valid.any()):
                 continue

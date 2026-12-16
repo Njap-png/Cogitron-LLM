@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 import torch
 
 from cogitron.hf_export import export_hf_checkpoint
@@ -72,3 +73,31 @@ def test_exported_model_matches_native_logits(tmp_path) -> None:
         do_sample=False,
     )
     assert generated.shape == (1, 8)
+
+
+def test_export_rejects_mismatched_checkpoint_state_before_writing(tmp_path):
+    checkpoint = tmp_path / "broken.pt"
+    torch.save({"model_cfg": MODEL_CFG, "model_state": {"wrong.weight": torch.ones(1)}, "step": 1}, checkpoint)
+    with pytest.raises(ValueError, match="does not match"):
+        export_hf_checkpoint(checkpoint, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_export_rejects_nonfinite_checkpoint_weights(tmp_path):
+    checkpoint = tmp_path / "nonfinite.pt"
+    model = GPTModel(MODEL_CFG)
+    state = model.state_dict()
+    state["tok_emb.weight"][0, 0] = float("nan")
+    torch.save({"model_cfg": MODEL_CFG, "model_state": state, "step": 1}, checkpoint)
+    with pytest.raises(ValueError, match="non-finite"):
+        export_hf_checkpoint(checkpoint, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_export_rejects_invalid_checkpoint_step(tmp_path):
+    checkpoint = tmp_path / "bad-step.pt"
+    model = GPTModel(MODEL_CFG)
+    torch.save({"model_cfg": MODEL_CFG, "model_state": model.state_dict(), "step": -1}, checkpoint)
+    with pytest.raises(ValueError, match="checkpoint step"):
+        export_hf_checkpoint(checkpoint, tmp_path / "out")
+    assert not (tmp_path / "out").exists()

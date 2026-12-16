@@ -52,11 +52,43 @@ def export_hf_checkpoint(
     if not ckpt_path.exists():
         raise FileNotFoundError(f"checkpoint not found: {ckpt_path}")
 
-    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-    model_cfg = dict(ckpt.get("model_cfg") or {})
+    try:
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    except Exception as exc:
+        raise ValueError(f"could not read checkpoint: {ckpt_path}") from exc
+    if not isinstance(ckpt, dict):
+        raise ValueError("checkpoint payload must be a dictionary")
+    raw_cfg = ckpt.get("model_cfg")
     state = ckpt.get("model_state")
-    if not state:
-        raise ValueError(f"checkpoint has no model_state: {ckpt_path}")
+    if not isinstance(raw_cfg, dict) or not isinstance(state, dict) or not state:
+        raise ValueError("checkpoint must contain model_cfg and a non-empty model_state")
+    model_cfg = dict(raw_cfg)
+    required_cfg = ("vocab_size", "context_length", "emb_dim", "n_heads", "n_layers")
+    try:
+        dimensions = {key: int(model_cfg[key]) for key in required_cfg}
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("checkpoint model_cfg is missing valid architecture dimensions") from exc
+    if any(value < 1 for value in dimensions.values()):
+        raise ValueError("checkpoint architecture dimensions must be positive")
+    if dimensions["emb_dim"] % dimensions["n_heads"]:
+        raise ValueError("checkpoint emb_dim must be divisible by n_heads")
+    if step is not None and (isinstance(step, bool) or not isinstance(step, int) or step < 0):
+        raise ValueError("step must be a non-negative integer")
+    checkpoint_step = ckpt.get("step", 0)
+    if isinstance(checkpoint_step, bool) or not isinstance(checkpoint_step, int) or checkpoint_step < 0:
+        raise ValueError("checkpoint step must be a non-negative integer")
+    for name, tensor in state.items():
+        if not isinstance(name, str) or not isinstance(tensor, torch.Tensor):
+            raise ValueError("checkpoint model_state must map parameter names to tensors")
+        if not bool(torch.isfinite(tensor).all()):
+            raise ValueError(f"checkpoint tensor {name!r} contains non-finite values")
+    from cogitron.model.gpt import GPTModel
+    try:
+        GPTModel(model_cfg).load_state_dict(state, strict=True)
+    except Exception as exc:
+        raise ValueError("checkpoint model_state does not match model_cfg") from exc
+    if tokenizer_dir is not None and not Path(tokenizer_dir).is_dir():
+        raise FileNotFoundError(f"tokenizer directory not found: {tokenizer_dir}")
 
     weights = {
         name: tensor.detach().to("cpu").contiguous().clone()
@@ -123,8 +155,6 @@ def export_hf_checkpoint(
     tokenizer_files: list[str] = []
     if tokenizer_dir:
         src = Path(tokenizer_dir)
-        if not src.is_dir():
-            raise FileNotFoundError(f"tokenizer directory not found: {src}")
         for file in sorted(src.iterdir()):
             if file.is_file():
                 shutil.copyfile(file, out / file.name)
@@ -136,7 +166,7 @@ def export_hf_checkpoint(
         "out_dir": str(out),
         "files": files,
         "tokenizer_files": tokenizer_files,
-        "step": int(step if step is not None else ckpt.get("step", 0) or 0),
+        "step": int(step if step is not None else checkpoint_step),
         "params": total_params,
         "weights_bytes": (out / "model.safetensors").stat().st_size,
     }
