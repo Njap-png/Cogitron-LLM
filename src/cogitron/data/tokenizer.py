@@ -56,6 +56,18 @@ class CogitronTokenizer:
         (directory / "cogitron_tokenizer.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         if self.backend == "train_bpe":
             self.inner.save(str(directory / "tokenizer.json"))
+            eos_id = self.inner.token_to_id(self.eos_token)
+            fast_config: dict[str, Any] = {
+                "tokenizer_class": "PreTrainedTokenizerFast",
+                "unk_token": None,
+                "clean_up_tokenization_spaces": False,
+            }
+            if eos_id is not None:
+                fast_config["bos_token"] = self.eos_token
+                fast_config["eos_token"] = self.eos_token
+            (directory / "tokenizer_config.json").write_text(
+                json.dumps(fast_config, indent=2) + "\n", encoding="utf-8"
+            )
         else:
             self.inner.save_pretrained(str(directory))
 

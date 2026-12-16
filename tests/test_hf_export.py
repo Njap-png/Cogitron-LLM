@@ -7,6 +7,7 @@ import json
 import pytest
 import torch
 
+from cogitron.data.tokenizer import CogitronTokenizer
 from cogitron.hf_export import export_hf_checkpoint
 from cogitron.model.gpt import GPTModel
 
@@ -28,6 +29,24 @@ def _write_checkpoint(tmp_path, cfg=MODEL_CFG):
         tmp_path / "latest.pt",
     )
     return model
+
+
+def _train_bpe_tokenizer(path):
+    tokenizer = CogitronTokenizer.from_config(
+        {
+            "backend": "train_bpe",
+            "train_vocab_size": 64,
+            "min_frequency": 2,
+            "special_tokens": ["<|endoftext|>"],
+        },
+        texts=[
+            "hello world this is a tiny corpus " * 20,
+            "the quick brown fox jumps over the lazy dog " * 20,
+            "alpha beta gamma delta epsilon zeta " * 20,
+        ],
+    )
+    tokenizer.save(path)
+    return tokenizer
 
 
 def test_export_writes_standard_layout(tmp_path) -> None:
@@ -207,6 +226,59 @@ def test_export_records_tokenizer_metadata(tmp_path, monkeypatch):
     assert config["eos_token_id"] == 3
     assert generation["eos_token_id"] == 3
     assert manifest["tokenizer_files"] == ["tokenizer.json"]
+
+
+def test_export_preserves_train_bpe_tokenizer_metadata(tmp_path):
+    tokenizer = _train_bpe_tokenizer(tmp_path / "tokenizer")
+    cfg = {**MODEL_CFG, "vocab_size": tokenizer.vocab_size}
+    _write_checkpoint(tmp_path, cfg)
+
+    manifest = export_hf_checkpoint(
+        tmp_path / "latest.pt", tmp_path / "hf", tokenizer_dir=tmp_path / "tokenizer"
+    )
+
+    from transformers import AutoTokenizer
+
+    loaded = AutoTokenizer.from_pretrained(tmp_path / "hf", local_files_only=True)
+    config = json.loads((tmp_path / "hf" / "config.json").read_text(encoding="utf-8"))
+    assert "tokenizer_config.json" in manifest["tokenizer_files"]
+    assert loaded.eos_token == "<|endoftext|>"
+    assert loaded.eos_token_id == tokenizer.eos_token_id
+    assert len(loaded) == tokenizer.vocab_size
+    assert config["eos_token_id"] == tokenizer.eos_token_id
+    assert config["bos_token_id"] == tokenizer.eos_token_id
+
+
+def test_export_synthesizes_config_for_legacy_train_bpe_tokenizer(tmp_path):
+    tokenizer = _train_bpe_tokenizer(tmp_path / "tokenizer")
+    (tmp_path / "tokenizer" / "tokenizer_config.json").unlink()
+    cfg = {**MODEL_CFG, "vocab_size": tokenizer.vocab_size}
+    _write_checkpoint(tmp_path, cfg)
+
+    manifest = export_hf_checkpoint(
+        tmp_path / "latest.pt", tmp_path / "hf", tokenizer_dir=tmp_path / "tokenizer"
+    )
+
+    from transformers import AutoTokenizer
+
+    loaded = AutoTokenizer.from_pretrained(tmp_path / "hf", local_files_only=True)
+    config = json.loads((tmp_path / "hf" / "config.json").read_text(encoding="utf-8"))
+    assert "tokenizer_config.json" in manifest["tokenizer_files"]
+    assert loaded.eos_token_id == tokenizer.eos_token_id
+    assert config["eos_token_id"] == tokenizer.eos_token_id
+
+
+def test_export_rejects_mismatched_legacy_train_bpe_vocabulary(tmp_path):
+    tokenizer = _train_bpe_tokenizer(tmp_path / "tokenizer")
+    (tmp_path / "tokenizer" / "tokenizer_config.json").unlink()
+    cfg = {**MODEL_CFG, "vocab_size": tokenizer.vocab_size + 1}
+    _write_checkpoint(tmp_path, cfg)
+
+    with pytest.raises(ValueError, match="tokenizer vocabulary size"):
+        export_hf_checkpoint(
+            tmp_path / "latest.pt", tmp_path / "hf", tokenizer_dir=tmp_path / "tokenizer"
+        )
+    assert not (tmp_path / "hf").exists()
 
 
 def test_exported_model_rejects_padded_attention_masks(tmp_path):

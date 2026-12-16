@@ -26,14 +26,52 @@ def _read_json(path: Path) -> dict[str, Any]:
         return {}
 
 
-def _tokenizer_metadata(tokenizer_dir: Path, vocab_size: int) -> int | None:
+def _native_tokenizer_metadata(tokenizer_dir: Path, vocab_size: int) -> dict[str, Any]:
+    """Read native BPE metadata, including legacy dirs without an HF config."""
+    meta_path = tokenizer_dir / "cogitron_tokenizer.json"
+    tokenizer_path = tokenizer_dir / "tokenizer.json"
+    if not meta_path.is_file() or not tokenizer_path.is_file():
+        return {}
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(meta, dict) or meta.get("backend") != "train_bpe":
+        return {}
+    from tokenizers import Tokenizer
+
+    try:
+        tokenizer = Tokenizer.from_file(str(tokenizer_path))
+    except Exception:  # noqa: BLE001 - malformed native metadata is optional for export
+        return {}
+    tokenizer_vocab = tokenizer.get_vocab_size()
+    if tokenizer_vocab != vocab_size:
+        raise ValueError(
+            f"tokenizer vocabulary size {tokenizer_vocab} does not match "
+            f"model vocabulary size {vocab_size}"
+        )
+    eos_token = meta.get("eos_token")
+    eos_id = tokenizer.token_to_id(eos_token) if isinstance(eos_token, str) else None
+    if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
+        raise ValueError("tokenizer eos_token_id is outside the model vocabulary")
+    return {
+        "eos_id": None if eos_id is None else int(eos_id),
+        "eos_token": eos_token if eos_id is not None else None,
+        "native_train_bpe": True,
+    }
+
+
+def _tokenizer_metadata(tokenizer_dir: Path, vocab_size: int) -> dict[str, Any]:
     """Read EOS metadata and reject tokenizer/model vocabulary mismatches."""
+    native_metadata = _native_tokenizer_metadata(tokenizer_dir, vocab_size)
+    if native_metadata:
+        return native_metadata
     try:
         from transformers import AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir), local_files_only=True)
-    except Exception:  # noqa: BLE001 - tokenizer metadata is optional for export
-        return None
+    except Exception:  # noqa: BLE001 - non-native tokenizers are optional for export
+        return {}
     tokenizer_vocab = len(tokenizer)
     if tokenizer_vocab != vocab_size:
         raise ValueError(
@@ -43,7 +81,11 @@ def _tokenizer_metadata(tokenizer_dir: Path, vocab_size: int) -> int | None:
     eos_id = getattr(tokenizer, "eos_token_id", None)
     if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
         raise ValueError("tokenizer eos_token_id is outside the model vocabulary")
-    return None if eos_id is None else int(eos_id)
+    return {
+        "eos_id": None if eos_id is None else int(eos_id),
+        "eos_token": getattr(tokenizer, "eos_token", None),
+        "native_train_bpe": False,
+    }
 
 
 def export_hf_checkpoint(
@@ -99,11 +141,12 @@ def export_hf_checkpoint(
     if tokenizer_dir is not None and not Path(tokenizer_dir).is_dir():
         raise FileNotFoundError(f"tokenizer directory not found: {tokenizer_dir}")
     # Validate tokenizer metadata before creating any output files.
-    eos_id = (
+    tokenizer_metadata = (
         _tokenizer_metadata(Path(tokenizer_dir), dimensions["vocab_size"])
         if tokenizer_dir
-        else None
+        else {}
     )
+    eos_id = tokenizer_metadata.get("eos_id")
 
     weights = {
         name: tensor.detach().to("cpu").contiguous().clone()
@@ -173,6 +216,20 @@ def export_hf_checkpoint(
             if file.is_file():
                 shutil.copyfile(file, out / file.name)
                 tokenizer_files.append(file.name)
+        if tokenizer_metadata.get("native_train_bpe") and "tokenizer_config.json" not in tokenizer_files:
+            fast_config: dict[str, Any] = {
+                "tokenizer_class": "PreTrainedTokenizerFast",
+                "unk_token": None,
+                "clean_up_tokenization_spaces": False,
+            }
+            eos_token = tokenizer_metadata.get("eos_token")
+            if eos_token:
+                fast_config["bos_token"] = eos_token
+                fast_config["eos_token"] = eos_token
+            (out / "tokenizer_config.json").write_text(
+                json.dumps(fast_config, indent=2) + "\n", encoding="utf-8"
+            )
+            tokenizer_files.append("tokenizer_config.json")
 
     files = sorted(path.name for path in out.iterdir() if path.is_file())
     total_params = sum(int(tensor.numel()) for tensor in weights.values())
