@@ -24,9 +24,12 @@ class GPTModel(nn.Module):
         qkv_bias = bool(cfg.get("qkv_bias", False))
         self.position_embedding = str(cfg.get("position_embedding", "learned")).lower()
         self.norm_type = str(cfg.get("norm_type", "layernorm")).lower()
-        if self.position_embedding not in {"learned", "rope"}: raise ValueError("position_embedding must be 'learned' or 'rope'")
-        if self.norm_type not in {"layernorm", "rmsnorm"}: raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
-        if self.position_embedding == "rope" and (emb_dim // n_heads) % 2: raise ValueError("RoPE requires an even attention head dimension")
+        if self.position_embedding not in {"learned", "rope"}:
+            raise ValueError("position_embedding must be 'learned' or 'rope'")
+        if self.norm_type not in {"layernorm", "rmsnorm"}:
+            raise ValueError("norm_type must be 'layernorm' or 'rmsnorm'")
+        if self.position_embedding == "rope" and (emb_dim // n_heads) % 2:
+            raise ValueError("RoPE requires an even attention head dimension")
         self.tok_emb = nn.Embedding(vocab_size, emb_dim)
         self.pos_emb = nn.Embedding(context_length, emb_dim)
         self.drop_emb = nn.Dropout(drop_rate)
@@ -54,7 +57,8 @@ class GPTModel(nn.Module):
                 f"Sequence length {seq_len} exceeds context_length {self.cfg['context_length']}"
             )
         tok_embeds = self.tok_emb(in_idx)
-        if self.position_embedding == "learned": tok_embeds = tok_embeds + self.pos_emb(torch.arange(seq_len, device=in_idx.device))
+        if self.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(torch.arange(seq_len, device=in_idx.device))
         x = self.drop_emb(tok_embeds)
         x = self.trf_blocks(x)
         x = self.final_norm(x)
@@ -69,7 +73,8 @@ class GPTModel(nn.Module):
             raise ValueError(f"Cached sequence length {total_len} exceeds context_length {self.cfg['context_length']}")
         positions = torch.arange(past_len, total_len, device=in_idx.device)
         tok_embeds = self.tok_emb(in_idx)
-        if self.position_embedding == "learned": tok_embeds = tok_embeds + self.pos_emb(positions)
+        if self.position_embedding == "learned":
+            tok_embeds = tok_embeds + self.pos_emb(positions)
         x = self.drop_emb(tok_embeds)
         presents = []
         for i, block in enumerate(self.trf_blocks):
@@ -280,5 +285,11 @@ def generate_text_stream(model, idx, max_new_tokens, context_size, **generation_
         result = torch.cat((result, token), dim=1)
         yield token
         if step + 1 >= min_new_tokens:
-            if eos_id is not None and bool(token.eq(eos_id).all()): break
-            if any(result.size(1) >= len(s) and bool((result[:, -len(s):] == torch.tensor(s, device=result.device)).all()) for s in stops): break
+            if eos_id is not None and bool(token.eq(eos_id).all()):
+                break
+            if any(
+                result.size(1) >= len(s)
+                and bool((result[:, -len(s):] == torch.tensor(s, device=result.device)).all())
+                for s in stops
+            ):
+                break
