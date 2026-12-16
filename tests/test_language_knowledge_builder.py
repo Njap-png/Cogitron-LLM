@@ -70,3 +70,12 @@ def test_kaikki_extracts_senses_and_filters_language(tmp_path):
     assert len(rows) == 1
     assert rows[0]["example"] == "A bright morning."
     assert rows[0]["synonyms"] == ["shining"]
+
+
+def test_wordnet_plus_url_uses_official_filename():
+    from scripts.build_language_knowledge import WORDNET_URL
+
+    version = "2025+".replace("+", "-plus")
+    assert WORDNET_URL.format(version=version) == (
+        "https://en-word.net/static/english-wordnet-2025-plus.xml.gz"
+    )
