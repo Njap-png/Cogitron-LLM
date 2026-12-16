@@ -63,3 +63,22 @@ def test_resolve_project_path_rejects_symlink_escape(tmp_path):
         pytest.skip("symlink creation is not available")
     with pytest.raises(ValueError, match="inside"):
         resolve_project_path(tmp_path, "linked.txt")
+
+
+
+def test_download_redirect_handler_revalidates_each_redirect():
+    from urllib.request import Request
+
+    from cogitron.data.ingest import _SafeRedirectHandler
+
+    handler = _SafeRedirectHandler()
+    request = Request("https://example.com/data.txt")
+    with pytest.raises(ValueError, match="HTTPS"):
+        handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "http://127.0.0.1/private.txt",
+        )
