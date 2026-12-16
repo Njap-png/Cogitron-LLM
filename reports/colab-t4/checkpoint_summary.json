@@ -1,0 +1,19 @@
+{
+  "step": 1550,
+  "model_cfg": {
+    "vocab_size": 50257,
+    "context_length": 128,
+    "emb_dim": 192,
+    "n_heads": 6,
+    "n_layers": 4,
+    "drop_rate": 0.1,
+    "qkv_bias": false,
+    "position_embedding": "rope",
+    "norm_type": "rmsnorm"
+  },
+  "params": {
+    "total": 21100800,
+    "trainable": 21100800
+  },
+  "saved": 1797418375.83989
+}

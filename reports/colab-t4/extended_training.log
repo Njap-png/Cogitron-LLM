@@ -1,0 +1,9 @@
+{
+  "output_dir": "checkpoints/tinystories_t4",
+  "steps": 1550,
+  "params": {
+    "total": 21100800,
+    "trainable": 21100800
+  },
+  "latest": "checkpoints/tinystories_t4/latest.pt"
+}

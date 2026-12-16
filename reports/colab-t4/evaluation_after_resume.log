@@ -1,0 +1,44 @@
+{
+  "validation": {
+    "loss": 4.657249301410276,
+    "perplexity": 105.34590840767103,
+    "accuracy": 0.2492104452318595,
+    "top5_accuracy": 0.4534547835464489,
+    "top5_correct_tokens": 23547,
+    "correct_tokens": 12941,
+    "tokens": 51928
+  },
+  "test": {
+    "loss": 4.748460881043976,
+    "perplexity": 115.40652339670753,
+    "accuracy": 0.2411709193858662,
+    "top5_accuracy": 0.4437406990671845,
+    "top5_correct_tokens": 24451,
+    "correct_tokens": 13289,
+    "tokens": 55102
+  },
+  "train": {
+    "loss": 4.695097619389809,
+    "perplexity": 109.40948860803567,
+    "accuracy": 0.24578396203903283,
+    "top5_accuracy": 0.4482613611025267,
+    "top5_correct_tokens": 916716,
+    "correct_tokens": 502640,
+    "tokens": 2045048
+  },
+  "generalization": {
+    "losses": {
+      "train": 4.695097619389809,
+      "validation": 4.657249301410276,
+      "test": 4.748460881043976
+    },
+    "loss_gaps_vs_train": {
+      "validation": -0.0378483179795337,
+      "test": 0.05336326165416683
+    },
+    "max_loss_gap": 0.5,
+    "status": "pass",
+    "warnings": [],
+    "note": "Loss gaps are diagnostic; compare representative, leakage-free splits."
+  }
+}
