@@ -99,11 +99,14 @@ def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
     def validated_metrics(name: str, result: dict[str, float | int]) -> tuple[float, float, int]:
         try:
             loss, perplexity = float(result["loss"]), float(result["perplexity"])
-            tokens = int(result.get("tokens", 0))
+            raw_tokens = result.get("tokens", 0)
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"Missing or invalid evaluation metrics for {name}") from exc
         if not math.isfinite(loss) or loss < 0 or not math.isfinite(perplexity) or perplexity <= 0:
             raise ValueError(f"Invalid evaluation metrics for {name}: loss/perplexity must be finite and in range")
+        if isinstance(raw_tokens, bool) or not isinstance(raw_tokens, int):
+            raise ValueError(f"Invalid token count for {name}: expected a positive integer")
+        tokens = raw_tokens
         if tokens <= 0:
             raise ValueError(f"Invalid token count for {name}: evaluation must cover at least one token")
         return loss, perplexity, tokens
