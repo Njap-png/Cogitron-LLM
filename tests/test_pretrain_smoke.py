@@ -123,3 +123,27 @@ def test_cpu_pretraining_smoke_and_checkpoint_resume(tmp_path):
     evaluation_report = json.loads(evaluated.output)
     assert evaluation_report["validation"]["tokens"] > 0
     assert evaluation_report["validation"]["perplexity"] > 0
+
+
+    generated = CliRunner().invoke(
+        main,
+        [
+            "generate",
+            "--checkpoint",
+            str(latest),
+            "--prompt",
+            "the quick",
+            "--tokenizer-dir",
+            str(tokenizer_dir),
+            "--max-new-tokens",
+            "1",
+            "--top-k",
+            "0",
+            "--temperature",
+            "0",
+            "--device",
+            "cpu",
+        ],
+    )
+    assert generated.exit_code == 0, generated.output
+    assert generated.output.strip()
