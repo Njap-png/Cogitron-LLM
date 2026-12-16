@@ -61,7 +61,9 @@ def audit_data(texts: list[str]) -> dict:
         "max_characters": max(lengths, default=0),
         "short_documents_under_40_chars": sum(n < 40 for n in lengths),
         "documents_with_replacement_character": sum("\ufffd" in t for t in texts),
-        "documents_with_repeated_whitespace_runs": sum(bool(re.search(r"\s{2,}", t)) for t in texts),
+        "documents_with_tabs": sum("\\t" in t for t in texts),
+        "documents_with_trailing_horizontal_whitespace": sum(bool(re.search(r"[ \\t]+$", line)) for t in texts for line in t.splitlines()),
+        "documents_with_replacement_character": sum("\\ufffd" in t for t in texts),
     }
 
 
