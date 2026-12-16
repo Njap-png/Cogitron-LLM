@@ -202,3 +202,52 @@ of `origin/pr-20` (7 code/test batches plus this report). The integration branch
 - `main` and all `origin/pr-*` branches remain untouched.
 - No model or dataset upload was performed.
 - Existing work was preserved on `backup/pre-opencode-20261216-093304`.
+
+## 10. Continuation branch verification — 2026-12-16
+
+The continuation work on `opencode/project-completion` extends the original integration work.
+The latest verified continuation head before this report update was
+`813ed3e275b16f8bfce60aac6cc118356e00f7f4`.
+
+### Additional engineering completed
+
+- Evaluation hardening: cast integer labels to the loss-compatible type; validate vocabulary
+  metadata and loss-gap thresholds strictly; restore the model's prior train/eval mode even
+  when configuration validation fails; reject fractional token-count metadata.
+- Publishing hardening: validate Hub repository identifiers consistently; safely read malformed
+  or undecodable JSON/JSONL metadata; tolerate malformed sidecars; escape dataset labels in
+  generated Markdown; add mocked publish-flow and CLI rejection coverage.
+- Checkpoint hardening: reject boolean, fractional, string, and negative checkpoint step values
+  rather than silently coercing them.
+- Added a synthetic CPU end-to-end smoke test that creates a tiny tokenizer and dataset, trains
+  a tiny model, saves and resumes a checkpoint, evaluates it, and runs generation from it.
+  This validates the software path only; it is not a real-corpus or GPU training result.
+- Expanded dashboard job-retention/worker-error tests and security regression coverage for
+  mixed DNS answers, credentials/custom ports, symlink escapes, and unsafe redirect targets.
+- Added a Ruff CI gate scoped to correctness-oriented rules `E4,E7,E9,F`. This is not a
+  full-style Ruff gate; existing broader style violations were intentionally not made part of
+  this completion gate.
+
+### Latest CI result
+
+GitHub Actions run [#134](https://github.com/Njap-png/Cogitron-LLM/actions/runs/49774751827)
+completed successfully. All three matrix jobs passed:
+
+- Python 3.10 — Ruff check and full test suite passed.
+- Python 3.11 — Ruff check and full test suite passed.
+- Python 3.12 — Ruff check and full test suite passed.
+
+This result verifies the continuation head `813ed3e`; the report-only commit that adds this
+section will trigger a new CI run. Do not treat the report-only commit as validated until that
+run completes.
+
+### Still external / not completed
+
+- No representative real checkpoint and held-out corpus have been supplied for meaningful model
+  quality or generalization evaluation.
+- No GPU/CUDA pretraining or GPU resume/reproducibility run has been performed.
+- No real private Hugging Face repository upload has been performed; publishing is covered with
+  mocked Hub calls only.
+- Existing tokenizer folders have not been bulk-regenerated.
+- PRs #21 and #22 remain draft validation proposals. No merge or release is authorized by this
+  report.
