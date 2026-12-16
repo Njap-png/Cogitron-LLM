@@ -1,3 +1,9 @@
+import sys
+from pathlib import Path
+
+# The repository keeps executable scripts outside the installed package.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import json
 
 from scripts.build_language_knowledge import (
