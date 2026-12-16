@@ -309,3 +309,25 @@ def test_model_card_escapes_dataset_markdown_table_content():
         dataset="owner/data|Injected cell",
     )
     assert "| Training data | owner/data\\|Injected cell |" in card
+
+
+
+def test_checkpoint_metadata_readers_ignore_malformed_json(tmp_path):
+    from cogitron.publish import _read_json, _read_latest_metric
+
+    sidecar = tmp_path / "latest.json"
+    sidecar.write_text("[]", encoding="utf-8")
+    assert _read_json(sidecar) == {}
+
+    metrics = tmp_path / "metrics.jsonl"
+    metrics.write_text(
+        '{"val_loss": 1.25}\n[1, 2, 3]\nnot-json\n',
+        encoding="utf-8",
+    )
+    assert _read_latest_metric(metrics) == {"val_loss": 1.25}
+
+
+def test_model_card_handles_non_mapping_metadata():
+    card = build_model_card([], [], "user/Cogitron-LLM")
+    assert "# Cogitron" in card
+    assert "| Parameters | ? |" in card
