@@ -3,7 +3,6 @@
 import json
 import os
 import threading
-import time
 import webbrowser
 from pathlib import Path
 from typing import Any
