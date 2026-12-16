@@ -107,7 +107,7 @@ def main():
         "safety": "Original data is read-only. New copies are separately saved and reloaded; row counts and text SHA-256 digests are checked. Tokenizer/checkpoints are untouched.",
     }
     out = Path(args.output); out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
     print(json.dumps({"status":"passed", "build":args.build, "source_data_modified":False,
         "splits":{k:{"rows":v["rows"],"affected":v["documents_with_known_markers"],
         "changed":v["documents_changed"],"remaining_markers":0,
