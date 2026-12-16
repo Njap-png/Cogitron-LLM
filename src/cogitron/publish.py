@@ -42,8 +42,14 @@ def _validate_repo_id(repo_id: str) -> str:
     component = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
     if (
         len(parts) != 2
-        or any(not component.fullmatch(part) for part in parts)
-        or any("--" in part or ".." in part or part.endswith(".git") for part in parts)
+        or any(
+            not component.fullmatch(part)
+            or part.endswith((".", "-"))
+            or "--" in part
+            or ".." in part
+            or part.endswith(".git")
+            for part in parts
+        )
     ):
         raise ValueError("repo must look like 'user/Cogitron-LLM'")
     return repo_id
