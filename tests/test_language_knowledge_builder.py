@@ -1,3 +1,4 @@
+import gzip
 import sys
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from scripts.build_language_knowledge import (
     make_record,
     read_kaikki,
     read_nonkid,
+    read_open_english_wordnet,
 )
 
 
@@ -70,11 +72,6 @@ def test_kaikki_extracts_senses_and_filters_language(tmp_path):
     assert len(rows) == 1
     assert rows[0]["example"] == "A bright morning."
     assert rows[0]["synonyms"] == ["shining"]
-
-
-import gzip
-
-from scripts.build_language_knowledge import read_open_english_wordnet
 
 
 def test_wordnet_reads_sense_examples_and_deduplicates_synset_lemmas(tmp_path):
