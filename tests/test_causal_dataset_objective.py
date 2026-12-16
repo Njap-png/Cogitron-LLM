@@ -1,5 +1,4 @@
 from cogitron.data.dataset import CausalLMDataset
-from cogitron.data.tokenizer import CogitronTokenizer
 
 
 class TinyTokenizer:
