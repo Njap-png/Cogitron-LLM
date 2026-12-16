@@ -28,12 +28,10 @@ def evaluate_perplexity(
         model_cfg = getattr(model, "cfg", None)
         vocab_size = None
         if isinstance(model_cfg, dict) and "vocab_size" in model_cfg:
-            try:
-                vocab_size = int(model_cfg["vocab_size"])
-            except (TypeError, ValueError, OverflowError) as exc:
-                raise ValueError("model cfg vocab_size must be a positive integer") from exc
-            if isinstance(model_cfg["vocab_size"], bool) or vocab_size < 1:
+            raw_vocab_size = model_cfg["vocab_size"]
+            if isinstance(raw_vocab_size, bool) or not isinstance(raw_vocab_size, int) or raw_vocab_size < 1:
                 raise ValueError("model cfg vocab_size must be a positive integer")
+            vocab_size = raw_vocab_size
         for batch in batches:
             if "input_ids" not in batch or "labels" not in batch:
                 raise ValueError("Each evaluation batch must contain input_ids and labels")
@@ -124,7 +122,12 @@ def compare_evaluation_results(results: dict[str, dict[str, float | int]], *,
  
 def summarize_generalization(train, validation, test=None, *, max_loss_gap: float = 0.5) -> dict[str, object]:
     """Report train-to-held-out loss gaps as diagnostic signals."""
-    if not math.isfinite(max_loss_gap) or max_loss_gap < 0:
+    if (
+        isinstance(max_loss_gap, bool)
+        or not isinstance(max_loss_gap, (int, float))
+        or not math.isfinite(max_loss_gap)
+        or max_loss_gap < 0
+    ):
         raise ValueError("max_loss_gap must be finite and non-negative")
     datasets = {"train": train, "validation": validation}
     if test is not None:
