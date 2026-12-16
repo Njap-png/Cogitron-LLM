@@ -20,10 +20,10 @@ cd Cogitron-LLM
 git checkout main
 git pull --ff-only
 pip install -e .
-python -m cogitron.cli train --config configs/tinystories-t4-context256.yaml
+cogitron train --config configs/tinystories-t4-context256.yaml
 ```
 
-The explicit resume path in the config prevents accidental auto-resume from a new output directory. Verify the startup log says context 256, 21,100,800 parameters, and checkpoint transplant from 4L/192d to 4L/192d. The optimizer is expected to start fresh. Stop if it says fresh model initialization or cannot load the checkpoint.
+The explicit resume path in the config prevents accidental auto-resume from a new output directory. Verify the startup log says context 256, 21,125,376 parameters (the +24,576 count is the expanded, unused learned-position table; RoPE remains the active positional method), and checkpoint transplant from 4L/192d to 4L/192d. The optimizer is expected to start fresh. Stop if it says fresh model initialization or cannot load the checkpoint.
 
 ## Evaluation and promotion gate
 1. Keep the test split untouched during training; use validation every 250 steps.
