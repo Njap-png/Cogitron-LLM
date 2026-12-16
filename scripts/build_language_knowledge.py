@@ -293,7 +293,16 @@ def read_open_english_wordnet(path: Path) -> Iterable[dict[str, Any]]:
             WORDNET_ATTRIBUTION,
             "https://en-word.net/downloads",
         )
-        if not record or record["id"] in emitted:
+        if not record:
+            continue
+        # A lemma may have multiple distinct senses with identical glosses.
+        # Preserve the WordNet synset identity instead of collapsing those senses.
+        record["synset_id"] = entry["synset_id"]
+        record["sense_id"] = entry["sense_id"]
+        record["id"] = hashlib.sha256(
+            (record["id"] + "|" + entry["synset_id"]).encode("utf-8")
+        ).hexdigest()[:20]
+        if record["id"] in emitted:
             continue
         emitted.add(record["id"])
         record["synonyms"] = [
