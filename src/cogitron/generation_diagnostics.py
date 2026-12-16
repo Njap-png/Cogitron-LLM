@@ -42,7 +42,7 @@ def inspect_prompt(prompt: str, tokenizer: Any, context_length: int) -> dict[str
         "retained_token_count": len(retained_ids),
         "was_truncated": len(full_ids) > context_length,
         "retained_prompt": decoded,
-        "retained_prompt_roundtrip_exact": decoded == (prompt if len(full_ids) <= context_length else tokenizer.decode(full_ids[-context_length:])),
+        "full_prompt_roundtrip_exact": tokenizer.decode(full_ids) == prompt,
         "eos_token_id": tokenizer.eos_token_id,
     }
 
