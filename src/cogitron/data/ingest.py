@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import shutil
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Any, Iterator
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from cogitron.data.audit import audit_texts
 from cogitron.security import validate_public_https_url
 
 from datasets import Dataset, DatasetDict, load_dataset
@@ -265,6 +267,8 @@ def split_texts_three_way(
 ) -> tuple[list[str], list[str], list[str]]:
     """Create deterministic, non-empty, pairwise-disjoint train/val/test splits."""
     train_ratio, test_ratio = float(train_ratio), float(test_ratio)
+    if not math.isfinite(train_ratio) or not math.isfinite(test_ratio):
+        raise ValueError("train_ratio and test_ratio must be finite")
     if train_ratio <= 0 or test_ratio <= 0 or train_ratio + test_ratio >= 1:
         raise ValueError("train_ratio and test_ratio must be positive and sum to less than 1")
     if len(texts) < 3:
@@ -296,11 +300,13 @@ def ingest(
 ) -> dict[str, Any]:
     if max_samples is not None and max_samples < 1:
         raise ValueError("max_samples must be at least 1")
-    if not 0.0 < float(train_ratio) < 1.0:
+    if not math.isfinite(float(train_ratio)) or not 0.0 < float(train_ratio) < 1.0:
         raise ValueError("train_ratio must be strictly between 0 and 1")
     if test_ratio is None:
         test_ratio = min(0.05, (1.0 - float(train_ratio)) / 2.0)
-    if float(test_ratio) <= 0 or float(train_ratio) + float(test_ratio) >= 1:
+    if not math.isfinite(float(test_ratio)) or float(test_ratio) <= 0:
+        raise ValueError("test_ratio must be finite and positive")
+    if float(train_ratio) + float(test_ratio) >= 1:
         raise ValueError("train_ratio and test_ratio must be positive and sum to less than 1")
 
     out_dir = Path(out_dir)
@@ -316,9 +322,13 @@ def ingest(
         raise RuntimeError(f"No texts ingested from: {source}")
 
     raw_text_count = len(texts)
+    audit = audit_texts(texts, source=str(source))
     texts, duplicates_removed = deduplicate_texts(texts)
     if len(texts) < 3:
-        raise ValueError("Ingestion needs at least three unique non-empty documents for train, validation, and test splits.")
+        raise ValueError(
+            "Ingestion needs at least three unique non-empty documents for "
+            "train, validation, and test splits."
+        )
 
     # train tokenizer if requested
     tok_cfg = dict(tokenizer_cfg or {"backend": "tiktoken_gpt2"})
@@ -374,11 +384,16 @@ def ingest(
         "test_path": str(test_path),
         "tokenizer_path": str(out_dir / "tokenizer"),
         "rsi_prompts_path": str(prompts_path),
+        "audit": audit,
+        "audit_status": audit["status"],
     }
     (out_dir / "ingest_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     manifest = {"source": str(source), "source_split": split, "source_revision": source_revision,
                 "license": license_name, "license_status": "provided" if license_name else "not_recorded",
-                "num_documents": n, "train_ratio": float(train_ratio), "test_ratio": float(test_ratio), "seed": int(seed)}
+                "num_documents": n, "num_raw_documents": raw_text_count,
+                "duplicates_removed": duplicates_removed,
+                "audit_status": audit["status"], "audit_warnings": audit["warnings"],
+                "train_ratio": float(train_ratio), "test_ratio": float(test_ratio), "seed": int(seed)}
     (out_dir / "data_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     meta["manifest_path"] = str(out_dir / "data_manifest.json")
     return meta

@@ -20,8 +20,11 @@ def audit_texts(texts: Sequence[str], *, min_doc_chars: int = 20,
     def pct(p: float) -> int:
         return lengths[min(len(lengths)-1, math.ceil(p*len(lengths))-1)] if lengths else 0
     blockers, warnings = [], []
-    if len(unique) < 2:
-        blockers.append("At least two unique non-empty documents are required.")
+    if len(unique) < 3:
+        blockers.append(
+            "At least three unique non-empty documents are required for "
+            "train/validation/test splits."
+        )
     if len(raw) > len(nonempty):
         warnings.append(f"{len(raw) - len(nonempty)} empty document(s) found.")
     if ratio > max_duplicate_ratio:
@@ -29,6 +32,7 @@ def audit_texts(texts: Sequence[str], *, min_doc_chars: int = 20,
     if nonempty and short / len(nonempty) > 0.5:
         warnings.append("More than half of documents are shorter than the minimum length.")
     return {"source": source, "status": "fail" if blockers else ("warn" if warnings else "pass"),
+        "minimum_unique_documents": 3,
         "documents": len(raw), "nonempty_documents": len(nonempty), "unique_documents": len(unique),
         "duplicate_documents": duplicates, "duplicate_ratio": ratio,
         "empty_documents": len(raw)-len(nonempty), "short_documents": short,
