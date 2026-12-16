@@ -118,7 +118,18 @@ def _generate_text_impl(
         raise ValueError("idx must be a non-empty 2D tensor.")
     if idx.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
         raise ValueError("idx must contain integer token IDs.")
-    vocab_size = int(model.cfg["vocab_size"]) if hasattr(model, "cfg") else int(model(idx[:, -1:]).size(-1))
+    if hasattr(model, "cfg"):
+        vocab_size = int(model.cfg["vocab_size"])
+        if context_size > int(model.cfg["context_length"]):
+            raise ValueError("context_size cannot exceed the model context_length.")
+    else:
+        # The metadata probe must not run dropout or batch-norm updates in train mode.
+        was_training = model.training
+        model.eval()
+        try:
+            vocab_size = int(model(torch.zeros_like(idx[:, -1:])).size(-1))
+        finally:
+            model.train(was_training)
     if bool((idx < 0).any()) or bool((idx >= vocab_size).any()):
         raise ValueError("idx contains token IDs outside the model vocabulary.")
     if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
@@ -239,9 +250,28 @@ def generate_text_stream(model, idx, max_new_tokens, context_size, **generation_
     min_new_tokens = int(generation_kwargs.pop("min_new_tokens", 0))
     stops = [list(s) for s in generation_kwargs.pop("stop_sequences", [])]
     seed = generation_kwargs.pop("seed", None)
+    if idx.ndim != 2 or idx.size(0) == 0 or idx.size(1) == 0:
+        raise ValueError("idx must be a non-empty 2D tensor.")
+    if idx.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+        raise ValueError("idx must contain integer token IDs.")
+    if context_size <= 0:
+        raise ValueError("context_size must be positive.")
+    if max_new_tokens < 0:
+        raise ValueError("max_new_tokens cannot be negative.")
     if min_new_tokens < 0 or min_new_tokens > max_new_tokens:
         raise ValueError("min_new_tokens must be between 0 and max_new_tokens.")
-    if any(not s for s in stops): raise ValueError("stop_sequences cannot contain empty sequences.")
+    if any(not s for s in stops):
+        raise ValueError("stop_sequences cannot contain empty sequences.")
+    if hasattr(model, "cfg"):
+        vocab_size = int(model.cfg["vocab_size"])
+        if bool((idx < 0).any()) or bool((idx >= vocab_size).any()):
+            raise ValueError("idx contains token IDs outside the model vocabulary.")
+        if eos_id is not None and not 0 <= int(eos_id) < vocab_size:
+            raise ValueError("eos_id must be within the model vocabulary.")
+        if any(token < 0 or token >= vocab_size for stop in stops for token in stop):
+            raise ValueError("stop_sequences contain token IDs outside the model vocabulary.")
+        if context_size > int(model.cfg["context_length"]):
+            raise ValueError("context_size cannot exceed the model context_length.")
     result = idx
     for step in range(max_new_tokens):
         output = generate_text(model, result, 1, context_size, eos_id=None,

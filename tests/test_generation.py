@@ -4,7 +4,7 @@ import pytest
 import torch
 from torch import nn
 
-from cogitron.model.gpt import generate_text
+from cogitron.model.gpt import GPTModel, generate_text
 
 
 class FixedLogitsModel(nn.Module):
@@ -97,3 +97,31 @@ def test_generation_rejects_invalid_prompt_token_ids():
         generate_text(FixedLogitsModel([1.0, 0.0]), torch.tensor([[2]]), 1, 8)
     with pytest.raises(ValueError, match="non-empty 2D"):
         generate_text(FixedLogitsModel([1.0, 0.0]), torch.empty((1, 0), dtype=torch.long), 1, 8)
+
+
+class ModeRecordingModel(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.register_buffer("fixed_logits", torch.tensor([1.0, 0.0]))
+        self.modes: list[bool] = []
+
+    def forward(self, token_ids: torch.Tensor) -> torch.Tensor:
+        self.modes.append(self.training)
+        return self.fixed_logits.view(1, 1, -1).expand(token_ids.size(0), token_ids.size(1), -1)
+
+
+def test_generation_without_cfg_probes_vocabulary_in_eval_mode():
+    model = ModeRecordingModel().train()
+    result = generate_text(model, torch.tensor([[0]]), 1, 8, temperature=0, top_k=None)
+    assert result.tolist() == [[0, 0]]
+    assert model.modes and not any(model.modes)
+    assert model.training is True
+
+
+def test_generation_rejects_context_larger_than_model_context():
+    model = GPTModel({
+        "vocab_size": 8, "context_length": 8, "emb_dim": 8,
+        "n_heads": 2, "n_layers": 1, "drop_rate": 0.0,
+    })
+    with pytest.raises(ValueError, match="context_length"):
+        generate_text(model, torch.tensor([[0]]), 1, 9)
