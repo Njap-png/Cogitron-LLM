@@ -1,0 +1,5952 @@
+{
+  "purpose": "Read-only teacher-forced diagnostics; test split intentionally excluded.",
+  "config": "configs/tinystories-t4-context256-repaired.yaml",
+  "device": "cuda",
+  "tokenizer": {
+    "backend": "tiktoken_gpt2",
+    "vocab_size": 50257,
+    "eos_token": "<|endoftext|>",
+    "eos_token_id": 50256,
+    "context_length": 256
+  },
+  "corpus": {
+    "train": {
+      "documents": 9500,
+      "token_length_with_eos": {
+        "min": 54,
+        "median": 192,
+        "mean": 215.64547368421051,
+        "p90": 304,
+        "p95": 423,
+        "p99": 605,
+        "max": 1107
+      },
+      "ending_categories": {
+        "terminal_punctuation": 8839,
+        "closing_quote": 570,
+        "no_terminal_punctuation": 91
+      },
+      "examples": [
+        {
+          "row_index": 3472,
+          "text": "Once upon a time, there was a rabbit. The rabbit was very hot. He wanted to find a cool place. So, he went to a river. He saw some birds singing. The rabbit sang with them. He felt happy and cool. The end.",
+          "token_count": 54,
+          "statistics": {
+            "characters": 205,
+            "words": 43,
+            "sentences_heuristic": 8,
+            "unique_word_ratio": 0.6977,
+            "trigram_count": 41,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 2174,
+          "text": "Once upon a time, there was a generous man. He liked to spoil his daughter with lots of nice things. One day, he had a surprise for her, but it was a secret. He brought her to the stairs, where he had hidden something special. \n\nThe daughter was so excited to see what it was. When she looked under the stairs, she found a new toy! She was so happy and thanked her dad for being so generous. \n\nThe two of them played together with the toy all afternoon. It was so much fun! Every day, the generous dad would spoil his daughter in some special way. \n\nThe end!",
+          "token_count": 136,
+          "statistics": {
+            "characters": 558,
+            "words": 109,
+            "sentences_heuristic": 11,
+            "unique_word_ratio": 0.5963,
+            "trigram_count": 107,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0093,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 7750,
+          "text": "One day, there were two friends named Abigail and Daniel. They decided they would march together in the park. So, they put on their coats and marched off. At first, everything was fun. They sang songs and marched along the sidewalk. \n\nSuddenly, Abigail felt a sharp pain in her leg. She stopped and cried out. She was so angry. Daniel tried to help her, but she refused. She had to march on her own. \n\nAbigail marched slowly, trying to ignore the pain. After a few moments, she felt a bit better. She and Daniel continued to march together, happily singing their favorite song. They had made it through their march, despite the pain.",
+          "token_count": 149,
+          "statistics": {
+            "characters": 633,
+            "words": 113,
+            "sentences_heuristic": 14,
+            "unique_word_ratio": 0.6195,
+            "trigram_count": 111,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 2722,
+          "text": "One day, Sammy was walking in the park. He stumbled on a rock and fell down. Sammy started to cry. He didn't want to get hurt. \n\nSammy's mom saw him fall and came running over. \"Oh Sammy, did you hurt yourself?\" \n\nSammy smiled and shook his head no. He was still sad, so his mom offered to buy him some pizza. Sammy's eyes brightened. He loved pizza. \n\nSo the two of them went to the pizza shop. Sammy was happy to see different kinds of pizza. He wanted to get them all! But his mom told him that was too expensive. \n\nSo Sammy chose his favorite pizza and smiled. He was glad he didn't have to get hurt again.",
+          "token_count": 159,
+          "statistics": {
+            "characters": 610,
+            "words": 119,
+            "sentences_heuristic": 15,
+            "unique_word_ratio": 0.5966,
+            "trigram_count": 117,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0085,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 6089,
+          "text": "One day, Daisy was feeling very adventurous. She went to the park with her parents and noticed a big, red cart. She excitedly ran towards it and started to chew on the handle. Her parents laughed and Daisy smiled, feeling very happy and content. She continued to chew on the handle, feeling the different textures it had to offer. After a few minutes, Daisy's parents picked her up and put her in the cart. Daisy was so excited, she opened her mouth wide and laughed out loud. She couldn't believe that she was riding in a cart! It was so much fun. As her parents pushed her around the park, Daisy continued to chew on the handle, smiling as the wind blew through her hair. Daisy was so excited by her first adventurous ride in the cart, she couldn't stop smiling!",
+          "token_count": 166,
+          "statistics": {
+            "characters": 764,
+            "words": 141,
+            "sentences_heuristic": 11,
+            "unique_word_ratio": 0.5035,
+            "trigram_count": 139,
+            "repeated_trigram_excess": 10,
+            "trigram_repetition_ratio": 0.0719,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 1747,
+          "text": "One day, Sally and her aunt were out in the park. Sally was chasing butterflies and her aunt was reading a book. Suddenly, two children started to fight right next to them. They were running and screaming.\n\nSally's aunt got up quickly and went to them. She said to them firmly, \"No fighting! That's not very nice.\" The children stopped and looked at her.\n\nThe aunt smiled at them. She said, \"Let's go play on the swings instead. It will be much more fun!\"\n\nThe children nodded excitedly and ran off to the swings. Sally and her aunt followed too. Sally's aunt was very playful. She laughed and had so much fun with the children on the swings.\n\nSally smiled. She was glad that her aunt had stopped the fight and made the children smile.",
+          "token_count": 174,
+          "statistics": {
+            "characters": 735,
+            "words": 135,
+            "sentences_heuristic": 15,
+            "unique_word_ratio": 0.5481,
+            "trigram_count": 133,
+            "repeated_trigram_excess": 6,
+            "trigram_repetition_ratio": 0.0451,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 3757,
+          "text": "One day, a dog named Spot found a big bone in the yard. He was very happy and wanted to show his friend, Sam the cat. Spot ran to Sam and said, \"Look, I found a big bone!\"\n\nSam looked at the bone and said, \"I remember when I found a big fish!\" They both laughed and played with their big finds.\n\nAfter a while, they were very tired from playing. Spot and Sam sat under a big tree to rest. Spot put his bone next to him, and Sam put his fish next to him.\n\nSpot said, \"I'm so tired, but I had a lot of fun with you and my bone.\" Sam agreed and said, \"Me too, with my fish!\"\n\nThey both smiled and took a nap under the big tree, happy with their big finds and the fun they had together.",
+          "token_count": 181,
+          "statistics": {
+            "characters": 682,
+            "words": 144,
+            "sentences_heuristic": 7,
+            "unique_word_ratio": 0.4792,
+            "trigram_count": 142,
+            "repeated_trigram_excess": 8,
+            "trigram_repetition_ratio": 0.0563,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 5810,
+          "text": "Bob was a proud little boy. He was always excited to show off his new skills. Today he was learning something really special - how to use a knife.\n\nHe watched his mom as she showed him how to hold the knife and how to be very careful.\n\nThen it was time to practice. He took the knife and cut something very carefully. He looked around and saw a bag of popcorn. He was proud of himself as he cut the popcorn into small pieces.\n\nBob was feeling so proud of himself. He had done it! He had used a knife to cut something all by himself. And now it was time to eat the popcorn!\n\nBob grabbed the bowl of popcorn and carefully nibbled on the pieces. They were nice and crunchy, just the way he liked it.\n\nBob smiled with satisfaction - he had just learned to use a knife, and he was proud of it!",
+          "token_count": 188,
+          "statistics": {
+            "characters": 788,
+            "words": 156,
+            "sentences_heuristic": 15,
+            "unique_word_ratio": 0.4872,
+            "trigram_count": 154,
+            "repeated_trigram_excess": 8,
+            "trigram_repetition_ratio": 0.0519,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 8336,
+          "text": "Once upon a time, there was a little boy named Timmy. Timmy loved to play with his toys all day long. He never wanted to share his toys with his friends. One day, Timmy's mom explained to him that sharing is caring. She told him that it's important to trade toys with his friends so everyone can have fun.\n\nTimmy didn't listen to his mom and continued to play with his toys all by himself. One day, Timmy's favorite toy broke and he couldn't play with it anymore. He was very sad and didn't know what to do. Timmy's mom explained to him that if he had shared his toys with his friends, he could have traded with them and still have lots of toys to play with.\n\nTimmy realized that he had been spoiled and selfish. He decided to share his toys with his friends from then on. Timmy learned that sharing is important and makes everyone happy.",
+          "token_count": 195,
+          "statistics": {
+            "characters": 838,
+            "words": 159,
+            "sentences_heuristic": 12,
+            "unique_word_ratio": 0.5031,
+            "trigram_count": 157,
+            "repeated_trigram_excess": 21,
+            "trigram_repetition_ratio": 0.1338,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 3892,
+          "text": "Paola and her mother were in the park. Paola was happy to be able to play in the fresh air. She was running around on the lush grass, enjoying the sunshine and the sweet smell of the flowers.\n\nPaola's mother smiled at her and said, \"Paola, do you believe in yourself?\"\n\nPaola thought for a moment and said, \"Yes, I believe in myself.\"\n\n\"Good,\" said her mother. \"Remember, if you want something in life, you must always start with belief in yourself. When you believe in yourself, anything is possible. And you can be successful, too.\"\n\nPaola listened carefully and smiled. She ran off to play, happy in the knowledge that she can achieve anything if she believes in herself.\n\nThe moral of this story is that believing in yourself is the most important step when it comes to achieving success. Everyone has to start with believing in themselves, no matter what they are trying to accomplish.",
+          "token_count": 204,
+          "statistics": {
+            "characters": 890,
+            "words": 157,
+            "sentences_heuristic": 10,
+            "unique_word_ratio": 0.5796,
+            "trigram_count": 155,
+            "repeated_trigram_excess": 2,
+            "trigram_repetition_ratio": 0.0129,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 4287,
+          "text": "Once upon a time, there was a little boy. His name was Robbie and he was three years old. Robbie always made a lot of noise. He was very noisy, and everyone who knew him missed it a lot.\n\nOne day, he went to a new place. It was very quiet and peaceful, and Robbie was excited to explore. Everywhere he went was beautiful, with brilliant colors and birds singing.\n\nAs he explored, Robbie realized he could no longer hear his own noise. He wanted to make some noise, but he didn't want to disturb anyone. He felt a bit sad, because he really missed his own noise.\n\nSuddenly, Robbie found a big pond where he could make all the noise he wanted! The frogs joined in and the water was full of noise. It was brilliant.\n\nRobbie was so happy to hear his own noise again. He made more noise and he laughed and sang. He was so glad that he could make noise again. He smiled and thanked the pond for being so brilliant.",
+          "token_count": 213,
+          "statistics": {
+            "characters": 908,
+            "words": 176,
+            "sentences_heuristic": 17,
+            "unique_word_ratio": 0.517,
+            "trigram_count": 174,
+            "repeated_trigram_excess": 6,
+            "trigram_repetition_ratio": 0.0345,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 4961,
+          "text": "Mikey and Mandy were very excited. They had been invited to their grandparents’ house for the summer. Grandma and Grandpa had a beautiful garden with a big, colorful square in the middle.\n\nOn their first day in the garden, Mikey asked Grandpa what the square was.\n\n“This is the pond,” said Grandpa. “I’m going to work hard to restore it so it can be even more colorful and beautiful.”\n\nMikey and Mandy were eager to help, so Grandpa set them to work. Every day, Grandpa showed them how to sweep up leaves and pull weeds. After many weeks of hard work, the square looked even more beautiful and colorful. \n\nSoon, Grandpa filled the pond with water and added colorful fish, frogs, and lilies. Mikey and Mandy clapped with joy. The results of their hard work were amazing!\n\nGrandpa smiled and said, “You two did a great job helping to restore this pond. It looks wonderful.”",
+          "token_count": 225,
+          "statistics": {
+            "characters": 871,
+            "words": 156,
+            "sentences_heuristic": 13,
+            "unique_word_ratio": 0.5577,
+            "trigram_count": 154,
+            "repeated_trigram_excess": 3,
+            "trigram_repetition_ratio": 0.0195,
+            "ends_with_sentence_punctuation": false
+          },
+          "ending_category": "closing_quote"
+        },
+        {
+          "row_index": 5011,
+          "text": "Once upon a time, there was a little boy. His name was Jack and he was three years old.\nJack was in the kitchen and he was thirsty. He saw a cup of cocoa on the table and he knew he wanted to drink it. \nHe walked up to the table, smiled and asked, “Mommy can I have some cocoa?\nHis mommy said, “Sure! Here you go.” She gave him the cup of cocoa.\nJack was so excited and he drank it all in one sip.\nHe said, “That was so yummy! Can I have another cup, please?”\nHis mommy said, “Sure, but this one needs to be regular. You don't want it to be too sweet.”\nJack knew what that meant. He waited patiently while his mommy made him a regular cup of cocoa.\nWhen the cocoa was ready, Jack was so happy. He carefully took the cup and said, “Thank you, Mommy!”\nHe happily drank the regular cocoa and said, “That was delicious!” \n\nThe End.",
+          "token_count": 241,
+          "statistics": {
+            "characters": 827,
+            "words": 167,
+            "sentences_heuristic": 14,
+            "unique_word_ratio": 0.491,
+            "trigram_count": 165,
+            "repeated_trigram_excess": 8,
+            "trigram_repetition_ratio": 0.0485,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 7535,
+          "text": "Once there was a girl who was very clumsy. One day she slipped and fell right in front of a cabin. The cabin was a little bit scary, but the girl was curious. She took a deep breath and decided to go inside.\n\nWhen she opened the door, it creaked. She paused, feeling a bit scared but she kept going. As she walked through the cabin, she kept being clumsy. She bumped into things and knocked some things over.\n\nSuddenly, the girl heard a voice coming from the corner of the cabin. It seemed to say \"I'm hiding here, can you help me find a way out?\". The girl got really excited. She replied \"Yes! I'll help you\".\n\nThe girl had to think carefully about the best way for the creature to escape. It was a challenge because the cabin was full of furniture and boxes. After a few minutes of thinking, the girl found a plan.\n\nShe said \"Let's try to climb on the pile of boxes. That should be easy for you to get over the top and then you can slide out the window!\". Sure enough, the creature was able to get out of the cabin with the girl's help.\n\nThe girl was so happy that she helped the creature. She waved goodbye as it ran off and the girl smiled to herself.",
+          "token_count": 274,
+          "statistics": {
+            "characters": 1156,
+            "words": 226,
+            "sentences_heuristic": 21,
+            "unique_word_ratio": 0.5487,
+            "trigram_count": 224,
+            "repeated_trigram_excess": 3,
+            "trigram_repetition_ratio": 0.0134,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 8562,
+          "text": "Sara loves to bathe in the lake. She likes to splash and swim and feel the water on her skin. She likes to see the fish and the frogs and the ducks. She likes to hear the birds and the wind and the waves.\n\nOne day, Sara goes to the lake with her mom and dad. They bring a picnic and a blanket and a ball. Sara plays with the ball and throws it to her dad. He catches it and throws it back. They laugh and have fun.\n\nThen Sara sees something in the water. It is big and dark and graceful. It moves slowly and quietly. Sara is curious and scared. She points and says, \"Mom, dad, what is that?\"\n\nHer mom and dad look and smile. They say, \"That is a swan, Sara. A swan is a kind of bird that lives in the water. It has white feathers and a long neck and a black beak. It is very beautiful and gentle.\"\n\nSara wants to see the swan closer. She says, \"Can I bathe with the swan? Can I touch it?\"\n\nHer mom and dad say, \"No, Sara, you cannot bathe with the swan. The swan is wild and shy. It does not like people to bother it. You can watch it from here, but do not go near it. It might be scared or angry and bite you.\"\n\nSara listens to her mom and dad. She stays on the shore and watches the swan. She thinks it is very pretty and graceful. She says, \"Bye bye, swan. Maybe I will see you again.\" The swan hears her and nods its head. Then it swims away into the dark. Sara waves and smiles. She is happy.",
+          "token_count": 375,
+          "statistics": {
+            "characters": 1397,
+            "words": 290,
+            "sentences_heuristic": 31,
+            "unique_word_ratio": 0.4345,
+            "trigram_count": 288,
+            "repeated_trigram_excess": 15,
+            "trigram_repetition_ratio": 0.0521,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 923,
+          "text": "Lily and Ben were playing with their toys in the living room. Lily had a pair of scissors and some paper. She liked to cut out shapes and glue them together. Ben had a box of crayons and a big book. He liked to color and draw.\n\n\"Look, Lily, I made a car!\" Ben said, showing his picture. \"It has four wheels and a door and a window.\"\n\n\"That's nice, Ben,\" Lily said, not looking up. \"I made a flower. It has five petals and a stem and a leaf.\"\n\n\"Can you count the petals?\" Ben asked, curious.\n\n\"Of course I can,\" Lily said, proud. \"One, two, three, four, five. See?\"\n\n\"Wow, you're good at counting,\" Ben said, impressed. \"Can you count the wheels on my car?\"\n\n\"Sure,\" Lily said, glancing at his picture. \"One, two, three, four. There.\"\n\n\"Can you count the scissors?\" Ben asked, pointing at her tool.\n\n\"That's easy,\" Lily said, smiling. \"One.\"\n\n\"Can you count the scissors now?\" Ben asked, grabbing another pair of scissors from the drawer.\n\nLily frowned. \"That's not fair, Ben. You can't change the number of scissors.\"\n\n\"Why not?\" Ben asked, giggling. \"It's fun.\"\n\n\"No, it's not,\" Lily said, annoyed. \"It's cheating. Counting is only fun when the number stays the same.\"\n\n\"Fine,\" Ben said, putting the scissors back. \"Let's count something else then. How about the books on the shelf?\"\n\nLily looked at the shelf. There were many books of different sizes and colors. She felt a bit nervous. \"That's too hard, Ben. There are too many books to count.\"\n\n\"No, it's not,\" Ben said, confident. \"I can count them. Watch me.\"\n\nHe started to point at each book and say a number. \"One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four, twenty-five, twenty-six, twenty-seven, twenty-eight, twenty-nine, thirty, thirty-one, thirty-two, thirty-three, thirty-four, thirty-five, thirty-six, thirty-seven, thirty-eight, thirty-nine, forty, forty-one, forty-two, forty-three, forty-four, forty-five, forty-six, forty-seven, forty-eight, forty-nine, fifty!\"\n\nHe stopped and smiled. \"There are fifty books on the shelf, Lily. I counted them all.\"\n\nLily was amazed. She clapped her hands. \"Wow, Ben, you're amazing. You can count so high. How did you learn to count so well?\"\n\nBen shrugged. \"I don't know. I just like to count things. It's fun.\"\n\nLily nodded. She wanted to learn to count like Ben. She looked around the room and saw something enormous. She had an idea.\n\n\"Ben, can you count the sofa?\" she asked, pointing at the big piece of furniture.\n\nBen looked at the sofa. He scratched his head. He wasn't sure how to count it.\n\n\"The sofa?\" he repeated. \"How do you count the sofa?\"\n\nLily smiled. She had found something that Ben couldn't count. She felt clever.\n\n\"You can count the cushions,\" she said, \"or the legs, or the buttons, or the stitches, or the hairs, or the dust, or the crumbs, or the coins, or the bugs, or the...\"\n\nBen interrupted her. He didn't like her idea. He thought it was silly.\n\n\"Stop, Lily, stop,\" he said, shaking his head. \"That's not counting. That's nonsense. Counting is only fun when the things are clear and simple. Not when they are enormous and messy.\"\n\nLily pouted. She thought her idea was fun. She wanted to challenge Ben.\n\n\"Fine,\" she said, crossing her arms. \"Then let's count something else. How about the stars in the sky?\"\n\nBen looked out the window. It was dark outside. He saw many bright dots in the black. He felt a bit scared. He didn't want to count them.\n\n\"The stars?\" he whispered. \"But there are too many stars to count, Lily. They never end. They go on and on and on.\"\n\nLily smiled. She had found something that Ben couldn't count. She felt brave.\n\n\"Come on, Ben,\" she said, pulling his hand. \"Let's go outside and try. It will be fun.\"\n\nBen hesitated. He didn't want to go outside. He wanted to stay inside and count things he knew.\n\n\"Lily, I don't",
+          "token_count": 1107,
+          "statistics": {
+            "characters": 3934,
+            "words": 699,
+            "sentences_heuristic": 81,
+            "unique_word_ratio": 0.3491,
+            "trigram_count": 697,
+            "repeated_trigram_excess": 51,
+            "trigram_repetition_ratio": 0.0732,
+            "ends_with_sentence_punctuation": false
+          },
+          "ending_category": "no_terminal_punctuation"
+        }
+      ]
+    },
+    "validation": {
+      "documents": 250,
+      "token_length_with_eos": {
+        "min": 103,
+        "median": 188,
+        "mean": 208.092,
+        "p90": 281,
+        "p95": 370,
+        "p99": 558,
+        "max": 650
+      },
+      "ending_categories": {
+        "terminal_punctuation": 229,
+        "closing_quote": 20,
+        "no_terminal_punctuation": 1
+      },
+      "examples": [
+        {
+          "row_index": 74,
+          "text": "Once upon a time, a little girl was trying to balance a task. She held the task in one hand and wiggled and wobbled with the other one. She tried to be still and stay balanced, but it was difficult. Suddenly, something unusual happened. A tall giraffe reached down and held her hand. With one more try, she finally could balance the task! She felt so happy and thanked the giraffe. They became good friends and had fun balancing the task together! The end.",
+          "token_count": 103,
+          "statistics": {
+            "characters": 456,
+            "words": 84,
+            "sentences_heuristic": 9,
+            "unique_word_ratio": 0.6667,
+            "trigram_count": 82,
+            "repeated_trigram_excess": 0,
+            "trigram_repetition_ratio": 0.0,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 91,
+          "text": "Once upon a time, there was a friendly dog named Max. Max loved to play with his ball in the park. One day, Max saw his friend, a cat named Mittens, playing with a toy mouse. Mittens was sad because she wanted more toys to play with. Max wanted to help his friend, so he went to his house and got his own toys to share with Mittens. \n\nMittens was happy and her sadness decreased. Max's kindness increased their friendship. They played together for hours yet it felt like only a few minutes. From that day on, Max and Mittens were the best of friends and shared all their toys.",
+          "token_count": 135,
+          "statistics": {
+            "characters": 576,
+            "words": 110,
+            "sentences_heuristic": 9,
+            "unique_word_ratio": 0.6636,
+            "trigram_count": 108,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0093,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 110,
+          "text": "Once upon a time, there was a little girl named Lily. She was very sleepy and wanted to go to bed. Her mommy said, \"Lily, it's time to sleep now.\" Lily replied, \"Okay, mommy.\"\n\nAs she was sleeping, she heard a loud noise. She woke up and saw a big fire outside her window. She shouted, \"Mommy, there's a fire!\" Her mommy quickly woke up and called the firefighters.\n\nThe firefighters came and put out the fire. Lily was very scared but happy that everyone was safe. Her mommy hugged her and said, \"It's okay, Lily. You're safe now.\" Lily felt better and went back to sleep.",
+          "token_count": 149,
+          "statistics": {
+            "characters": 573,
+            "words": 107,
+            "sentences_heuristic": 9,
+            "unique_word_ratio": 0.5514,
+            "trigram_count": 105,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0095,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 214,
+          "text": "One day, a young boy named Jack looked in his bedroom. He felt jealous of the other kids' rooms. His mom saw him looking and said it was time to turn his bedroom into something special. Jack was so excited. \n\nFirst, Jack’s mom painted his walls bright blue. Then she put a big fluffy rug on the floor and hung new curtains. Jack’s mom even bought him a new bed with soft pillows. \n\nWhen his mom was finished, Jack’s bedroom looked amazing! All of his friends were jealous of his new room. \n\nJack felt so happy. From then on, he loved spending time in his bedroom. He even played there with his friends, who were still jealous of his bedroom.",
+          "token_count": 158,
+          "statistics": {
+            "characters": 641,
+            "words": 123,
+            "sentences_heuristic": 12,
+            "unique_word_ratio": 0.5935,
+            "trigram_count": 121,
+            "repeated_trigram_excess": 4,
+            "trigram_repetition_ratio": 0.0331,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 85,
+          "text": "Once there was a purple candy. It was so small that everyone wanted to eat it. Every day it would grow bigger and bigger until it was the size of a basketball. \n\nOne day, a small girl named Rose saw the candy and said, \"Wow, that candy looks delicious!\" She wanted to eat it but couldn't get to it because it was too high.\n\nRose asked her mom for help. Her mom said, \"Let's build a ladder so you can reach the candy\". So, mom and Rose worked together, and soon enough there was a long, purple ladder reaching up to the candy.\n\nRose climbed the ladder, grabbed the candy, and said, \"Yummy, I could eat this all by myself!\". Her mom smiled and said, \"Just don't forget to share!\"",
+          "token_count": 168,
+          "statistics": {
+            "characters": 677,
+            "words": 130,
+            "sentences_heuristic": 9,
+            "unique_word_ratio": 0.5615,
+            "trigram_count": 128,
+            "repeated_trigram_excess": 5,
+            "trigram_repetition_ratio": 0.0391,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "closing_quote"
+        },
+        {
+          "row_index": 130,
+          "text": "Once upon a time, there was an old lady. She had a big book with lots of words called a dictionary. Every day, she would read it to learn new words. \n\nOne day, a little girl came to visit the old lady. The girl saw the dictionary and asked what it was. The old lady said, \"It's a big book with lots of words to help me learn.\" \n\nThe little girl was curious and asked if she could read it too. The old lady smiled and said, \"Of course, you can read it too. It's never too early or too late to learn new words.\" \n\nAnd so, the little girl and the old lady sat together and read the dictionary, learning new words and having fun. From that day on, the little girl loved to read and learn new things.",
+          "token_count": 174,
+          "statistics": {
+            "characters": 695,
+            "words": 140,
+            "sentences_heuristic": 9,
+            "unique_word_ratio": 0.4571,
+            "trigram_count": 138,
+            "repeated_trigram_excess": 14,
+            "trigram_repetition_ratio": 0.1014,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 131,
+          "text": "One day, there was an old man. He lived in the east, far away from the city. Whenever the sun went down, he liked to stand outside and look up at the stars. \n\nOne night, the old man looked up and saw something very special. The moon was so big and so bright, it looked like it was touching the top of the sky. The old man was so excited, he wanted to show everyone how beautiful the moon was.\n\nSo the old man closed his eyes and began to pray. He prayed loud and clear, and his voice echoed over the trees. He prayed and prayed and then, suddenly, the moon began to shine brighter than ever before. The old man smiled, knowing his prayers had been answered. \n\nAnd from then on, every night the old man would go out, look up at the moon, and pray.",
+          "token_count": 181,
+          "statistics": {
+            "characters": 746,
+            "words": 148,
+            "sentences_heuristic": 11,
+            "unique_word_ratio": 0.5473,
+            "trigram_count": 146,
+            "repeated_trigram_excess": 9,
+            "trigram_repetition_ratio": 0.0616,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 128,
+          "text": "Lilly had a sweet day playing outside. She climbed trees and played in the park. All that playing made Lilly very, very dirty. When it was time to go home, her mother said it was time for a bath.\n\nIn the bathroom, Lilly got very excited when she saw all the fun bubbles. Her mother turned on the bath and soon the water was just the right temperature. Lilly's mother gave her a special soap to wash with. It smelled like flowers and was very sweet. \n\nWhen it was time to get out, Lilly's mama put a bulb in the ceiling. As the bulb lit up, it lit up the bathroom like sunshine. Lilly hopped out of the tub and ran to her bedroom to put on her warm pajamas and a cozy robe. \n\nTonight Lilly was so happy and clean after her sweet bath. She felt so special, just like a princess.",
+          "token_count": 187,
+          "statistics": {
+            "characters": 776,
+            "words": 153,
+            "sentences_heuristic": 13,
+            "unique_word_ratio": 0.5229,
+            "trigram_count": 151,
+            "repeated_trigram_excess": 4,
+            "trigram_repetition_ratio": 0.0265,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 215,
+          "text": "Once there was a boy called Mark. He was 3 years old and loved to explore the world.\n\nOne day he was outside playing in the garden when he noticed something funny. He saw a shoe! It was red and shiny and looked very interesting. \n\nHe went to pick it up and started to turn it around in his hands. Suddenly, he heard a voice behind him say, \"That's my shoe!\" It was his dad.\n\nMark put the shoe down and looked up at his dad. His dad smiled and said, \"That's a very nice shoe isn't it?\"\n\nMark nodded and said, \"I thought it was funny!\" He laughed and his dad laughed too.\n\nHis dad said, \"Let's go inside now and put your shoe away safely.\"\n\nMark held his dad's hand and they went inside to put his dad's shoe away. It was so much fun!",
+          "token_count": 191,
+          "statistics": {
+            "characters": 732,
+            "words": 146,
+            "sentences_heuristic": 11,
+            "unique_word_ratio": 0.5274,
+            "trigram_count": 144,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0069,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 238,
+          "text": "Peter was very glad. He was going on a trip, and had just put on his blue cap. His parents said it looked very nice on him.  \n\nPeter was moving quickly to put his shoes on when he heard his dad say,  \"Let's go! Get your bag.\" \n\nPeter grabbed his bag and moved to the car. He was so excited, he wanted to run! His mom said, \"Remember to take it slow sweetie, we need to get to the airport.\" \n\nWhen they arrived at the airport, they got out of the car. Peter was so glad he could hardly stand it. He said, \"I can't wait!\" \n\nHis dad smiled and patted him on the head. He said, \"I'm happy you are so glad to come with us. Let's move!\" \n\nPeter smiled, and they all moved to the check-in desk. \n\nThe end.",
+          "token_count": 199,
+          "statistics": {
+            "characters": 698,
+            "words": 142,
+            "sentences_heuristic": 12,
+            "unique_word_ratio": 0.5563,
+            "trigram_count": 140,
+            "repeated_trigram_excess": 1,
+            "trigram_repetition_ratio": 0.0071,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 11,
+          "text": "Once upon a time, there was a girl named Cindy. She was very special because she could grow things with her magical spell. Wherever she went she would cast her spell and flowers would grow out of the ground. Even bees and butterflies followed her around! Everyone was so impressed by her magic.\n\nEvery day, Cindy would explore and find new places to grow things. She would use her impressive spell and make trees bloom and fruits sprout out of the ground. Birds would then come to eat the fruits that Cindy created. It was very cool! \n\nOne day, Cindy wanted to make something really special. She closed her eyes, held her hands to her chest, and said her magical spell. When she opened her eyes, she couldn't believe what she saw! A big, beautiful castle had appeared out of nowhere. It was so impressive! \n\nFrom that day on, Cindy's magical spell was known all over the world. People admired her special talent and she was able to create even more amazing things!",
+          "token_count": 210,
+          "statistics": {
+            "characters": 964,
+            "words": 173,
+            "sentences_heuristic": 16,
+            "unique_word_ratio": 0.5665,
+            "trigram_count": 171,
+            "repeated_trigram_excess": 3,
+            "trigram_repetition_ratio": 0.0175,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 33,
+          "text": "Once upon a time, a little girl named Lily wanted to go to the park. She put on her shoes and asked her mom, \"Can I go to the park, please?\" Her mom said, \"Yes, but be careful, and don't go too far.\"\n\nAt the park, Lily saw a fragile butterfly. She wanted to play with it. She tried to turn around to catch it, but she was not fast enough. The butterfly flew away. Lily was sad and wanted to find the butterfly again.\n\nLily looked everywhere in the park for the butterfly. She saw a big tree and thought the butterfly might be there. As she went to the tree, she found a boy named Tim. Tim was also looking for the butterfly. They both wanted the butterfly, but there was only one. They decided to take turns to catch it. Lily tried first, but she could not catch it. Then Tim tried, and he caught the butterfly. He shared it with Lily, and they both were happy. They played together at the park until it was time to go home.",
+          "token_count": 223,
+          "statistics": {
+            "characters": 924,
+            "words": 183,
+            "sentences_heuristic": 16,
+            "unique_word_ratio": 0.4754,
+            "trigram_count": 181,
+            "repeated_trigram_excess": 5,
+            "trigram_repetition_ratio": 0.0276,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 52,
+          "text": "Once upon a time there was a healthy goat. His name was Benny. Benny liked to rock on his hind legs when he was happy. Everyday he went to the farm and ate grass in the big green field. He was very happy there and he felt healthy. One day he was rocking away and heard a noise in the distance. He stopped and looked around, but he couldn't see anything. He kept rocking and suddenly he saw a kite flying very high in the sky above him. He thought the kite looked so cool, he wanted to try to fly it. \n\nBenny found some string and tied it to the goat's horns. He put the kite in the air and it flew so high. Benny held the string and he was smiling. He rocked back and forth and the kite went up and down in the sky. Benny felt like a king, flying his kite in the blue sky. He was so happy, he just kept rocking. Benny flew his kite for the whole day, until it was time to go home. He felt so healthy and he was very proud of his kite flying adventures.",
+          "token_count": 233,
+          "statistics": {
+            "characters": 952,
+            "words": 197,
+            "sentences_heuristic": 17,
+            "unique_word_ratio": 0.4619,
+            "trigram_count": 195,
+            "repeated_trigram_excess": 4,
+            "trigram_repetition_ratio": 0.0205,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 103,
+          "text": "Once upon a time, there was an animal. He was a large, brown bear. But he was broken. One day, he was walking and carrying a big stick, but he was too heavy. The stick dropped to the ground and made a loud noise. The animal was sad and he started to cry.\n\nBut then out of the corner of his eye, he saw a bright, yellow butterfly. He watched as it fluttered around and lit up the sky. Seeing the butterfly made him feel better and he stopped crying. He bent down and picked up the stick. Then, he went on his way.\n\nAs the animal went on his way, he saw a broken bird in a tree. He reached up and carefully dropped the stick. Then, he used the stick to help the bird and carefully carried her away until she felt safe.\n\nThe animal was happy that he was able to help the bird, but he felt a little sad about his broken stick. He put the stick back where he had found it and smiled as he saw the bright, yellow butterfly flying around again. \n\nThe animal was still broken, but he was content knowing that he had made the world a brighter, and safer, place for one small animal.",
+          "token_count": 256,
+          "statistics": {
+            "characters": 1073,
+            "words": 214,
+            "sentences_heuristic": 17,
+            "unique_word_ratio": 0.4626,
+            "trigram_count": 212,
+            "repeated_trigram_excess": 12,
+            "trigram_repetition_ratio": 0.0566,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 24,
+          "text": "One day, Tom and Lily went to the park with their mom. They saw a big rocket that could fly to space. Tom and Lily wanted to go inside and see the stars and planets.\n\n\"Can we go, mom? Please, please, please?\" they asked.\n\nMom smiled and said, \"Okay, but only for a little while. And be careful, the rocket is very old and mysterious. No one knows who made it or where it came from.\"\n\nTom and Lily ran to the rocket and climbed the ladder. They opened the door and saw many buttons and lights. They felt very excited and curious.\n\n\"Wow, this is so cool! Let's pretend we are astronauts and explore space!\" Tom said.\n\n\"Okay, but don't touch anything. We don't want to break the rocket or get lost in space,\" Lily said.\n\nBut Tom did not listen. He saw a big red button that said \"Launch\". He wondered what it would do. He pushed it hard.\n\nSuddenly, the rocket started to shake and make loud noises. The door closed and locked. The rocket lifted off the ground and flew into the sky.\n\nTom and Lily screamed and cried. They were scared and sorry. They wanted to go back to mom and the park.\n\nMom saw the rocket disappear into the clouds. She was shocked and worried. She did not know what to do. She hoped the rocket would come back soon and bring her children safely. She cried too.",
+          "token_count": 314,
+          "statistics": {
+            "characters": 1278,
+            "words": 244,
+            "sentences_heuristic": 29,
+            "unique_word_ratio": 0.5328,
+            "trigram_count": 242,
+            "repeated_trigram_excess": 6,
+            "trigram_repetition_ratio": 0.0248,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        },
+        {
+          "row_index": 66,
+          "text": "Lily and Ben were friends. They liked to play with toys and run in the park. One day, they went to Ben's house for lunch. Ben's mom made them sandwiches and juice. She said they could have dessert if they ate well.\n\nLily and Ben ate their sandwiches and drank their juice. They were happy. They wanted dessert. Ben's mom brought a big cake. It had chocolate and cream and cherries. It looked yummy. Lily and Ben smiled.\n\n\"Can we have some cake, please?\" they asked.\n\n\"Yes, you can. But you have to share. The cake is wide. There is enough for both of you,\" Ben's mom said.\n\nShe cut the cake in two pieces. She gave one piece to Lily and one piece to Ben. She put them on plates. She gave them forks and napkins.\n\n\"Thank you, mom,\" Ben said.\n\n\"Thank you, Ben's mom,\" Lily said.\n\nThey started to eat their cake. It was sweet and soft and good. Lily and Ben liked it a lot. But Ben wanted more. He looked at Lily's plate. Her piece was bigger than his. He felt angry.\n\n\"Hey, that's not fair. Your piece is bigger than mine. Give me some of your cake,\" Ben said.\n\n\"No, it's not. It's the same. And it's mine. You have your own cake. Eat it,\" Lily said.\n\nThey argued. They raised their voices. They did not share. Ben's mom heard them. She came back to the kitchen. She saw them fighting.\n\n\"What's going on here? Why are you yelling? Why are you not sharing?\" she asked.\n\nBen did not answer. He was too mad. He wanted Lily's cake. He did not care about his mom. He did not care about being nice. He did a bad thing. He kicked Lily's plate. The cake flew in the air. It landed on the floor. It made a mess.\n\nLily cried. She was hurt and sad. She did not have any cake. She did not have any friend. Ben's mom was shocked and angry. She did not have any cake. She did not have any fun.\n\nShe scolded Ben. She told him to say sorry. She told him to clean up. She told him to go to his room. She told him he could not have any dessert. She told him he was naughty.\n\nBen did not say sorry. He did not clean up. He did not go to his room. He did not listen. He did another bad thing. He kicked his mom. He hurt her. He made her cry.\n\nLily and Ben's mom cried. They did not have any cake. They did not have any friend. They did not have any happiness. Ben did not cry. He did not have any cake. He did not have any friend. He did not have any happiness. He only had anger. He was alone. He was bad.\n\nThe end.",
+          "token_count": 650,
+          "statistics": {
+            "characters": 2394,
+            "words": 480,
+            "sentences_heuristic": 90,
+            "unique_word_ratio": 0.3417,
+            "trigram_count": 478,
+            "repeated_trigram_excess": 64,
+            "trigram_repetition_ratio": 0.1339,
+            "ends_with_sentence_punctuation": true
+          },
+          "ending_category": "terminal_punctuation"
+        }
+      ]
+    }
+  },
+  "checkpoints": {
+    "original": {
+      "path": "checkpoints/tinystories_t4_context256/latest.pt",
+      "step": 9000,
+      "splits": {
+        "train": {
+          "window_count": 11263,
+          "valid_target_tokens": 2039132,
+          "overall_loss": 3.5500858544344034,
+          "loss_by_target_position": [
+            {
+              "position": 0,
+              "loss": 1.4291833037012562,
+              "tokens": 11263
+            },
+            {
+              "position": 1,
+              "loss": 1.1829550717158284,
+              "tokens": 11236
+            },
+            {
+              "position": 2,
+              "loss": 1.399586564426892,
+              "tokens": 11212
+            },
+            {
+              "position": 3,
+              "loss": 1.936529322751755,
+              "tokens": 11193
+            },
+            {
+              "position": 4,
+              "loss": 1.706116957417017,
+              "tokens": 11178
+            },
+            {
+              "position": 5,
+              "loss": 1.5775546759354957,
+              "tokens": 11147
+            },
+            {
+              "position": 6,
+              "loss": 2.1983457848071306,
+              "tokens": 11133
+            },
+            {
+              "position": 7,
+              "loss": 3.1577963222003835,
+              "tokens": 11118
+            },
+            {
+              "position": 8,
+              "loss": 2.9120910601953436,
+              "tokens": 11104
+            },
+            {
+              "position": 9,
+              "loss": 2.7032277870406167,
+              "tokens": 11087
+            },
+            {
+              "position": 10,
+              "loss": 2.832282712106168,
+              "tokens": 11071
+            },
+            {
+              "position": 11,
+              "loss": 2.6631993538172254,
+              "tokens": 11055
+            },
+            {
+              "position": 12,
+              "loss": 2.9189478370586968,
+              "tokens": 11043
+            },
+            {
+              "position": 13,
+              "loss": 2.9557073832836473,
+              "tokens": 11028
+            },
+            {
+              "position": 14,
+              "loss": 3.0245941845863973,
+              "tokens": 11017
+            },
+            {
+              "position": 15,
+              "loss": 3.341911209498515,
+              "tokens": 11003
+            },
+            {
+              "position": 16,
+              "loss": 3.3615871574668654,
+              "tokens": 10988
+            },
+            {
+              "position": 17,
+              "loss": 3.4438526834949594,
+              "tokens": 10970
+            },
+            {
+              "position": 18,
+              "loss": 3.457235145241278,
+              "tokens": 10954
+            },
+            {
+              "position": 19,
+              "loss": 3.502997410869729,
+              "tokens": 10935
+            },
+            {
+              "position": 20,
+              "loss": 3.4786364565924224,
+              "tokens": 10922
+            },
+            {
+              "position": 21,
+              "loss": 3.460011069348443,
+              "tokens": 10906
+            },
+            {
+              "position": 22,
+              "loss": 3.3723746921979605,
+              "tokens": 10897
+            },
+            {
+              "position": 23,
+              "loss": 3.3496564651061265,
+              "tokens": 10885
+            },
+            {
+              "position": 24,
+              "loss": 3.340094179010957,
+              "tokens": 10873
+            },
+            {
+              "position": 25,
+              "loss": 3.3079880985834036,
+              "tokens": 10866
+            },
+            {
+              "position": 26,
+              "loss": 3.271067703873413,
+              "tokens": 10860
+            },
+            {
+              "position": 27,
+              "loss": 3.356925977382996,
+              "tokens": 10848
+            },
+            {
+              "position": 28,
+              "loss": 3.4301650870568023,
+              "tokens": 10836
+            },
+            {
+              "position": 29,
+              "loss": 3.4372472996526806,
+              "tokens": 10830
+            },
+            {
+              "position": 30,
+              "loss": 3.4660915945139426,
+              "tokens": 10821
+            },
+            {
+              "position": 31,
+              "loss": 3.4827831473857214,
+              "tokens": 10806
+            },
+            {
+              "position": 32,
+              "loss": 3.5177452536433576,
+              "tokens": 10793
+            },
+            {
+              "position": 33,
+              "loss": 3.509577763452504,
+              "tokens": 10786
+            },
+            {
+              "position": 34,
+              "loss": 3.473199085255203,
+              "tokens": 10778
+            },
+            {
+              "position": 35,
+              "loss": 3.478628190559873,
+              "tokens": 10773
+            },
+            {
+              "position": 36,
+              "loss": 3.4884043104068,
+              "tokens": 10761
+            },
+            {
+              "position": 37,
+              "loss": 3.474190022534185,
+              "tokens": 10755
+            },
+            {
+              "position": 38,
+              "loss": 3.458106237785307,
+              "tokens": 10742
+            },
+            {
+              "position": 39,
+              "loss": 3.4895601913246868,
+              "tokens": 10734
+            },
+            {
+              "position": 40,
+              "loss": 3.4801521169105127,
+              "tokens": 10720
+            },
+            {
+              "position": 41,
+              "loss": 3.4460372591271367,
+              "tokens": 10709
+            },
+            {
+              "position": 42,
+              "loss": 3.4410990753161945,
+              "tokens": 10633
+            },
+            {
+              "position": 43,
+              "loss": 3.415107650037137,
+              "tokens": 10624
+            },
+            {
+              "position": 44,
+              "loss": 3.483627948316477,
+              "tokens": 10620
+            },
+            {
+              "position": 45,
+              "loss": 3.480303423770161,
+              "tokens": 10614
+            },
+            {
+              "position": 46,
+              "loss": 3.4584431119206287,
+              "tokens": 10609
+            },
+            {
+              "position": 47,
+              "loss": 3.4925970376853797,
+              "tokens": 10599
+            },
+            {
+              "position": 48,
+              "loss": 3.420043353340237,
+              "tokens": 10592
+            },
+            {
+              "position": 49,
+              "loss": 3.4584361664582857,
+              "tokens": 10589
+            },
+            {
+              "position": 50,
+              "loss": 3.510126913322568,
+              "tokens": 10584
+            },
+            {
+              "position": 51,
+              "loss": 3.4795370930907024,
+              "tokens": 10581
+            },
+            {
+              "position": 52,
+              "loss": 3.4570423953240783,
+              "tokens": 10578
+            },
+            {
+              "position": 53,
+              "loss": 3.4892467949618746,
+              "tokens": 10567
+            },
+            {
+              "position": 54,
+              "loss": 3.5397747199861778,
+              "tokens": 10562
+            },
+            {
+              "position": 55,
+              "loss": 3.5257471424525346,
+              "tokens": 10552
+            },
+            {
+              "position": 56,
+              "loss": 3.543779774242637,
+              "tokens": 10545
+            },
+            {
+              "position": 57,
+              "loss": 3.580069079473424,
+              "tokens": 10539
+            },
+            {
+              "position": 58,
+              "loss": 3.541509216784316,
+              "tokens": 10532
+            },
+            {
+              "position": 59,
+              "loss": 3.544523816182077,
+              "tokens": 10528
+            },
+            {
+              "position": 60,
+              "loss": 3.591208483992314,
+              "tokens": 10527
+            },
+            {
+              "position": 61,
+              "loss": 3.553482930874474,
+              "tokens": 10521
+            },
+            {
+              "position": 62,
+              "loss": 3.6224329259637216,
+              "tokens": 10519
+            },
+            {
+              "position": 63,
+              "loss": 3.641204001350285,
+              "tokens": 10515
+            },
+            {
+              "position": 64,
+              "loss": 3.6171716391665916,
+              "tokens": 10509
+            },
+            {
+              "position": 65,
+              "loss": 3.595983463529745,
+              "tokens": 10501
+            },
+            {
+              "position": 66,
+              "loss": 3.6288992356283907,
+              "tokens": 10494
+            },
+            {
+              "position": 67,
+              "loss": 3.6471600519119556,
+              "tokens": 10488
+            },
+            {
+              "position": 68,
+              "loss": 3.717102231175998,
+              "tokens": 10482
+            },
+            {
+              "position": 69,
+              "loss": 3.693739976535459,
+              "tokens": 10474
+            },
+            {
+              "position": 70,
+              "loss": 3.6109050735902435,
+              "tokens": 10468
+            },
+            {
+              "position": 71,
+              "loss": 3.6661320673303597,
+              "tokens": 10462
+            },
+            {
+              "position": 72,
+              "loss": 3.6633284199363185,
+              "tokens": 10460
+            },
+            {
+              "position": 73,
+              "loss": 3.744101773862998,
+              "tokens": 10451
+            },
+            {
+              "position": 74,
+              "loss": 3.703235388360614,
+              "tokens": 10444
+            },
+            {
+              "position": 75,
+              "loss": 3.7005913722193045,
+              "tokens": 10438
+            },
+            {
+              "position": 76,
+              "loss": 3.680769389308257,
+              "tokens": 10429
+            },
+            {
+              "position": 77,
+              "loss": 3.7338789775424592,
+              "tokens": 10428
+            },
+            {
+              "position": 78,
+              "loss": 3.712545755083898,
+              "tokens": 10425
+            },
+            {
+              "position": 79,
+              "loss": 3.7513662701640897,
+              "tokens": 10417
+            },
+            {
+              "position": 80,
+              "loss": 3.6853199106624297,
+              "tokens": 10412
+            },
+            {
+              "position": 81,
+              "loss": 3.696678422472329,
+              "tokens": 10405
+            },
+            {
+              "position": 82,
+              "loss": 3.7528405713871074,
+              "tokens": 10397
+            },
+            {
+              "position": 83,
+              "loss": 3.716247513140261,
+              "tokens": 10391
+            },
+            {
+              "position": 84,
+              "loss": 3.732639817704172,
+              "tokens": 10381
+            },
+            {
+              "position": 85,
+              "loss": 3.71525938355648,
+              "tokens": 10372
+            },
+            {
+              "position": 86,
+              "loss": 3.683457979799099,
+              "tokens": 10366
+            },
+            {
+              "position": 87,
+              "loss": 3.7040167885403306,
+              "tokens": 10353
+            },
+            {
+              "position": 88,
+              "loss": 3.741258556508748,
+              "tokens": 10347
+            },
+            {
+              "position": 89,
+              "loss": 3.718404407908347,
+              "tokens": 10339
+            },
+            {
+              "position": 90,
+              "loss": 3.7338980302902502,
+              "tokens": 10333
+            },
+            {
+              "position": 91,
+              "loss": 3.750205925600484,
+              "tokens": 10324
+            },
+            {
+              "position": 92,
+              "loss": 3.717673898852786,
+              "tokens": 10304
+            },
+            {
+              "position": 93,
+              "loss": 3.7497069237155785,
+              "tokens": 10295
+            },
+            {
+              "position": 94,
+              "loss": 3.7469605973544535,
+              "tokens": 10289
+            },
+            {
+              "position": 95,
+              "loss": 3.703239501234748,
+              "tokens": 10274
+            },
+            {
+              "position": 96,
+              "loss": 3.7480614188905697,
+              "tokens": 10261
+            },
+            {
+              "position": 97,
+              "loss": 3.722519262806751,
+              "tokens": 10251
+            },
+            {
+              "position": 98,
+              "loss": 3.680981580180018,
+              "tokens": 10237
+            },
+            {
+              "position": 99,
+              "loss": 3.7365838627829584,
+              "tokens": 10228
+            },
+            {
+              "position": 100,
+              "loss": 3.682230595573323,
+              "tokens": 10213
+            },
+            {
+              "position": 101,
+              "loss": 3.755906828233618,
+              "tokens": 10199
+            },
+            {
+              "position": 102,
+              "loss": 3.7851040637292366,
+              "tokens": 10183
+            },
+            {
+              "position": 103,
+              "loss": 3.6640899754984497,
+              "tokens": 10172
+            },
+            {
+              "position": 104,
+              "loss": 3.712406325965466,
+              "tokens": 10163
+            },
+            {
+              "position": 105,
+              "loss": 3.678145547884973,
+              "tokens": 10153
+            },
+            {
+              "position": 106,
+              "loss": 3.6717746428089364,
+              "tokens": 10139
+            },
+            {
+              "position": 107,
+              "loss": 3.678765851033514,
+              "tokens": 10127
+            },
+            {
+              "position": 108,
+              "loss": 3.7201319948873155,
+              "tokens": 10113
+            },
+            {
+              "position": 109,
+              "loss": 3.6976762304868678,
+              "tokens": 10105
+            },
+            {
+              "position": 110,
+              "loss": 3.707979787179109,
+              "tokens": 10091
+            },
+            {
+              "position": 111,
+              "loss": 3.6854581994090694,
+              "tokens": 10076
+            },
+            {
+              "position": 112,
+              "loss": 3.7731610469129655,
+              "tokens": 10059
+            },
+            {
+              "position": 113,
+              "loss": 3.7550657273343755,
+              "tokens": 10039
+            },
+            {
+              "position": 114,
+              "loss": 3.764221669493346,
+              "tokens": 10026
+            },
+            {
+              "position": 115,
+              "loss": 3.6814133503469084,
+              "tokens": 10008
+            },
+            {
+              "position": 116,
+              "loss": 3.7292059881402797,
+              "tokens": 9994
+            },
+            {
+              "position": 117,
+              "loss": 3.789711197489268,
+              "tokens": 9972
+            },
+            {
+              "position": 118,
+              "loss": 3.7013422208493787,
+              "tokens": 9952
+            },
+            {
+              "position": 119,
+              "loss": 3.7832279081693816,
+              "tokens": 9927
+            },
+            {
+              "position": 120,
+              "loss": 3.7368830211177717,
+              "tokens": 9910
+            },
+            {
+              "position": 121,
+              "loss": 3.7522443568833075,
+              "tokens": 9890
+            },
+            {
+              "position": 122,
+              "loss": 3.745062754110501,
+              "tokens": 9874
+            },
+            {
+              "position": 123,
+              "loss": 3.751051958885851,
+              "tokens": 9855
+            },
+            {
+              "position": 124,
+              "loss": 3.750464811284253,
+              "tokens": 9827
+            },
+            {
+              "position": 125,
+              "loss": 3.742533313216413,
+              "tokens": 9793
+            },
+            {
+              "position": 126,
+              "loss": 3.752500488046104,
+              "tokens": 9763
+            },
+            {
+              "position": 127,
+              "loss": 3.749080069982597,
+              "tokens": 9742
+            },
+            {
+              "position": 128,
+              "loss": 3.7786502459919857,
+              "tokens": 9718
+            },
+            {
+              "position": 129,
+              "loss": 3.6960362068045876,
+              "tokens": 9688
+            },
+            {
+              "position": 130,
+              "loss": 3.7139176259805824,
+              "tokens": 9674
+            },
+            {
+              "position": 131,
+              "loss": 3.7407344693333076,
+              "tokens": 9642
+            },
+            {
+              "position": 132,
+              "loss": 3.7986150355096044,
+              "tokens": 9593
+            },
+            {
+              "position": 133,
+              "loss": 3.716275461426422,
+              "tokens": 9561
+            },
+            {
+              "position": 134,
+              "loss": 3.77637017606364,
+              "tokens": 9525
+            },
+            {
+              "position": 135,
+              "loss": 3.7770592416926734,
+              "tokens": 9487
+            },
+            {
+              "position": 136,
+              "loss": 3.809970250251791,
+              "tokens": 9444
+            },
+            {
+              "position": 137,
+              "loss": 3.779096242184613,
+              "tokens": 9409
+            },
+            {
+              "position": 138,
+              "loss": 3.7831654815958915,
+              "tokens": 9364
+            },
+            {
+              "position": 139,
+              "loss": 3.7295733074022923,
+              "tokens": 9325
+            },
+            {
+              "position": 140,
+              "loss": 3.7576611648486624,
+              "tokens": 9269
+            },
+            {
+              "position": 141,
+              "loss": 3.730051807095479,
+              "tokens": 9223
+            },
+            {
+              "position": 142,
+              "loss": 3.7823089618774746,
+              "tokens": 9166
+            },
+            {
+              "position": 143,
+              "loss": 3.747414304820162,
+              "tokens": 9113
+            },
+            {
+              "position": 144,
+              "loss": 3.800017700541083,
+              "tokens": 9052
+            },
+            {
+              "position": 145,
+              "loss": 3.7904222205742313,
+              "tokens": 8997
+            },
+            {
+              "position": 146,
+              "loss": 3.7670395456068904,
+              "tokens": 8953
+            },
+            {
+              "position": 147,
+              "loss": 3.765619087634248,
+              "tokens": 8890
+            },
+            {
+              "position": 148,
+              "loss": 3.757772108806197,
+              "tokens": 8818
+            },
+            {
+              "position": 149,
+              "loss": 3.8387005080217613,
+              "tokens": 8767
+            },
+            {
+              "position": 150,
+              "loss": 3.7478779867333736,
+              "tokens": 8700
+            },
+            {
+              "position": 151,
+              "loss": 3.7821045139640828,
+              "tokens": 8633
+            },
+            {
+              "position": 152,
+              "loss": 3.722823823170833,
+              "tokens": 8571
+            },
+            {
+              "position": 153,
+              "loss": 3.7093807491834054,
+              "tokens": 8500
+            },
+            {
+              "position": 154,
+              "loss": 3.79357643653556,
+              "tokens": 8423
+            },
+            {
+              "position": 155,
+              "loss": 3.7229485560648543,
+              "tokens": 8342
+            },
+            {
+              "position": 156,
+              "loss": 3.78016091077884,
+              "tokens": 8258
+            },
+            {
+              "position": 157,
+              "loss": 3.7905347853514795,
+              "tokens": 8198
+            },
+            {
+              "position": 158,
+              "loss": 3.7629266111112027,
+              "tokens": 8096
+            },
+            {
+              "position": 159,
+              "loss": 3.7366932758183906,
+              "tokens": 8010
+            },
+            {
+              "position": 160,
+              "loss": 3.730398407005279,
+              "tokens": 7925
+            },
+            {
+              "position": 161,
+              "loss": 3.7484250881382692,
+              "tokens": 7845
+            },
+            {
+              "position": 162,
+              "loss": 3.7792606974411544,
+              "tokens": 7753
+            },
+            {
+              "position": 163,
+              "loss": 3.7835132751984744,
+              "tokens": 7665
+            },
+            {
+              "position": 164,
+              "loss": 3.804858757266261,
+              "tokens": 7563
+            },
+            {
+              "position": 165,
+              "loss": 3.8338653976744075,
+              "tokens": 7469
+            },
+            {
+              "position": 166,
+              "loss": 3.8135973189030024,
+              "tokens": 7387
+            },
+            {
+              "position": 167,
+              "loss": 3.7440509087314027,
+              "tokens": 7303
+            },
+            {
+              "position": 168,
+              "loss": 3.8593042281139542,
+              "tokens": 7208
+            },
+            {
+              "position": 169,
+              "loss": 3.8273259589727204,
+              "tokens": 7127
+            },
+            {
+              "position": 170,
+              "loss": 3.762454633731617,
+              "tokens": 7030
+            },
+            {
+              "position": 171,
+              "loss": 3.707037135546338,
+              "tokens": 6942
+            },
+            {
+              "position": 172,
+              "loss": 3.7681527763925367,
+              "tokens": 6853
+            },
+            {
+              "position": 173,
+              "loss": 3.8394146623488554,
+              "tokens": 6747
+            },
+            {
+              "position": 174,
+              "loss": 3.7556638773261493,
+              "tokens": 6646
+            },
+            {
+              "position": 175,
+              "loss": 3.735566943898814,
+              "tokens": 6555
+            },
+            {
+              "position": 176,
+              "loss": 3.7918252921874562,
+              "tokens": 6489
+            },
+            {
+              "position": 177,
+              "loss": 3.7539293914775285,
+              "tokens": 6415
+            },
+            {
+              "position": 178,
+              "loss": 3.80549368344705,
+              "tokens": 6317
+            },
+            {
+              "position": 179,
+              "loss": 3.7972195295285087,
+              "tokens": 6214
+            },
+            {
+              "position": 180,
+              "loss": 3.784206649025182,
+              "tokens": 6133
+            },
+            {
+              "position": 181,
+              "loss": 3.743817730785413,
+              "tokens": 6062
+            },
+            {
+              "position": 182,
+              "loss": 3.7977926569772675,
+              "tokens": 5974
+            },
+            {
+              "position": 183,
+              "loss": 3.8037896059152128,
+              "tokens": 5871
+            },
+            {
+              "position": 184,
+              "loss": 3.77731361052273,
+              "tokens": 5781
+            },
+            {
+              "position": 185,
+              "loss": 3.8723314143920953,
+              "tokens": 5676
+            },
+            {
+              "position": 186,
+              "loss": 3.830408195125942,
+              "tokens": 5579
+            },
+            {
+              "position": 187,
+              "loss": 3.7539872806420647,
+              "tokens": 5477
+            },
+            {
+              "position": 188,
+              "loss": 3.7609499395088317,
+              "tokens": 5400
+            },
+            {
+              "position": 189,
+              "loss": 3.7935016422508108,
+              "tokens": 5288
+            },
+            {
+              "position": 190,
+              "loss": 3.901396320572212,
+              "tokens": 5212
+            },
+            {
+              "position": 191,
+              "loss": 3.765368333650819,
+              "tokens": 5131
+            },
+            {
+              "position": 192,
+              "loss": 3.8443330764247055,
+              "tokens": 5032
+            },
+            {
+              "position": 193,
+              "loss": 3.788322715025551,
+              "tokens": 4946
+            },
+            {
+              "position": 194,
+              "loss": 3.7278168197126647,
+              "tokens": 4854
+            },
+            {
+              "position": 195,
+              "loss": 3.7431917405604604,
+              "tokens": 4771
+            },
+            {
+              "position": 196,
+              "loss": 3.721591200737488,
+              "tokens": 4695
+            },
+            {
+              "position": 197,
+              "loss": 3.8314925944268543,
+              "tokens": 4612
+            },
+            {
+              "position": 198,
+              "loss": 3.769976059737408,
+              "tokens": 4540
+            },
+            {
+              "position": 199,
+              "loss": 3.8089851657827296,
+              "tokens": 4452
+            },
+            {
+              "position": 200,
+              "loss": 3.8182015877302793,
+              "tokens": 4391
+            },
+            {
+              "position": 201,
+              "loss": 3.848200023444904,
+              "tokens": 4310
+            },
+            {
+              "position": 202,
+              "loss": 3.732569543426356,
+              "tokens": 4236
+            },
+            {
+              "position": 203,
+              "loss": 3.7858946961833113,
+              "tokens": 4151
+            },
+            {
+              "position": 204,
+              "loss": 3.724733352265555,
+              "tokens": 4078
+            },
+            {
+              "position": 205,
+              "loss": 3.8038408508468975,
+              "tokens": 3994
+            },
+            {
+              "position": 206,
+              "loss": 3.7028948281398395,
+              "tokens": 3916
+            },
+            {
+              "position": 207,
+              "loss": 3.7302303105206436,
+              "tokens": 3834
+            },
+            {
+              "position": 208,
+              "loss": 3.780451260405739,
+              "tokens": 3760
+            },
+            {
+              "position": 209,
+              "loss": 3.7432758247125246,
+              "tokens": 3688
+            },
+            {
+              "position": 210,
+              "loss": 3.6859508422412657,
+              "tokens": 3621
+            },
+            {
+              "position": 211,
+              "loss": 3.7988366865078325,
+              "tokens": 3553
+            },
+            {
+              "position": 212,
+              "loss": 3.7215344977994413,
+              "tokens": 3490
+            },
+            {
+              "position": 213,
+              "loss": 3.7609622379479166,
+              "tokens": 3432
+            },
+            {
+              "position": 214,
+              "loss": 3.798244738141893,
+              "tokens": 3381
+            },
+            {
+              "position": 215,
+              "loss": 3.6874581158475404,
+              "tokens": 3329
+            },
+            {
+              "position": 216,
+              "loss": 3.7290307871071513,
+              "tokens": 3272
+            },
+            {
+              "position": 217,
+              "loss": 3.795459027640235,
+              "tokens": 3206
+            },
+            {
+              "position": 218,
+              "loss": 3.8479040442280756,
+              "tokens": 3145
+            },
+            {
+              "position": 219,
+              "loss": 3.688100614791035,
+              "tokens": 3091
+            },
+            {
+              "position": 220,
+              "loss": 3.77351633441672,
+              "tokens": 3040
+            },
+            {
+              "position": 221,
+              "loss": 3.7950253340330007,
+              "tokens": 2993
+            },
+            {
+              "position": 222,
+              "loss": 3.8042655862904198,
+              "tokens": 2945
+            },
+            {
+              "position": 223,
+              "loss": 3.6207318266056565,
+              "tokens": 2894
+            },
+            {
+              "position": 224,
+              "loss": 3.7980402345100366,
+              "tokens": 2833
+            },
+            {
+              "position": 225,
+              "loss": 3.696450190862516,
+              "tokens": 2781
+            },
+            {
+              "position": 226,
+              "loss": 3.7655601615371683,
+              "tokens": 2746
+            },
+            {
+              "position": 227,
+              "loss": 3.6770176034047837,
+              "tokens": 2693
+            },
+            {
+              "position": 228,
+              "loss": 3.608277754455116,
+              "tokens": 2639
+            },
+            {
+              "position": 229,
+              "loss": 3.5941854850348625,
+              "tokens": 2591
+            },
+            {
+              "position": 230,
+              "loss": 3.6661320059346165,
+              "tokens": 2545
+            },
+            {
+              "position": 231,
+              "loss": 3.606361015394225,
+              "tokens": 2506
+            },
+            {
+              "position": 232,
+              "loss": 3.689721452323571,
+              "tokens": 2476
+            },
+            {
+              "position": 233,
+              "loss": 3.7397630118911405,
+              "tokens": 2429
+            },
+            {
+              "position": 234,
+              "loss": 3.548188517149324,
+              "tokens": 2396
+            },
+            {
+              "position": 235,
+              "loss": 3.6674973969045097,
+              "tokens": 2350
+            },
+            {
+              "position": 236,
+              "loss": 3.6379890790574807,
+              "tokens": 2309
+            },
+            {
+              "position": 237,
+              "loss": 3.7012486615352698,
+              "tokens": 2282
+            },
+            {
+              "position": 238,
+              "loss": 3.787101711701837,
+              "tokens": 2248
+            },
+            {
+              "position": 239,
+              "loss": 3.758125440124107,
+              "tokens": 2215
+            },
+            {
+              "position": 240,
+              "loss": 3.6550021741414027,
+              "tokens": 2183
+            },
+            {
+              "position": 241,
+              "loss": 3.7258825998925897,
+              "tokens": 2145
+            },
+            {
+              "position": 242,
+              "loss": 3.56976509336859,
+              "tokens": 2119
+            },
+            {
+              "position": 243,
+              "loss": 3.5816040239980667,
+              "tokens": 2094
+            },
+            {
+              "position": 244,
+              "loss": 3.612799640294372,
+              "tokens": 2065
+            },
+            {
+              "position": 245,
+              "loss": 3.569816803291327,
+              "tokens": 2033
+            },
+            {
+              "position": 246,
+              "loss": 3.616743013535369,
+              "tokens": 2010
+            },
+            {
+              "position": 247,
+              "loss": 3.7619367696162747,
+              "tokens": 1983
+            },
+            {
+              "position": 248,
+              "loss": 3.474672161505849,
+              "tokens": 1954
+            },
+            {
+              "position": 249,
+              "loss": 3.646749180052772,
+              "tokens": 1917
+            },
+            {
+              "position": 250,
+              "loss": 3.775350557298452,
+              "tokens": 1893
+            },
+            {
+              "position": 251,
+              "loss": 3.5107016278166943,
+              "tokens": 1875
+            },
+            {
+              "position": 252,
+              "loss": 3.647297625166923,
+              "tokens": 1848
+            },
+            {
+              "position": 253,
+              "loss": 3.4197730211025172,
+              "tokens": 1822
+            },
+            {
+              "position": 254,
+              "loss": 3.617852228740423,
+              "tokens": 1810
+            },
+            {
+              "position": 255,
+              "loss": 3.565083970798121,
+              "tokens": 1784
+            }
+          ],
+          "loss_by_document_window": {
+            "first_window": {
+              "loss": 3.5606571330874184,
+              "tokens": 1844329,
+              "windows": 9500,
+              "documents": 9500
+            },
+            "second_window": {
+              "loss": 3.451558156690104,
+              "tokens": 171611,
+              "windows": 1515,
+              "documents": 1515
+            },
+            "third_or_later": {
+              "loss": 3.438474871693664,
+              "tokens": 23192,
+              "windows": 248,
+              "documents": 225
+            }
+          },
+          "loss_by_document_length": {
+            "128_to_255": {
+              "loss": 3.5798439462552927,
+              "tokens": 1399650,
+              "windows": 7525,
+              "documents": 7525
+            },
+            "256_to_511": {
+              "loss": 3.5255680210882496,
+              "tokens": 452934,
+              "windows": 2614,
+              "documents": 1328
+            },
+            "512_plus": {
+              "loss": 3.3836812983344347,
+              "tokens": 140438,
+              "windows": 706,
+              "documents": 229
+            },
+            "under_128": {
+              "loss": 3.3944486238723255,
+              "tokens": 46110,
+              "windows": 418,
+              "documents": 418
+            }
+          },
+          "eos_prediction": {
+            "eos_target_count": 9500,
+            "non_eos_target_count": 2029632,
+            "mean_eos_probability_when_target_is_eos": 0.3394866866757726,
+            "mean_eos_rank_when_target_is_eos": 13.207894736842105,
+            "eos_top1_accuracy_on_eos_targets": 0.568,
+            "mean_eos_probability_on_non_eos_targets": 0.0027298364813461546,
+            "note": "Teacher-forced next-token logits; rank 1 means EOS is the top logit."
+          }
+        },
+        "validation": {
+          "window_count": 288,
+          "valid_target_tokens": 51773,
+          "overall_loss": 3.5399935654203785,
+          "loss_by_target_position": [
+            {
+              "position": 0,
+              "loss": 1.299753442613615,
+              "tokens": 288
+            },
+            {
+              "position": 1,
+              "loss": 0.9700621052000385,
+              "tokens": 286
+            },
+            {
+              "position": 2,
+              "loss": 1.1440647303442621,
+              "tokens": 286
+            },
+            {
+              "position": 3,
+              "loss": 1.760964936309761,
+              "tokens": 286
+            },
+            {
+              "position": 4,
+              "loss": 1.572448854627726,
+              "tokens": 286
+            },
+            {
+              "position": 5,
+              "loss": 1.4919399033476424,
+              "tokens": 286
+            },
+            {
+              "position": 6,
+              "loss": 2.133332224268662,
+              "tokens": 285
+            },
+            {
+              "position": 7,
+              "loss": 3.446749958353983,
+              "tokens": 284
+            },
+            {
+              "position": 8,
+              "loss": 2.9989328764854593,
+              "tokens": 282
+            },
+            {
+              "position": 9,
+              "loss": 2.770148235009917,
+              "tokens": 282
+            },
+            {
+              "position": 10,
+              "loss": 2.738937518275376,
+              "tokens": 282
+            },
+            {
+              "position": 11,
+              "loss": 2.264798621019573,
+              "tokens": 282
+            },
+            {
+              "position": 12,
+              "loss": 2.9750654786191086,
+              "tokens": 282
+            },
+            {
+              "position": 13,
+              "loss": 2.556676355545207,
+              "tokens": 281
+            },
+            {
+              "position": 14,
+              "loss": 2.995221783894237,
+              "tokens": 281
+            },
+            {
+              "position": 15,
+              "loss": 3.55770915683054,
+              "tokens": 281
+            },
+            {
+              "position": 16,
+              "loss": 3.4986161686135357,
+              "tokens": 281
+            },
+            {
+              "position": 17,
+              "loss": 3.629196126265882,
+              "tokens": 281
+            },
+            {
+              "position": 18,
+              "loss": 3.399945457492556,
+              "tokens": 280
+            },
+            {
+              "position": 19,
+              "loss": 3.2751654079982213,
+              "tokens": 280
+            },
+            {
+              "position": 20,
+              "loss": 3.6246485071522847,
+              "tokens": 280
+            },
+            {
+              "position": 21,
+              "loss": 3.2175300357597214,
+              "tokens": 280
+            },
+            {
+              "position": 22,
+              "loss": 3.0290381286825454,
+              "tokens": 280
+            },
+            {
+              "position": 23,
+              "loss": 3.196010780334473,
+              "tokens": 280
+            },
+            {
+              "position": 24,
+              "loss": 3.1634766555601552,
+              "tokens": 279
+            },
+            {
+              "position": 25,
+              "loss": 3.3672918068465365,
+              "tokens": 279
+            },
+            {
+              "position": 26,
+              "loss": 3.1644324136891244,
+              "tokens": 279
+            },
+            {
+              "position": 27,
+              "loss": 3.475552050443533,
+              "tokens": 279
+            },
+            {
+              "position": 28,
+              "loss": 3.1027455269644837,
+              "tokens": 277
+            },
+            {
+              "position": 29,
+              "loss": 3.4865519027847673,
+              "tokens": 277
+            },
+            {
+              "position": 30,
+              "loss": 3.166619677474533,
+              "tokens": 276
+            },
+            {
+              "position": 31,
+              "loss": 3.3539011607999387,
+              "tokens": 276
+            },
+            {
+              "position": 32,
+              "loss": 3.348653488592668,
+              "tokens": 275
+            },
+            {
+              "position": 33,
+              "loss": 3.301627266623757,
+              "tokens": 275
+            },
+            {
+              "position": 34,
+              "loss": 3.5842089740029217,
+              "tokens": 274
+            },
+            {
+              "position": 35,
+              "loss": 3.434492176031544,
+              "tokens": 274
+            },
+            {
+              "position": 36,
+              "loss": 3.6639110081361763,
+              "tokens": 273
+            },
+            {
+              "position": 37,
+              "loss": 3.7770591524494437,
+              "tokens": 273
+            },
+            {
+              "position": 38,
+              "loss": 3.1030091924981758,
+              "tokens": 273
+            },
+            {
+              "position": 39,
+              "loss": 3.307246664429412,
+              "tokens": 272
+            },
+            {
+              "position": 40,
+              "loss": 3.564778858247925,
+              "tokens": 272
+            },
+            {
+              "position": 41,
+              "loss": 3.365813114546322,
+              "tokens": 271
+            },
+            {
+              "position": 42,
+              "loss": 3.1411465767124924,
+              "tokens": 271
+            },
+            {
+              "position": 43,
+              "loss": 3.1245552552142266,
+              "tokens": 271
+            },
+            {
+              "position": 44,
+              "loss": 3.3953949138247217,
+              "tokens": 271
+            },
+            {
+              "position": 45,
+              "loss": 3.3941353775836802,
+              "tokens": 270
+            },
+            {
+              "position": 46,
+              "loss": 3.1629556993643444,
+              "tokens": 270
+            },
+            {
+              "position": 47,
+              "loss": 3.9639672376491406,
+              "tokens": 270
+            },
+            {
+              "position": 48,
+              "loss": 3.339868927884985,
+              "tokens": 270
+            },
+            {
+              "position": 49,
+              "loss": 3.485898878397765,
+              "tokens": 270
+            },
+            {
+              "position": 50,
+              "loss": 3.33631137697785,
+              "tokens": 270
+            },
+            {
+              "position": 51,
+              "loss": 3.5918633377110516,
+              "tokens": 270
+            },
+            {
+              "position": 52,
+              "loss": 3.5310836014924227,
+              "tokens": 270
+            },
+            {
+              "position": 53,
+              "loss": 3.455881369555438,
+              "tokens": 270
+            },
+            {
+              "position": 54,
+              "loss": 3.3066558899702847,
+              "tokens": 270
+            },
+            {
+              "position": 55,
+              "loss": 3.663306305143568,
+              "tokens": 270
+            },
+            {
+              "position": 56,
+              "loss": 3.569423372657211,
+              "tokens": 270
+            },
+            {
+              "position": 57,
+              "loss": 3.433373071004024,
+              "tokens": 269
+            },
+            {
+              "position": 58,
+              "loss": 3.4784029788687327,
+              "tokens": 269
+            },
+            {
+              "position": 59,
+              "loss": 3.298630990946603,
+              "tokens": 269
+            },
+            {
+              "position": 60,
+              "loss": 3.4254597465344965,
+              "tokens": 269
+            },
+            {
+              "position": 61,
+              "loss": 3.327935549406314,
+              "tokens": 269
+            },
+            {
+              "position": 62,
+              "loss": 3.5742188015980507,
+              "tokens": 268
+            },
+            {
+              "position": 63,
+              "loss": 3.2602078981363953,
+              "tokens": 268
+            },
+            {
+              "position": 64,
+              "loss": 3.5957589700484456,
+              "tokens": 268
+            },
+            {
+              "position": 65,
+              "loss": 3.64948806557316,
+              "tokens": 267
+            },
+            {
+              "position": 66,
+              "loss": 3.6590142107188477,
+              "tokens": 267
+            },
+            {
+              "position": 67,
+              "loss": 3.2759794903158697,
+              "tokens": 267
+            },
+            {
+              "position": 68,
+              "loss": 3.857412796341971,
+              "tokens": 267
+            },
+            {
+              "position": 69,
+              "loss": 3.540977978081292,
+              "tokens": 267
+            },
+            {
+              "position": 70,
+              "loss": 3.6217970999885587,
+              "tokens": 267
+            },
+            {
+              "position": 71,
+              "loss": 3.6424424016520325,
+              "tokens": 267
+            },
+            {
+              "position": 72,
+              "loss": 3.513228792822763,
+              "tokens": 267
+            },
+            {
+              "position": 73,
+              "loss": 3.875326990634761,
+              "tokens": 267
+            },
+            {
+              "position": 74,
+              "loss": 3.6898509197020797,
+              "tokens": 267
+            },
+            {
+              "position": 75,
+              "loss": 3.9884469060415633,
+              "tokens": 267
+            },
+            {
+              "position": 76,
+              "loss": 3.1859542716308478,
+              "tokens": 267
+            },
+            {
+              "position": 77,
+              "loss": 3.685742197180153,
+              "tokens": 266
+            },
+            {
+              "position": 78,
+              "loss": 3.623553323295881,
+              "tokens": 265
+            },
+            {
+              "position": 79,
+              "loss": 3.7326419938285396,
+              "tokens": 265
+            },
+            {
+              "position": 80,
+              "loss": 3.5405190107957374,
+              "tokens": 265
+            },
+            {
+              "position": 81,
+              "loss": 4.0982711908952245,
+              "tokens": 265
+            },
+            {
+              "position": 82,
+              "loss": 3.853906702545454,
+              "tokens": 265
+            },
+            {
+              "position": 83,
+              "loss": 3.7694059522646777,
+              "tokens": 265
+            },
+            {
+              "position": 84,
+              "loss": 4.147016623335064,
+              "tokens": 265
+            },
+            {
+              "position": 85,
+              "loss": 3.440159131895821,
+              "tokens": 265
+            },
+            {
+              "position": 86,
+              "loss": 4.222633992501025,
+              "tokens": 265
+            },
+            {
+              "position": 87,
+              "loss": 3.744983555685799,
+              "tokens": 265
+            },
+            {
+              "position": 88,
+              "loss": 4.021589612061122,
+              "tokens": 265
+            },
+            {
+              "position": 89,
+              "loss": 3.928288336519925,
+              "tokens": 265
+            },
+            {
+              "position": 90,
+              "loss": 4.21481553788455,
+              "tokens": 265
+            },
+            {
+              "position": 91,
+              "loss": 3.8522839420246626,
+              "tokens": 265
+            },
+            {
+              "position": 92,
+              "loss": 3.856951514729914,
+              "tokens": 265
+            },
+            {
+              "position": 93,
+              "loss": 3.880555153342913,
+              "tokens": 265
+            },
+            {
+              "position": 94,
+              "loss": 3.842272781875898,
+              "tokens": 265
+            },
+            {
+              "position": 95,
+              "loss": 3.4901947065344396,
+              "tokens": 265
+            },
+            {
+              "position": 96,
+              "loss": 3.7557611460955638,
+              "tokens": 265
+            },
+            {
+              "position": 97,
+              "loss": 3.677636184332506,
+              "tokens": 265
+            },
+            {
+              "position": 98,
+              "loss": 3.5553464183267556,
+              "tokens": 265
+            },
+            {
+              "position": 99,
+              "loss": 3.776270557533611,
+              "tokens": 264
+            },
+            {
+              "position": 100,
+              "loss": 3.9886504371057856,
+              "tokens": 264
+            },
+            {
+              "position": 101,
+              "loss": 3.261016116449327,
+              "tokens": 264
+            },
+            {
+              "position": 102,
+              "loss": 3.7425480079288267,
+              "tokens": 263
+            },
+            {
+              "position": 103,
+              "loss": 3.4430670928592466,
+              "tokens": 263
+            },
+            {
+              "position": 104,
+              "loss": 3.731390523366602,
+              "tokens": 263
+            },
+            {
+              "position": 105,
+              "loss": 3.8190841283507018,
+              "tokens": 262
+            },
+            {
+              "position": 106,
+              "loss": 3.678834183525493,
+              "tokens": 262
+            },
+            {
+              "position": 107,
+              "loss": 3.6544703636460634,
+              "tokens": 262
+            },
+            {
+              "position": 108,
+              "loss": 3.5895203101725977,
+              "tokens": 262
+            },
+            {
+              "position": 109,
+              "loss": 3.7464805900822196,
+              "tokens": 261
+            },
+            {
+              "position": 110,
+              "loss": 3.732442776818842,
+              "tokens": 261
+            },
+            {
+              "position": 111,
+              "loss": 3.471415739863312,
+              "tokens": 261
+            },
+            {
+              "position": 112,
+              "loss": 3.5743624831354897,
+              "tokens": 258
+            },
+            {
+              "position": 113,
+              "loss": 3.575712181714722,
+              "tokens": 257
+            },
+            {
+              "position": 114,
+              "loss": 3.582022352905125,
+              "tokens": 257
+            },
+            {
+              "position": 115,
+              "loss": 3.6774038744907753,
+              "tokens": 255
+            },
+            {
+              "position": 116,
+              "loss": 3.8936143903171314,
+              "tokens": 255
+            },
+            {
+              "position": 117,
+              "loss": 3.8959347159254785,
+              "tokens": 255
+            },
+            {
+              "position": 118,
+              "loss": 4.297069470555175,
+              "tokens": 255
+            },
+            {
+              "position": 119,
+              "loss": 3.93575460022571,
+              "tokens": 255
+            },
+            {
+              "position": 120,
+              "loss": 4.019514527846509,
+              "tokens": 254
+            },
+            {
+              "position": 121,
+              "loss": 3.839183886220136,
+              "tokens": 254
+            },
+            {
+              "position": 122,
+              "loss": 3.768847916908415,
+              "tokens": 253
+            },
+            {
+              "position": 123,
+              "loss": 3.645888608599466,
+              "tokens": 252
+            },
+            {
+              "position": 124,
+              "loss": 3.767903308944398,
+              "tokens": 251
+            },
+            {
+              "position": 125,
+              "loss": 3.691346907164471,
+              "tokens": 251
+            },
+            {
+              "position": 126,
+              "loss": 3.454611126198826,
+              "tokens": 249
+            },
+            {
+              "position": 127,
+              "loss": 3.7426114714289285,
+              "tokens": 249
+            },
+            {
+              "position": 128,
+              "loss": 3.8287214925212245,
+              "tokens": 248
+            },
+            {
+              "position": 129,
+              "loss": 3.789659421290121,
+              "tokens": 248
+            },
+            {
+              "position": 130,
+              "loss": 3.695055206777596,
+              "tokens": 247
+            },
+            {
+              "position": 131,
+              "loss": 3.511579892772242,
+              "tokens": 246
+            },
+            {
+              "position": 132,
+              "loss": 4.029319961703553,
+              "tokens": 245
+            },
+            {
+              "position": 133,
+              "loss": 3.6478888190522487,
+              "tokens": 245
+            },
+            {
+              "position": 134,
+              "loss": 3.781119989078553,
+              "tokens": 244
+            },
+            {
+              "position": 135,
+              "loss": 3.620290664232467,
+              "tokens": 242
+            },
+            {
+              "position": 136,
+              "loss": 4.179474572880996,
+              "tokens": 239
+            },
+            {
+              "position": 137,
+              "loss": 3.7950863983450818,
+              "tokens": 238
+            },
+            {
+              "position": 138,
+              "loss": 3.574560325356978,
+              "tokens": 237
+            },
+            {
+              "position": 139,
+              "loss": 3.317385920465498,
+              "tokens": 236
+            },
+            {
+              "position": 140,
+              "loss": 3.68548106183397,
+              "tokens": 235
+            },
+            {
+              "position": 141,
+              "loss": 3.878953559586826,
+              "tokens": 234
+            },
+            {
+              "position": 142,
+              "loss": 3.943208624664535,
+              "tokens": 234
+            },
+            {
+              "position": 143,
+              "loss": 3.5599512338128863,
+              "tokens": 234
+            },
+            {
+              "position": 144,
+              "loss": 3.7589949799430933,
+              "tokens": 234
+            },
+            {
+              "position": 145,
+              "loss": 3.7079687603624354,
+              "tokens": 231
+            },
+            {
+              "position": 146,
+              "loss": 3.7170546165869935,
+              "tokens": 230
+            },
+            {
+              "position": 147,
+              "loss": 4.112416796516954,
+              "tokens": 228
+            },
+            {
+              "position": 148,
+              "loss": 3.9634481752868247,
+              "tokens": 226
+            },
+            {
+              "position": 149,
+              "loss": 3.992132991684808,
+              "tokens": 225
+            },
+            {
+              "position": 150,
+              "loss": 3.2430584716581112,
+              "tokens": 221
+            },
+            {
+              "position": 151,
+              "loss": 3.911733456806505,
+              "tokens": 219
+            },
+            {
+              "position": 152,
+              "loss": 3.387350139008265,
+              "tokens": 219
+            },
+            {
+              "position": 153,
+              "loss": 3.819439326563189,
+              "tokens": 217
+            },
+            {
+              "position": 154,
+              "loss": 3.334861754814041,
+              "tokens": 214
+            },
+            {
+              "position": 155,
+              "loss": 3.6711226992763826,
+              "tokens": 213
+            },
+            {
+              "position": 156,
+              "loss": 3.7792373504841104,
+              "tokens": 212
+            },
+            {
+              "position": 157,
+              "loss": 3.8623505654789154,
+              "tokens": 210
+            },
+            {
+              "position": 158,
+              "loss": 3.8157929720510033,
+              "tokens": 207
+            },
+            {
+              "position": 159,
+              "loss": 3.6355353349388526,
+              "tokens": 203
+            },
+            {
+              "position": 160,
+              "loss": 3.7231505388134525,
+              "tokens": 201
+            },
+            {
+              "position": 161,
+              "loss": 4.017886904990254,
+              "tokens": 199
+            },
+            {
+              "position": 162,
+              "loss": 3.584600581595646,
+              "tokens": 199
+            },
+            {
+              "position": 163,
+              "loss": 4.2543664891711535,
+              "tokens": 199
+            },
+            {
+              "position": 164,
+              "loss": 3.8421326465343113,
+              "tokens": 199
+            },
+            {
+              "position": 165,
+              "loss": 4.217313705967163,
+              "tokens": 197
+            },
+            {
+              "position": 166,
+              "loss": 3.734387281978009,
+              "tokens": 196
+            },
+            {
+              "position": 167,
+              "loss": 3.359946235613849,
+              "tokens": 193
+            },
+            {
+              "position": 168,
+              "loss": 3.858175859247383,
+              "tokens": 190
+            },
+            {
+              "position": 169,
+              "loss": 3.583537906725356,
+              "tokens": 188
+            },
+            {
+              "position": 170,
+              "loss": 3.7709656816137875,
+              "tokens": 184
+            },
+            {
+              "position": 171,
+              "loss": 3.9162952644484386,
+              "tokens": 182
+            },
+            {
+              "position": 172,
+              "loss": 4.05320146728014,
+              "tokens": 178
+            },
+            {
+              "position": 173,
+              "loss": 3.666806736234891,
+              "tokens": 177
+            },
+            {
+              "position": 174,
+              "loss": 4.1244432059617315,
+              "tokens": 173
+            },
+            {
+              "position": 175,
+              "loss": 3.6456201444653904,
+              "tokens": 170
+            },
+            {
+              "position": 176,
+              "loss": 3.7683939027363027,
+              "tokens": 169
+            },
+            {
+              "position": 177,
+              "loss": 3.4973781898974656,
+              "tokens": 167
+            },
+            {
+              "position": 178,
+              "loss": 3.626262843247616,
+              "tokens": 165
+            },
+            {
+              "position": 179,
+              "loss": 3.8546216558617883,
+              "tokens": 158
+            },
+            {
+              "position": 180,
+              "loss": 4.366534484246926,
+              "tokens": 155
+            },
+            {
+              "position": 181,
+              "loss": 3.8251138293613716,
+              "tokens": 154
+            },
+            {
+              "position": 182,
+              "loss": 4.190722281346098,
+              "tokens": 150
+            },
+            {
+              "position": 183,
+              "loss": 3.5250735558113275,
+              "tokens": 147
+            },
+            {
+              "position": 184,
+              "loss": 3.853403042174048,
+              "tokens": 144
+            },
+            {
+              "position": 185,
+              "loss": 3.8878669545107276,
+              "tokens": 141
+            },
+            {
+              "position": 186,
+              "loss": 3.6806580589877234,
+              "tokens": 135
+            },
+            {
+              "position": 187,
+              "loss": 4.065617944029245,
+              "tokens": 132
+            },
+            {
+              "position": 188,
+              "loss": 4.428344419124977,
+              "tokens": 129
+            },
+            {
+              "position": 189,
+              "loss": 3.730796347298319,
+              "tokens": 126
+            },
+            {
+              "position": 190,
+              "loss": 3.5925448844436465,
+              "tokens": 123
+            },
+            {
+              "position": 191,
+              "loss": 4.383273104230742,
+              "tokens": 121
+            },
+            {
+              "position": 192,
+              "loss": 3.9340525145332017,
+              "tokens": 120
+            },
+            {
+              "position": 193,
+              "loss": 3.733746849884421,
+              "tokens": 118
+            },
+            {
+              "position": 194,
+              "loss": 3.6911048541944,
+              "tokens": 117
+            },
+            {
+              "position": 195,
+              "loss": 3.644572950284118,
+              "tokens": 115
+            },
+            {
+              "position": 196,
+              "loss": 3.6673505461575195,
+              "tokens": 112
+            },
+            {
+              "position": 197,
+              "loss": 3.560855901456094,
+              "tokens": 111
+            },
+            {
+              "position": 198,
+              "loss": 3.9759252788847155,
+              "tokens": 107
+            },
+            {
+              "position": 199,
+              "loss": 3.717815087700174,
+              "tokens": 105
+            },
+            {
+              "position": 200,
+              "loss": 4.084040953805122,
+              "tokens": 102
+            },
+            {
+              "position": 201,
+              "loss": 3.7432137310761027,
+              "tokens": 100
+            },
+            {
+              "position": 202,
+              "loss": 3.4669885333790442,
+              "tokens": 100
+            },
+            {
+              "position": 203,
+              "loss": 3.9287199418914995,
+              "tokens": 97
+            },
+            {
+              "position": 204,
+              "loss": 3.7853269620488086,
+              "tokens": 96
+            },
+            {
+              "position": 205,
+              "loss": 4.029163677343412,
+              "tokens": 95
+            },
+            {
+              "position": 206,
+              "loss": 3.862975533931486,
+              "tokens": 93
+            },
+            {
+              "position": 207,
+              "loss": 4.5133692835984025,
+              "tokens": 92
+            },
+            {
+              "position": 208,
+              "loss": 4.055646942867027,
+              "tokens": 91
+            },
+            {
+              "position": 209,
+              "loss": 3.929712777978249,
+              "tokens": 89
+            },
+            {
+              "position": 210,
+              "loss": 4.0654122153025,
+              "tokens": 89
+            },
+            {
+              "position": 211,
+              "loss": 3.3154804487284486,
+              "tokens": 87
+            },
+            {
+              "position": 212,
+              "loss": 3.672608555861584,
+              "tokens": 85
+            },
+            {
+              "position": 213,
+              "loss": 3.8332212290593555,
+              "tokens": 84
+            },
+            {
+              "position": 214,
+              "loss": 3.4980341757153286,
+              "tokens": 81
+            },
+            {
+              "position": 215,
+              "loss": 4.008445592114219,
+              "tokens": 81
+            },
+            {
+              "position": 216,
+              "loss": 3.798949610400133,
+              "tokens": 78
+            },
+            {
+              "position": 217,
+              "loss": 3.9998729759707854,
+              "tokens": 78
+            },
+            {
+              "position": 218,
+              "loss": 3.9472588758485823,
+              "tokens": 78
+            },
+            {
+              "position": 219,
+              "loss": 4.122919990991552,
+              "tokens": 78
+            },
+            {
+              "position": 220,
+              "loss": 3.9654539375868,
+              "tokens": 74
+            },
+            {
+              "position": 221,
+              "loss": 3.574521406880907,
+              "tokens": 74
+            },
+            {
+              "position": 222,
+              "loss": 3.2461139948831663,
+              "tokens": 72
+            },
+            {
+              "position": 223,
+              "loss": 3.79741337303239,
+              "tokens": 67
+            },
+            {
+              "position": 224,
+              "loss": 2.841129308031288,
+              "tokens": 67
+            },
+            {
+              "position": 225,
+              "loss": 3.9377879023551943,
+              "tokens": 65
+            },
+            {
+              "position": 226,
+              "loss": 4.099905337737157,
+              "tokens": 65
+            },
+            {
+              "position": 227,
+              "loss": 3.760885845034546,
+              "tokens": 63
+            },
+            {
+              "position": 228,
+              "loss": 3.668883653658052,
+              "tokens": 62
+            },
+            {
+              "position": 229,
+              "loss": 3.7284483613761803,
+              "tokens": 62
+            },
+            {
+              "position": 230,
+              "loss": 3.2141529887293774,
+              "tokens": 60
+            },
+            {
+              "position": 231,
+              "loss": 3.5426924349898,
+              "tokens": 59
+            },
+            {
+              "position": 232,
+              "loss": 4.005211608974557,
+              "tokens": 57
+            },
+            {
+              "position": 233,
+              "loss": 3.9454832138134197,
+              "tokens": 57
+            },
+            {
+              "position": 234,
+              "loss": 3.6613559635755206,
+              "tokens": 56
+            },
+            {
+              "position": 235,
+              "loss": 4.135113610316433,
+              "tokens": 56
+            },
+            {
+              "position": 236,
+              "loss": 4.109370061553948,
+              "tokens": 56
+            },
+            {
+              "position": 237,
+              "loss": 3.9814548676325514,
+              "tokens": 55
+            },
+            {
+              "position": 238,
+              "loss": 3.873912882130101,
+              "tokens": 53
+            },
+            {
+              "position": 239,
+              "loss": 3.3237295092417383,
+              "tokens": 53
+            },
+            {
+              "position": 240,
+              "loss": 4.654666057988709,
+              "tokens": 51
+            },
+            {
+              "position": 241,
+              "loss": 4.1617067199355615,
+              "tokens": 48
+            },
+            {
+              "position": 242,
+              "loss": 3.3368605659343302,
+              "tokens": 48
+            },
+            {
+              "position": 243,
+              "loss": 3.732692345501467,
+              "tokens": 48
+            },
+            {
+              "position": 244,
+              "loss": 3.519374930455039,
+              "tokens": 48
+            },
+            {
+              "position": 245,
+              "loss": 3.371552389115095,
+              "tokens": 48
+            },
+            {
+              "position": 246,
+              "loss": 4.023143219285541,
+              "tokens": 45
+            },
+            {
+              "position": 247,
+              "loss": 3.866781889103974,
+              "tokens": 45
+            },
+            {
+              "position": 248,
+              "loss": 4.417730498976177,
+              "tokens": 45
+            },
+            {
+              "position": 249,
+              "loss": 4.035813813859766,
+              "tokens": 44
+            },
+            {
+              "position": 250,
+              "loss": 3.8047471990187964,
+              "tokens": 42
+            },
+            {
+              "position": 251,
+              "loss": 3.963960648309894,
+              "tokens": 41
+            },
+            {
+              "position": 252,
+              "loss": 3.738373421314286,
+              "tokens": 41
+            },
+            {
+              "position": 253,
+              "loss": 3.77688767096005,
+              "tokens": 41
+            },
+            {
+              "position": 254,
+              "loss": 4.368616555631161,
+              "tokens": 40
+            },
+            {
+              "position": 255,
+              "loss": 2.846455250795071,
+              "tokens": 39
+            }
+          ],
+          "loss_by_document_window": {
+            "first_window": {
+              "loss": 3.5556310077692235,
+              "tokens": 48065,
+              "windows": 250,
+              "documents": 250
+            },
+            "second_window": {
+              "loss": 3.3609065025616225,
+              "tokens": 3407,
+              "windows": 32,
+              "documents": 32
+            },
+            "third_or_later": {
+              "loss": 3.070014486281183,
+              "tokens": 301,
+              "windows": 6,
+              "documents": 6
+            }
+          },
+          "loss_by_document_length": {
+            "128_to_255": {
+              "loss": 3.568644619766372,
+              "tokens": 37861,
+              "windows": 203,
+              "documents": 203
+            },
+            "256_to_511": {
+              "loss": 3.5169634170620863,
+              "tokens": 9038,
+              "windows": 54,
+              "documents": 28
+            },
+            "512_plus": {
+              "loss": 3.2751546873029884,
+              "tokens": 3373,
+              "windows": 18,
+              "documents": 6
+            },
+            "under_128": {
+              "loss": 3.551113344684273,
+              "tokens": 1501,
+              "windows": 13,
+              "documents": 13
+            }
+          },
+          "eos_prediction": {
+            "eos_target_count": 250,
+            "non_eos_target_count": 51523,
+            "mean_eos_probability_when_target_is_eos": 0.34345845395326613,
+            "mean_eos_rank_when_target_is_eos": 21.676,
+            "eos_top1_accuracy_on_eos_targets": 0.6,
+            "mean_eos_probability_on_non_eos_targets": 0.002750204884922426,
+            "note": "Teacher-forced next-token logits; rank 1 means EOS is the top logit."
+          }
+        }
+      }
+    },
+    "repaired": {
+      "path": "checkpoints/tinystories_t4_context256_repaired/latest.pt",
+      "step": 11500,
+      "splits": {
+        "train": {
+          "window_count": 11263,
+          "valid_target_tokens": 2039132,
+          "overall_loss": 3.4682539492901516,
+          "loss_by_target_position": [
+            {
+              "position": 0,
+              "loss": 1.4164547375672496,
+              "tokens": 11263
+            },
+            {
+              "position": 1,
+              "loss": 1.1725462536994287,
+              "tokens": 11236
+            },
+            {
+              "position": 2,
+              "loss": 1.3815611284825076,
+              "tokens": 11212
+            },
+            {
+              "position": 3,
+              "loss": 1.919483997393025,
+              "tokens": 11193
+            },
+            {
+              "position": 4,
+              "loss": 1.6850202512852535,
+              "tokens": 11178
+            },
+            {
+              "position": 5,
+              "loss": 1.5561939560727784,
+              "tokens": 11147
+            },
+            {
+              "position": 6,
+              "loss": 2.1711311845841177,
+              "tokens": 11133
+            },
+            {
+              "position": 7,
+              "loss": 3.1228956768229232,
+              "tokens": 11118
+            },
+            {
+              "position": 8,
+              "loss": 2.8716699409617985,
+              "tokens": 11104
+            },
+            {
+              "position": 9,
+              "loss": 2.6661502285424934,
+              "tokens": 11087
+            },
+            {
+              "position": 10,
+              "loss": 2.797017408355703,
+              "tokens": 11071
+            },
+            {
+              "position": 11,
+              "loss": 2.6228827017638707,
+              "tokens": 11055
+            },
+            {
+              "position": 12,
+              "loss": 2.8744565739392436,
+              "tokens": 11043
+            },
+            {
+              "position": 13,
+              "loss": 2.911742992593752,
+              "tokens": 11028
+            },
+            {
+              "position": 14,
+              "loss": 2.980660080760947,
+              "tokens": 11017
+            },
+            {
+              "position": 15,
+              "loss": 3.294222044547146,
+              "tokens": 11003
+            },
+            {
+              "position": 16,
+              "loss": 3.313083271433277,
+              "tokens": 10988
+            },
+            {
+              "position": 17,
+              "loss": 3.391976479938765,
+              "tokens": 10970
+            },
+            {
+              "position": 18,
+              "loss": 3.404597972553534,
+              "tokens": 10954
+            },
+            {
+              "position": 19,
+              "loss": 3.4479022748703603,
+              "tokens": 10935
+            },
+            {
+              "position": 20,
+              "loss": 3.4248239379475085,
+              "tokens": 10922
+            },
+            {
+              "position": 21,
+              "loss": 3.40987942420669,
+              "tokens": 10906
+            },
+            {
+              "position": 22,
+              "loss": 3.3232595256471718,
+              "tokens": 10897
+            },
+            {
+              "position": 23,
+              "loss": 3.2983260477936263,
+              "tokens": 10885
+            },
+            {
+              "position": 24,
+              "loss": 3.289056623519525,
+              "tokens": 10873
+            },
+            {
+              "position": 25,
+              "loss": 3.254242975129709,
+              "tokens": 10866
+            },
+            {
+              "position": 26,
+              "loss": 3.2160237589511422,
+              "tokens": 10860
+            },
+            {
+              "position": 27,
+              "loss": 3.305609298423537,
+              "tokens": 10848
+            },
+            {
+              "position": 28,
+              "loss": 3.3764990510432074,
+              "tokens": 10836
+            },
+            {
+              "position": 29,
+              "loss": 3.378402132659958,
+              "tokens": 10830
+            },
+            {
+              "position": 30,
+              "loss": 3.4027523056971214,
+              "tokens": 10821
+            },
+            {
+              "position": 31,
+              "loss": 3.417059438855046,
+              "tokens": 10806
+            },
+            {
+              "position": 32,
+              "loss": 3.451261787209444,
+              "tokens": 10793
+            },
+            {
+              "position": 33,
+              "loss": 3.4460523354403167,
+              "tokens": 10786
+            },
+            {
+              "position": 34,
+              "loss": 3.4115889044065497,
+              "tokens": 10778
+            },
+            {
+              "position": 35,
+              "loss": 3.4164277960787595,
+              "tokens": 10773
+            },
+            {
+              "position": 36,
+              "loss": 3.422808450795125,
+              "tokens": 10761
+            },
+            {
+              "position": 37,
+              "loss": 3.4079418685902056,
+              "tokens": 10755
+            },
+            {
+              "position": 38,
+              "loss": 3.3900354425793053,
+              "tokens": 10742
+            },
+            {
+              "position": 39,
+              "loss": 3.417158112574722,
+              "tokens": 10734
+            },
+            {
+              "position": 40,
+              "loss": 3.4079898544601095,
+              "tokens": 10720
+            },
+            {
+              "position": 41,
+              "loss": 3.3778342494923015,
+              "tokens": 10709
+            },
+            {
+              "position": 42,
+              "loss": 3.376208666871456,
+              "tokens": 10633
+            },
+            {
+              "position": 43,
+              "loss": 3.349683596427182,
+              "tokens": 10624
+            },
+            {
+              "position": 44,
+              "loss": 3.412800236374645,
+              "tokens": 10620
+            },
+            {
+              "position": 45,
+              "loss": 3.4071632903051707,
+              "tokens": 10614
+            },
+            {
+              "position": 46,
+              "loss": 3.3804110232352627,
+              "tokens": 10609
+            },
+            {
+              "position": 47,
+              "loss": 3.4153045056599898,
+              "tokens": 10599
+            },
+            {
+              "position": 48,
+              "loss": 3.3455903839567545,
+              "tokens": 10592
+            },
+            {
+              "position": 49,
+              "loss": 3.3798967073480224,
+              "tokens": 10589
+            },
+            {
+              "position": 50,
+              "loss": 3.4258549183745077,
+              "tokens": 10584
+            },
+            {
+              "position": 51,
+              "loss": 3.399540614427212,
+              "tokens": 10581
+            },
+            {
+              "position": 52,
+              "loss": 3.3755311531758356,
+              "tokens": 10578
+            },
+            {
+              "position": 53,
+              "loss": 3.4077877835196535,
+              "tokens": 10567
+            },
+            {
+              "position": 54,
+              "loss": 3.4634077543901736,
+              "tokens": 10562
+            },
+            {
+              "position": 55,
+              "loss": 3.4361934555698697,
+              "tokens": 10552
+            },
+            {
+              "position": 56,
+              "loss": 3.4536967655298496,
+              "tokens": 10545
+            },
+            {
+              "position": 57,
+              "loss": 3.4897614649870508,
+              "tokens": 10539
+            },
+            {
+              "position": 58,
+              "loss": 3.444631939108013,
+              "tokens": 10532
+            },
+            {
+              "position": 59,
+              "loss": 3.4554374716824947,
+              "tokens": 10528
+            },
+            {
+              "position": 60,
+              "loss": 3.508946919558428,
+              "tokens": 10527
+            },
+            {
+              "position": 61,
+              "loss": 3.47036619259937,
+              "tokens": 10521
+            },
+            {
+              "position": 62,
+              "loss": 3.54287037868182,
+              "tokens": 10519
+            },
+            {
+              "position": 63,
+              "loss": 3.5545137425263724,
+              "tokens": 10515
+            },
+            {
+              "position": 64,
+              "loss": 3.526512569629201,
+              "tokens": 10509
+            },
+            {
+              "position": 65,
+              "loss": 3.5016261647626474,
+              "tokens": 10501
+            },
+            {
+              "position": 66,
+              "loss": 3.5363041123328083,
+              "tokens": 10494
+            },
+            {
+              "position": 67,
+              "loss": 3.561632174506931,
+              "tokens": 10488
+            },
+            {
+              "position": 68,
+              "loss": 3.6223253410702623,
+              "tokens": 10482
+            },
+            {
+              "position": 69,
+              "loss": 3.596706038585983,
+              "tokens": 10474
+            },
+            {
+              "position": 70,
+              "loss": 3.510344062748916,
+              "tokens": 10468
+            },
+            {
+              "position": 71,
+              "loss": 3.5704789527093155,
+              "tokens": 10462
+            },
+            {
+              "position": 72,
+              "loss": 3.562103085405056,
+              "tokens": 10460
+            },
+            {
+              "position": 73,
+              "loss": 3.641922437972731,
+              "tokens": 10451
+            },
+            {
+              "position": 74,
+              "loss": 3.608425438861273,
+              "tokens": 10444
+            },
+            {
+              "position": 75,
+              "loss": 3.61149794945408,
+              "tokens": 10438
+            },
+            {
+              "position": 76,
+              "loss": 3.593308570516945,
+              "tokens": 10429
+            },
+            {
+              "position": 77,
+              "loss": 3.6386572546688223,
+              "tokens": 10428
+            },
+            {
+              "position": 78,
+              "loss": 3.6134665546171383,
+              "tokens": 10425
+            },
+            {
+              "position": 79,
+              "loss": 3.640152111373433,
+              "tokens": 10417
+            },
+            {
+              "position": 80,
+              "loss": 3.5789225292100477,
+              "tokens": 10412
+            },
+            {
+              "position": 81,
+              "loss": 3.603397315860883,
+              "tokens": 10405
+            },
+            {
+              "position": 82,
+              "loss": 3.6602316146790463,
+              "tokens": 10397
+            },
+            {
+              "position": 83,
+              "loss": 3.619218529621592,
+              "tokens": 10391
+            },
+            {
+              "position": 84,
+              "loss": 3.632828102913875,
+              "tokens": 10381
+            },
+            {
+              "position": 85,
+              "loss": 3.625474748613634,
+              "tokens": 10372
+            },
+            {
+              "position": 86,
+              "loss": 3.5857896484792544,
+              "tokens": 10366
+            },
+            {
+              "position": 87,
+              "loss": 3.6102767762246137,
+              "tokens": 10353
+            },
+            {
+              "position": 88,
+              "loss": 3.6470997146462816,
+              "tokens": 10347
+            },
+            {
+              "position": 89,
+              "loss": 3.6208093880090853,
+              "tokens": 10339
+            },
+            {
+              "position": 90,
+              "loss": 3.6394854449330576,
+              "tokens": 10333
+            },
+            {
+              "position": 91,
+              "loss": 3.6554721790758826,
+              "tokens": 10324
+            },
+            {
+              "position": 92,
+              "loss": 3.621642087338932,
+              "tokens": 10304
+            },
+            {
+              "position": 93,
+              "loss": 3.660376720465521,
+              "tokens": 10295
+            },
+            {
+              "position": 94,
+              "loss": 3.6605621150143817,
+              "tokens": 10289
+            },
+            {
+              "position": 95,
+              "loss": 3.6111281672247872,
+              "tokens": 10274
+            },
+            {
+              "position": 96,
+              "loss": 3.6489842915062494,
+              "tokens": 10261
+            },
+            {
+              "position": 97,
+              "loss": 3.624354695284754,
+              "tokens": 10251
+            },
+            {
+              "position": 98,
+              "loss": 3.582014845554439,
+              "tokens": 10237
+            },
+            {
+              "position": 99,
+              "loss": 3.6357256079440092,
+              "tokens": 10228
+            },
+            {
+              "position": 100,
+              "loss": 3.5790606440076584,
+              "tokens": 10213
+            },
+            {
+              "position": 101,
+              "loss": 3.6521548389430047,
+              "tokens": 10199
+            },
+            {
+              "position": 102,
+              "loss": 3.689343983939094,
+              "tokens": 10183
+            },
+            {
+              "position": 103,
+              "loss": 3.5735878123309592,
+              "tokens": 10172
+            },
+            {
+              "position": 104,
+              "loss": 3.6148211298308643,
+              "tokens": 10163
+            },
+            {
+              "position": 105,
+              "loss": 3.580474889664113,
+              "tokens": 10153
+            },
+            {
+              "position": 106,
+              "loss": 3.5762451363429655,
+              "tokens": 10139
+            },
+            {
+              "position": 107,
+              "loss": 3.5816618808344414,
+              "tokens": 10127
+            },
+            {
+              "position": 108,
+              "loss": 3.6226658090753086,
+              "tokens": 10113
+            },
+            {
+              "position": 109,
+              "loss": 3.6072126244771296,
+              "tokens": 10105
+            },
+            {
+              "position": 110,
+              "loss": 3.607983984984181,
+              "tokens": 10091
+            },
+            {
+              "position": 111,
+              "loss": 3.5914288615869263,
+              "tokens": 10076
+            },
+            {
+              "position": 112,
+              "loss": 3.6806663464247587,
+              "tokens": 10059
+            },
+            {
+              "position": 113,
+              "loss": 3.6547076057593344,
+              "tokens": 10039
+            },
+            {
+              "position": 114,
+              "loss": 3.663101640954813,
+              "tokens": 10026
+            },
+            {
+              "position": 115,
+              "loss": 3.589280911199421,
+              "tokens": 10008
+            },
+            {
+              "position": 116,
+              "loss": 3.6369522312044356,
+              "tokens": 9994
+            },
+            {
+              "position": 117,
+              "loss": 3.701397378750764,
+              "tokens": 9972
+            },
+            {
+              "position": 118,
+              "loss": 3.6137218815109833,
+              "tokens": 9952
+            },
+            {
+              "position": 119,
+              "loss": 3.685299920560827,
+              "tokens": 9927
+            },
+            {
+              "position": 120,
+              "loss": 3.635854565337353,
+              "tokens": 9910
+            },
+            {
+              "position": 121,
+              "loss": 3.6510800403895947,
+              "tokens": 9890
+            },
+            {
+              "position": 122,
+              "loss": 3.640296738227297,
+              "tokens": 9874
+            },
+            {
+              "position": 123,
+              "loss": 3.651511551776947,
+              "tokens": 9855
+            },
+            {
+              "position": 124,
+              "loss": 3.658521373224086,
+              "tokens": 9827
+            },
+            {
+              "position": 125,
+              "loss": 3.654161571690608,
+              "tokens": 9793
+            },
+            {
+              "position": 126,
+              "loss": 3.665816780266356,
+              "tokens": 9763
+            },
+            {
+              "position": 127,
+              "loss": 3.6503122300957354,
+              "tokens": 9742
+            },
+            {
+              "position": 128,
+              "loss": 3.68120077152969,
+              "tokens": 9718
+            },
+            {
+              "position": 129,
+              "loss": 3.598809908998425,
+              "tokens": 9688
+            },
+            {
+              "position": 130,
+              "loss": 3.620502062152678,
+              "tokens": 9674
+            },
+            {
+              "position": 131,
+              "loss": 3.646622454396356,
+              "tokens": 9642
+            },
+            {
+              "position": 132,
+              "loss": 3.7067311830476144,
+              "tokens": 9593
+            },
+            {
+              "position": 133,
+              "loss": 3.6240547599325295,
+              "tokens": 9561
+            },
+            {
+              "position": 134,
+              "loss": 3.6850426013518387,
+              "tokens": 9525
+            },
+            {
+              "position": 135,
+              "loss": 3.691771652908016,
+              "tokens": 9487
+            },
+            {
+              "position": 136,
+              "loss": 3.719857264581363,
+              "tokens": 9444
+            },
+            {
+              "position": 137,
+              "loss": 3.6777378059457444,
+              "tokens": 9409
+            },
+            {
+              "position": 138,
+              "loss": 3.6935980825332435,
+              "tokens": 9364
+            },
+            {
+              "position": 139,
+              "loss": 3.6423143540424654,
+              "tokens": 9325
+            },
+            {
+              "position": 140,
+              "loss": 3.670591691267543,
+              "tokens": 9269
+            },
+            {
+              "position": 141,
+              "loss": 3.6449800345185945,
+              "tokens": 9223
+            },
+            {
+              "position": 142,
+              "loss": 3.6915876477659677,
+              "tokens": 9166
+            },
+            {
+              "position": 143,
+              "loss": 3.6470463002838653,
+              "tokens": 9113
+            },
+            {
+              "position": 144,
+              "loss": 3.7008272535719615,
+              "tokens": 9052
+            },
+            {
+              "position": 145,
+              "loss": 3.7046655599053544,
+              "tokens": 8997
+            },
+            {
+              "position": 146,
+              "loss": 3.676879505474255,
+              "tokens": 8953
+            },
+            {
+              "position": 147,
+              "loss": 3.670917677437191,
+              "tokens": 8890
+            },
+            {
+              "position": 148,
+              "loss": 3.663698864110485,
+              "tokens": 8818
+            },
+            {
+              "position": 149,
+              "loss": 3.7514460951854613,
+              "tokens": 8767
+            },
+            {
+              "position": 150,
+              "loss": 3.6656922485876358,
+              "tokens": 8700
+            },
+            {
+              "position": 151,
+              "loss": 3.6938383583929104,
+              "tokens": 8633
+            },
+            {
+              "position": 152,
+              "loss": 3.638370055928333,
+              "tokens": 8571
+            },
+            {
+              "position": 153,
+              "loss": 3.6267047742796406,
+              "tokens": 8500
+            },
+            {
+              "position": 154,
+              "loss": 3.7028893610778995,
+              "tokens": 8423
+            },
+            {
+              "position": 155,
+              "loss": 3.633918721411639,
+              "tokens": 8342
+            },
+            {
+              "position": 156,
+              "loss": 3.682867771693496,
+              "tokens": 8258
+            },
+            {
+              "position": 157,
+              "loss": 3.689261049990742,
+              "tokens": 8198
+            },
+            {
+              "position": 158,
+              "loss": 3.663639710052313,
+              "tokens": 8096
+            },
+            {
+              "position": 159,
+              "loss": 3.6402142771569137,
+              "tokens": 8010
+            },
+            {
+              "position": 160,
+              "loss": 3.6356453606492782,
+              "tokens": 7925
+            },
+            {
+              "position": 161,
+              "loss": 3.6638733921720665,
+              "tokens": 7845
+            },
+            {
+              "position": 162,
+              "loss": 3.68277675862186,
+              "tokens": 7753
+            },
+            {
+              "position": 163,
+              "loss": 3.6920359652260695,
+              "tokens": 7665
+            },
+            {
+              "position": 164,
+              "loss": 3.716506056812932,
+              "tokens": 7563
+            },
+            {
+              "position": 165,
+              "loss": 3.7387226271282183,
+              "tokens": 7469
+            },
+            {
+              "position": 166,
+              "loss": 3.7121981780800684,
+              "tokens": 7387
+            },
+            {
+              "position": 167,
+              "loss": 3.649222491087534,
+              "tokens": 7303
+            },
+            {
+              "position": 168,
+              "loss": 3.76637273927346,
+              "tokens": 7208
+            },
+            {
+              "position": 169,
+              "loss": 3.7232094368515414,
+              "tokens": 7127
+            },
+            {
+              "position": 170,
+              "loss": 3.663933327205242,
+              "tokens": 7030
+            },
+            {
+              "position": 171,
+              "loss": 3.619310575787118,
+              "tokens": 6942
+            },
+            {
+              "position": 172,
+              "loss": 3.676365866268514,
+              "tokens": 6853
+            },
+            {
+              "position": 173,
+              "loss": 3.740721723192825,
+              "tokens": 6747
+            },
+            {
+              "position": 174,
+              "loss": 3.6585556167636826,
+              "tokens": 6646
+            },
+            {
+              "position": 175,
+              "loss": 3.635674430292759,
+              "tokens": 6555
+            },
+            {
+              "position": 176,
+              "loss": 3.6950409418118326,
+              "tokens": 6489
+            },
+            {
+              "position": 177,
+              "loss": 3.6632285656723966,
+              "tokens": 6415
+            },
+            {
+              "position": 178,
+              "loss": 3.714464104095321,
+              "tokens": 6317
+            },
+            {
+              "position": 179,
+              "loss": 3.7061099027431714,
+              "tokens": 6214
+            },
+            {
+              "position": 180,
+              "loss": 3.684995354719898,
+              "tokens": 6133
+            },
+            {
+              "position": 181,
+              "loss": 3.6551514677356556,
+              "tokens": 6062
+            },
+            {
+              "position": 182,
+              "loss": 3.704687734543683,
+              "tokens": 5974
+            },
+            {
+              "position": 183,
+              "loss": 3.6989863286442226,
+              "tokens": 5871
+            },
+            {
+              "position": 184,
+              "loss": 3.6737896208596994,
+              "tokens": 5781
+            },
+            {
+              "position": 185,
+              "loss": 3.768314286195498,
+              "tokens": 5676
+            },
+            {
+              "position": 186,
+              "loss": 3.7320490205446535,
+              "tokens": 5579
+            },
+            {
+              "position": 187,
+              "loss": 3.6663322178012665,
+              "tokens": 5477
+            },
+            {
+              "position": 188,
+              "loss": 3.677241050448135,
+              "tokens": 5400
+            },
+            {
+              "position": 189,
+              "loss": 3.7035126775319904,
+              "tokens": 5288
+            },
+            {
+              "position": 190,
+              "loss": 3.801418698901846,
+              "tokens": 5212
+            },
+            {
+              "position": 191,
+              "loss": 3.6555019943051756,
+              "tokens": 5131
+            },
+            {
+              "position": 192,
+              "loss": 3.7367561606056667,
+              "tokens": 5032
+            },
+            {
+              "position": 193,
+              "loss": 3.6918980748475683,
+              "tokens": 4946
+            },
+            {
+              "position": 194,
+              "loss": 3.6438671522106585,
+              "tokens": 4854
+            },
+            {
+              "position": 195,
+              "loss": 3.65866369196522,
+              "tokens": 4771
+            },
+            {
+              "position": 196,
+              "loss": 3.614837091649447,
+              "tokens": 4695
+            },
+            {
+              "position": 197,
+              "loss": 3.737167765409928,
+              "tokens": 4612
+            },
+            {
+              "position": 198,
+              "loss": 3.685961970890229,
+              "tokens": 4540
+            },
+            {
+              "position": 199,
+              "loss": 3.718128332324424,
+              "tokens": 4452
+            },
+            {
+              "position": 200,
+              "loss": 3.7265306134614162,
+              "tokens": 4391
+            },
+            {
+              "position": 201,
+              "loss": 3.7625118824807826,
+              "tokens": 4310
+            },
+            {
+              "position": 202,
+              "loss": 3.6438549954206283,
+              "tokens": 4236
+            },
+            {
+              "position": 203,
+              "loss": 3.6907001555637824,
+              "tokens": 4151
+            },
+            {
+              "position": 204,
+              "loss": 3.6342981324994517,
+              "tokens": 4078
+            },
+            {
+              "position": 205,
+              "loss": 3.7049101159496782,
+              "tokens": 3994
+            },
+            {
+              "position": 206,
+              "loss": 3.600905307053154,
+              "tokens": 3916
+            },
+            {
+              "position": 207,
+              "loss": 3.631556063853049,
+              "tokens": 3834
+            },
+            {
+              "position": 208,
+              "loss": 3.6940666475773236,
+              "tokens": 3760
+            },
+            {
+              "position": 209,
+              "loss": 3.6508265058944036,
+              "tokens": 3688
+            },
+            {
+              "position": 210,
+              "loss": 3.593827634540531,
+              "tokens": 3621
+            },
+            {
+              "position": 211,
+              "loss": 3.7152526378858983,
+              "tokens": 3553
+            },
+            {
+              "position": 212,
+              "loss": 3.6265225995940433,
+              "tokens": 3490
+            },
+            {
+              "position": 213,
+              "loss": 3.6691628514956545,
+              "tokens": 3432
+            },
+            {
+              "position": 214,
+              "loss": 3.7072554002434024,
+              "tokens": 3381
+            },
+            {
+              "position": 215,
+              "loss": 3.5978013063161924,
+              "tokens": 3329
+            },
+            {
+              "position": 216,
+              "loss": 3.6342074477560944,
+              "tokens": 3272
+            },
+            {
+              "position": 217,
+              "loss": 3.7143763503949674,
+              "tokens": 3206
+            },
+            {
+              "position": 218,
+              "loss": 3.7710599073778917,
+              "tokens": 3145
+            },
+            {
+              "position": 219,
+              "loss": 3.593721735991784,
+              "tokens": 3091
+            },
+            {
+              "position": 220,
+              "loss": 3.680257941691257,
+              "tokens": 3040
+            },
+            {
+              "position": 221,
+              "loss": 3.6979411110853557,
+              "tokens": 2993
+            },
+            {
+              "position": 222,
+              "loss": 3.714395477070002,
+              "tokens": 2945
+            },
+            {
+              "position": 223,
+              "loss": 3.5324125378922018,
+              "tokens": 2894
+            },
+            {
+              "position": 224,
+              "loss": 3.7086743488431964,
+              "tokens": 2833
+            },
+            {
+              "position": 225,
+              "loss": 3.6084343628733158,
+              "tokens": 2781
+            },
+            {
+              "position": 226,
+              "loss": 3.6741922362688477,
+              "tokens": 2746
+            },
+            {
+              "position": 227,
+              "loss": 3.5814251962714065,
+              "tokens": 2693
+            },
+            {
+              "position": 228,
+              "loss": 3.531443425391029,
+              "tokens": 2639
+            },
+            {
+              "position": 229,
+              "loss": 3.532874291030295,
+              "tokens": 2591
+            },
+            {
+              "position": 230,
+              "loss": 3.589364266289949,
+              "tokens": 2545
+            },
+            {
+              "position": 231,
+              "loss": 3.5358429476465,
+              "tokens": 2506
+            },
+            {
+              "position": 232,
+              "loss": 3.6067042022251212,
+              "tokens": 2476
+            },
+            {
+              "position": 233,
+              "loss": 3.6621749668400128,
+              "tokens": 2429
+            },
+            {
+              "position": 234,
+              "loss": 3.4575793214248436,
+              "tokens": 2396
+            },
+            {
+              "position": 235,
+              "loss": 3.5845236065521084,
+              "tokens": 2350
+            },
+            {
+              "position": 236,
+              "loss": 3.5456466025498607,
+              "tokens": 2309
+            },
+            {
+              "position": 237,
+              "loss": 3.6288584808116626,
+              "tokens": 2282
+            },
+            {
+              "position": 238,
+              "loss": 3.71945861231737,
+              "tokens": 2248
+            },
+            {
+              "position": 239,
+              "loss": 3.6803965619011545,
+              "tokens": 2215
+            },
+            {
+              "position": 240,
+              "loss": 3.58225615413653,
+              "tokens": 2183
+            },
+            {
+              "position": 241,
+              "loss": 3.648211956394094,
+              "tokens": 2145
+            },
+            {
+              "position": 242,
+              "loss": 3.5011070928257926,
+              "tokens": 2119
+            },
+            {
+              "position": 243,
+              "loss": 3.49507002152648,
+              "tokens": 2094
+            },
+            {
+              "position": 244,
+              "loss": 3.5425285064143446,
+              "tokens": 2065
+            },
+            {
+              "position": 245,
+              "loss": 3.500602128044006,
+              "tokens": 2033
+            },
+            {
+              "position": 246,
+              "loss": 3.5388366624356746,
+              "tokens": 2010
+            },
+            {
+              "position": 247,
+              "loss": 3.685874041241269,
+              "tokens": 1983
+            },
+            {
+              "position": 248,
+              "loss": 3.401393687045831,
+              "tokens": 1954
+            },
+            {
+              "position": 249,
+              "loss": 3.5788374736223854,
+              "tokens": 1917
+            },
+            {
+              "position": 250,
+              "loss": 3.7049058982139385,
+              "tokens": 1893
+            },
+            {
+              "position": 251,
+              "loss": 3.4395116562921553,
+              "tokens": 1875
+            },
+            {
+              "position": 252,
+              "loss": 3.570185755746887,
+              "tokens": 1848
+            },
+            {
+              "position": 253,
+              "loss": 3.3399471377483114,
+              "tokens": 1822
+            },
+            {
+              "position": 254,
+              "loss": 3.5387907194091364,
+              "tokens": 1810
+            },
+            {
+              "position": 255,
+              "loss": 3.4824129018345675,
+              "tokens": 1784
+            }
+          ],
+          "loss_by_document_window": {
+            "first_window": {
+              "loss": 3.475338863689261,
+              "tokens": 1844329,
+              "windows": 9500,
+              "documents": 9500
+            },
+            "second_window": {
+              "loss": 3.402594633020337,
+              "tokens": 171611,
+              "windows": 1515,
+              "documents": 1515
+            },
+            "third_or_later": {
+              "loss": 3.3906818052413916,
+              "tokens": 23192,
+              "windows": 248,
+              "documents": 225
+            }
+          },
+          "loss_by_document_length": {
+            "128_to_255": {
+              "loss": 3.492367975416706,
+              "tokens": 1399650,
+              "windows": 7525,
+              "documents": 7525
+            },
+            "256_to_511": {
+              "loss": 3.4456732407467356,
+              "tokens": 452934,
+              "windows": 2614,
+              "documents": 1328
+            },
+            "512_plus": {
+              "loss": 3.3393594309313914,
+              "tokens": 140438,
+              "windows": 706,
+              "documents": 229
+            },
+            "under_128": {
+              "loss": 3.3506669040564936,
+              "tokens": 46110,
+              "windows": 418,
+              "documents": 418
+            }
+          },
+          "eos_prediction": {
+            "eos_target_count": 9500,
+            "non_eos_target_count": 2029632,
+            "mean_eos_probability_when_target_is_eos": 0.37964377148919987,
+            "mean_eos_rank_when_target_is_eos": 4.002736842105263,
+            "eos_top1_accuracy_on_eos_targets": 0.624,
+            "mean_eos_probability_on_non_eos_targets": 0.002996809487747792,
+            "note": "Teacher-forced next-token logits; rank 1 means EOS is the top logit."
+          }
+        },
+        "validation": {
+          "window_count": 288,
+          "valid_target_tokens": 51773,
+          "overall_loss": 3.4604969133362,
+          "loss_by_target_position": [
+            {
+              "position": 0,
+              "loss": 1.2910678427045543,
+              "tokens": 288
+            },
+            {
+              "position": 1,
+              "loss": 0.9536698680709709,
+              "tokens": 286
+            },
+            {
+              "position": 2,
+              "loss": 1.124878458473571,
+              "tokens": 286
+            },
+            {
+              "position": 3,
+              "loss": 1.74059554705253,
+              "tokens": 286
+            },
+            {
+              "position": 4,
+              "loss": 1.558471198473777,
+              "tokens": 286
+            },
+            {
+              "position": 5,
+              "loss": 1.4782369134726223,
+              "tokens": 286
+            },
+            {
+              "position": 6,
+              "loss": 2.1082640445807526,
+              "tokens": 285
+            },
+            {
+              "position": 7,
+              "loss": 3.4130548247149295,
+              "tokens": 284
+            },
+            {
+              "position": 8,
+              "loss": 2.963661956448927,
+              "tokens": 282
+            },
+            {
+              "position": 9,
+              "loss": 2.7347926806050835,
+              "tokens": 282
+            },
+            {
+              "position": 10,
+              "loss": 2.7079148808269635,
+              "tokens": 282
+            },
+            {
+              "position": 11,
+              "loss": 2.241787354362772,
+              "tokens": 282
+            },
+            {
+              "position": 12,
+              "loss": 2.9354179190828447,
+              "tokens": 282
+            },
+            {
+              "position": 13,
+              "loss": 2.519057486405152,
+              "tokens": 281
+            },
+            {
+              "position": 14,
+              "loss": 2.960474313047857,
+              "tokens": 281
+            },
+            {
+              "position": 15,
+              "loss": 3.507323827607776,
+              "tokens": 281
+            },
+            {
+              "position": 16,
+              "loss": 3.45289178166101,
+              "tokens": 281
+            },
+            {
+              "position": 17,
+              "loss": 3.578794818755995,
+              "tokens": 281
+            },
+            {
+              "position": 18,
+              "loss": 3.3558945562158313,
+              "tokens": 280
+            },
+            {
+              "position": 19,
+              "loss": 3.232005941867828,
+              "tokens": 280
+            },
+            {
+              "position": 20,
+              "loss": 3.5528816052845547,
+              "tokens": 280
+            },
+            {
+              "position": 21,
+              "loss": 3.141207613689559,
+              "tokens": 280
+            },
+            {
+              "position": 22,
+              "loss": 2.986916004759925,
+              "tokens": 280
+            },
+            {
+              "position": 23,
+              "loss": 3.150340299095426,
+              "tokens": 280
+            },
+            {
+              "position": 24,
+              "loss": 3.099603220553381,
+              "tokens": 279
+            },
+            {
+              "position": 25,
+              "loss": 3.3027572230198903,
+              "tokens": 279
+            },
+            {
+              "position": 26,
+              "loss": 3.1001525728506,
+              "tokens": 279
+            },
+            {
+              "position": 27,
+              "loss": 3.4074331910806746,
+              "tokens": 279
+            },
+            {
+              "position": 28,
+              "loss": 3.0287130778446953,
+              "tokens": 277
+            },
+            {
+              "position": 29,
+              "loss": 3.4444291703537484,
+              "tokens": 277
+            },
+            {
+              "position": 30,
+              "loss": 3.1203914422919783,
+              "tokens": 276
+            },
+            {
+              "position": 31,
+              "loss": 3.27185662155566,
+              "tokens": 276
+            },
+            {
+              "position": 32,
+              "loss": 3.289051432609558,
+              "tokens": 275
+            },
+            {
+              "position": 33,
+              "loss": 3.2339252213998275,
+              "tokens": 275
+            },
+            {
+              "position": 34,
+              "loss": 3.5308273282364335,
+              "tokens": 274
+            },
+            {
+              "position": 35,
+              "loss": 3.39352390322372,
+              "tokens": 274
+            },
+            {
+              "position": 36,
+              "loss": 3.614833325256795,
+              "tokens": 273
+            },
+            {
+              "position": 37,
+              "loss": 3.718850293875614,
+              "tokens": 273
+            },
+            {
+              "position": 38,
+              "loss": 3.043487072427631,
+              "tokens": 273
+            },
+            {
+              "position": 39,
+              "loss": 3.2481524996897755,
+              "tokens": 272
+            },
+            {
+              "position": 40,
+              "loss": 3.4972823235918495,
+              "tokens": 272
+            },
+            {
+              "position": 41,
+              "loss": 3.336063343660418,
+              "tokens": 271
+            },
+            {
+              "position": 42,
+              "loss": 3.103125432760513,
+              "tokens": 271
+            },
+            {
+              "position": 43,
+              "loss": 3.0612716762782024,
+              "tokens": 271
+            },
+            {
+              "position": 44,
+              "loss": 3.3100083683689583,
+              "tokens": 271
+            },
+            {
+              "position": 45,
+              "loss": 3.3432416041692097,
+              "tokens": 270
+            },
+            {
+              "position": 46,
+              "loss": 3.116373101207945,
+              "tokens": 270
+            },
+            {
+              "position": 47,
+              "loss": 3.865516284660057,
+              "tokens": 270
+            },
+            {
+              "position": 48,
+              "loss": 3.256915337951095,
+              "tokens": 270
+            },
+            {
+              "position": 49,
+              "loss": 3.432383753635265,
+              "tokens": 270
+            },
+            {
+              "position": 50,
+              "loss": 3.289704308686433,
+              "tokens": 270
+            },
+            {
+              "position": 51,
+              "loss": 3.5266327425285624,
+              "tokens": 270
+            },
+            {
+              "position": 52,
+              "loss": 3.4339066938117697,
+              "tokens": 270
+            },
+            {
+              "position": 53,
+              "loss": 3.398069535361396,
+              "tokens": 270
+            },
+            {
+              "position": 54,
+              "loss": 3.2371216782817136,
+              "tokens": 270
+            },
+            {
+              "position": 55,
+              "loss": 3.589409911191022,
+              "tokens": 270
+            },
+            {
+              "position": 56,
+              "loss": 3.437826858184956,
+              "tokens": 270
+            },
+            {
+              "position": 57,
+              "loss": 3.3080396111569885,
+              "tokens": 269
+            },
+            {
+              "position": 58,
+              "loss": 3.392456516457313,
+              "tokens": 269
+            },
+            {
+              "position": 59,
+              "loss": 3.1910091137797414,
+              "tokens": 269
+            },
+            {
+              "position": 60,
+              "loss": 3.2925930862976274,
+              "tokens": 269
+            },
+            {
+              "position": 61,
+              "loss": 3.2294944360796847,
+              "tokens": 269
+            },
+            {
+              "position": 62,
+              "loss": 3.466238356348294,
+              "tokens": 268
+            },
+            {
+              "position": 63,
+              "loss": 3.118688900968922,
+              "tokens": 268
+            },
+            {
+              "position": 64,
+              "loss": 3.4440367162338834,
+              "tokens": 268
+            },
+            {
+              "position": 65,
+              "loss": 3.551778712969148,
+              "tokens": 267
+            },
+            {
+              "position": 66,
+              "loss": 3.5625807497831765,
+              "tokens": 267
+            },
+            {
+              "position": 67,
+              "loss": 3.202483112892408,
+              "tokens": 267
+            },
+            {
+              "position": 68,
+              "loss": 3.727146378393923,
+              "tokens": 267
+            },
+            {
+              "position": 69,
+              "loss": 3.4598168201660844,
+              "tokens": 267
+            },
+            {
+              "position": 70,
+              "loss": 3.492791445514236,
+              "tokens": 267
+            },
+            {
+              "position": 71,
+              "loss": 3.5400657475217896,
+              "tokens": 267
+            },
+            {
+              "position": 72,
+              "loss": 3.4376170862926525,
+              "tokens": 267
+            },
+            {
+              "position": 73,
+              "loss": 3.775552811247579,
+              "tokens": 267
+            },
+            {
+              "position": 74,
+              "loss": 3.611794927146997,
+              "tokens": 267
+            },
+            {
+              "position": 75,
+              "loss": 3.897352006551478,
+              "tokens": 267
+            },
+            {
+              "position": 76,
+              "loss": 3.111381672741322,
+              "tokens": 267
+            },
+            {
+              "position": 77,
+              "loss": 3.615922308505926,
+              "tokens": 266
+            },
+            {
+              "position": 78,
+              "loss": 3.490788274441125,
+              "tokens": 265
+            },
+            {
+              "position": 79,
+              "loss": 3.6190929583783418,
+              "tokens": 265
+            },
+            {
+              "position": 80,
+              "loss": 3.4838362819743605,
+              "tokens": 265
+            },
+            {
+              "position": 81,
+              "loss": 4.02452557401837,
+              "tokens": 265
+            },
+            {
+              "position": 82,
+              "loss": 3.752348474286637,
+              "tokens": 265
+            },
+            {
+              "position": 83,
+              "loss": 3.653762648353037,
+              "tokens": 265
+            },
+            {
+              "position": 84,
+              "loss": 4.004512758974759,
+              "tokens": 265
+            },
+            {
+              "position": 85,
+              "loss": 3.3130057757755496,
+              "tokens": 265
+            },
+            {
+              "position": 86,
+              "loss": 4.065848780578038,
+              "tokens": 265
+            },
+            {
+              "position": 87,
+              "loss": 3.5837234775975064,
+              "tokens": 265
+            },
+            {
+              "position": 88,
+              "loss": 3.9094403176937464,
+              "tokens": 265
+            },
+            {
+              "position": 89,
+              "loss": 3.827955149254709,
+              "tokens": 265
+            },
+            {
+              "position": 90,
+              "loss": 4.112510175525017,
+              "tokens": 265
+            },
+            {
+              "position": 91,
+              "loss": 3.751793377804306,
+              "tokens": 265
+            },
+            {
+              "position": 92,
+              "loss": 3.699143995428985,
+              "tokens": 265
+            },
+            {
+              "position": 93,
+              "loss": 3.73674326426578,
+              "tokens": 265
+            },
+            {
+              "position": 94,
+              "loss": 3.6745752289610087,
+              "tokens": 265
+            },
+            {
+              "position": 95,
+              "loss": 3.425193963185796,
+              "tokens": 265
+            },
+            {
+              "position": 96,
+              "loss": 3.6551040186072297,
+              "tokens": 265
+            },
+            {
+              "position": 97,
+              "loss": 3.5878887860280164,
+              "tokens": 265
+            },
+            {
+              "position": 98,
+              "loss": 3.4393433831772713,
+              "tokens": 265
+            },
+            {
+              "position": 99,
+              "loss": 3.695504179506591,
+              "tokens": 264
+            },
+            {
+              "position": 100,
+              "loss": 3.894573930538062,
+              "tokens": 264
+            },
+            {
+              "position": 101,
+              "loss": 3.18486229623809,
+              "tokens": 264
+            },
+            {
+              "position": 102,
+              "loss": 3.6614322399458503,
+              "tokens": 263
+            },
+            {
+              "position": 103,
+              "loss": 3.3797948650534164,
+              "tokens": 263
+            },
+            {
+              "position": 104,
+              "loss": 3.6427349971727727,
+              "tokens": 263
+            },
+            {
+              "position": 105,
+              "loss": 3.70742776284691,
+              "tokens": 262
+            },
+            {
+              "position": 106,
+              "loss": 3.64166447361007,
+              "tokens": 262
+            },
+            {
+              "position": 107,
+              "loss": 3.602024578866158,
+              "tokens": 262
+            },
+            {
+              "position": 108,
+              "loss": 3.4805610364175026,
+              "tokens": 262
+            },
+            {
+              "position": 109,
+              "loss": 3.601684363865761,
+              "tokens": 261
+            },
+            {
+              "position": 110,
+              "loss": 3.6330610344693124,
+              "tokens": 261
+            },
+            {
+              "position": 111,
+              "loss": 3.3979442210946504,
+              "tokens": 261
+            },
+            {
+              "position": 112,
+              "loss": 3.510919031246688,
+              "tokens": 258
+            },
+            {
+              "position": 113,
+              "loss": 3.511243424758837,
+              "tokens": 257
+            },
+            {
+              "position": 114,
+              "loss": 3.5241733093669905,
+              "tokens": 257
+            },
+            {
+              "position": 115,
+              "loss": 3.600644058339736,
+              "tokens": 255
+            },
+            {
+              "position": 116,
+              "loss": 3.796926002876431,
+              "tokens": 255
+            },
+            {
+              "position": 117,
+              "loss": 3.7839234090318867,
+              "tokens": 255
+            },
+            {
+              "position": 118,
+              "loss": 4.15000529943728,
+              "tokens": 255
+            },
+            {
+              "position": 119,
+              "loss": 3.823411324444939,
+              "tokens": 255
+            },
+            {
+              "position": 120,
+              "loss": 3.909802931500232,
+              "tokens": 254
+            },
+            {
+              "position": 121,
+              "loss": 3.7299977353238685,
+              "tokens": 254
+            },
+            {
+              "position": 122,
+              "loss": 3.699346712926631,
+              "tokens": 253
+            },
+            {
+              "position": 123,
+              "loss": 3.5601648404484703,
+              "tokens": 252
+            },
+            {
+              "position": 124,
+              "loss": 3.7330297502388516,
+              "tokens": 251
+            },
+            {
+              "position": 125,
+              "loss": 3.6089826588967884,
+              "tokens": 251
+            },
+            {
+              "position": 126,
+              "loss": 3.344926150448351,
+              "tokens": 249
+            },
+            {
+              "position": 127,
+              "loss": 3.6284990052142776,
+              "tokens": 249
+            },
+            {
+              "position": 128,
+              "loss": 3.693044723041596,
+              "tokens": 248
+            },
+            {
+              "position": 129,
+              "loss": 3.6867042150228255,
+              "tokens": 248
+            },
+            {
+              "position": 130,
+              "loss": 3.583551567093081,
+              "tokens": 247
+            },
+            {
+              "position": 131,
+              "loss": 3.4204784698057464,
+              "tokens": 246
+            },
+            {
+              "position": 132,
+              "loss": 3.942641124919969,
+              "tokens": 245
+            },
+            {
+              "position": 133,
+              "loss": 3.5744193266849127,
+              "tokens": 245
+            },
+            {
+              "position": 134,
+              "loss": 3.685228823638353,
+              "tokens": 244
+            },
+            {
+              "position": 135,
+              "loss": 3.5074167771280305,
+              "tokens": 242
+            },
+            {
+              "position": 136,
+              "loss": 4.039267391589895,
+              "tokens": 239
+            },
+            {
+              "position": 137,
+              "loss": 3.660619486780728,
+              "tokens": 238
+            },
+            {
+              "position": 138,
+              "loss": 3.4897543850830335,
+              "tokens": 237
+            },
+            {
+              "position": 139,
+              "loss": 3.24963361567865,
+              "tokens": 236
+            },
+            {
+              "position": 140,
+              "loss": 3.597240463216254,
+              "tokens": 235
+            },
+            {
+              "position": 141,
+              "loss": 3.7866955563032,
+              "tokens": 234
+            },
+            {
+              "position": 142,
+              "loss": 3.8534355708676524,
+              "tokens": 234
+            },
+            {
+              "position": 143,
+              "loss": 3.487155347298353,
+              "tokens": 234
+            },
+            {
+              "position": 144,
+              "loss": 3.6900900428175416,
+              "tokens": 234
+            },
+            {
+              "position": 145,
+              "loss": 3.670689553409428,
+              "tokens": 231
+            },
+            {
+              "position": 146,
+              "loss": 3.6517139195181105,
+              "tokens": 230
+            },
+            {
+              "position": 147,
+              "loss": 4.06531432218719,
+              "tokens": 228
+            },
+            {
+              "position": 148,
+              "loss": 3.935050565584571,
+              "tokens": 226
+            },
+            {
+              "position": 149,
+              "loss": 3.933856267399258,
+              "tokens": 225
+            },
+            {
+              "position": 150,
+              "loss": 3.185670462129343,
+              "tokens": 221
+            },
+            {
+              "position": 151,
+              "loss": 3.8060396755939205,
+              "tokens": 219
+            },
+            {
+              "position": 152,
+              "loss": 3.2894089962249478,
+              "tokens": 219
+            },
+            {
+              "position": 153,
+              "loss": 3.7348369947776265,
+              "tokens": 217
+            },
+            {
+              "position": 154,
+              "loss": 3.2667545225018655,
+              "tokens": 214
+            },
+            {
+              "position": 155,
+              "loss": 3.6220826515009708,
+              "tokens": 213
+            },
+            {
+              "position": 156,
+              "loss": 3.7171882978587782,
+              "tokens": 212
+            },
+            {
+              "position": 157,
+              "loss": 3.788265986101968,
+              "tokens": 210
+            },
+            {
+              "position": 158,
+              "loss": 3.720830530180159,
+              "tokens": 207
+            },
+            {
+              "position": 159,
+              "loss": 3.5861491606056948,
+              "tokens": 203
+            },
+            {
+              "position": 160,
+              "loss": 3.6747705337976044,
+              "tokens": 201
+            },
+            {
+              "position": 161,
+              "loss": 3.9218352153972167,
+              "tokens": 199
+            },
+            {
+              "position": 162,
+              "loss": 3.474510757318094,
+              "tokens": 199
+            },
+            {
+              "position": 163,
+              "loss": 4.136588510879357,
+              "tokens": 199
+            },
+            {
+              "position": 164,
+              "loss": 3.7343299609033305,
+              "tokens": 199
+            },
+            {
+              "position": 165,
+              "loss": 4.159565258298429,
+              "tokens": 197
+            },
+            {
+              "position": 166,
+              "loss": 3.644720709825657,
+              "tokens": 196
+            },
+            {
+              "position": 167,
+              "loss": 3.264430667709202,
+              "tokens": 193
+            },
+            {
+              "position": 168,
+              "loss": 3.818882885026304,
+              "tokens": 190
+            },
+            {
+              "position": 169,
+              "loss": 3.5409238062640456,
+              "tokens": 188
+            },
+            {
+              "position": 170,
+              "loss": 3.682755458371147,
+              "tokens": 184
+            },
+            {
+              "position": 171,
+              "loss": 3.8102461649821353,
+              "tokens": 182
+            },
+            {
+              "position": 172,
+              "loss": 3.9796224558788738,
+              "tokens": 178
+            },
+            {
+              "position": 173,
+              "loss": 3.6289238710861422,
+              "tokens": 177
+            },
+            {
+              "position": 174,
+              "loss": 4.06820849367455,
+              "tokens": 173
+            },
+            {
+              "position": 175,
+              "loss": 3.598140982319327,
+              "tokens": 170
+            },
+            {
+              "position": 176,
+              "loss": 3.709496640242063,
+              "tokens": 169
+            },
+            {
+              "position": 177,
+              "loss": 3.4507299602187858,
+              "tokens": 167
+            },
+            {
+              "position": 178,
+              "loss": 3.5837862955801416,
+              "tokens": 165
+            },
+            {
+              "position": 179,
+              "loss": 3.7993367844838883,
+              "tokens": 158
+            },
+            {
+              "position": 180,
+              "loss": 4.282579677482887,
+              "tokens": 155
+            },
+            {
+              "position": 181,
+              "loss": 3.731117940211499,
+              "tokens": 154
+            },
+            {
+              "position": 182,
+              "loss": 4.075661057842274,
+              "tokens": 150
+            },
+            {
+              "position": 183,
+              "loss": 3.4110244384326904,
+              "tokens": 147
+            },
+            {
+              "position": 184,
+              "loss": 3.7245271971656218,
+              "tokens": 144
+            },
+            {
+              "position": 185,
+              "loss": 3.825316725761121,
+              "tokens": 141
+            },
+            {
+              "position": 186,
+              "loss": 3.623361904863958,
+              "tokens": 135
+            },
+            {
+              "position": 187,
+              "loss": 3.9245463517127614,
+              "tokens": 132
+            },
+            {
+              "position": 188,
+              "loss": 4.284381390022215,
+              "tokens": 129
+            },
+            {
+              "position": 189,
+              "loss": 3.6132988629360048,
+              "tokens": 126
+            },
+            {
+              "position": 190,
+              "loss": 3.550692599917936,
+              "tokens": 123
+            },
+            {
+              "position": 191,
+              "loss": 4.251765972761484,
+              "tokens": 121
+            },
+            {
+              "position": 192,
+              "loss": 3.875088979303837,
+              "tokens": 120
+            },
+            {
+              "position": 193,
+              "loss": 3.6792853576904636,
+              "tokens": 118
+            },
+            {
+              "position": 194,
+              "loss": 3.6446743665151615,
+              "tokens": 117
+            },
+            {
+              "position": 195,
+              "loss": 3.5804805265820545,
+              "tokens": 115
+            },
+            {
+              "position": 196,
+              "loss": 3.6477542395337617,
+              "tokens": 112
+            },
+            {
+              "position": 197,
+              "loss": 3.495963747873231,
+              "tokens": 111
+            },
+            {
+              "position": 198,
+              "loss": 3.856305748633344,
+              "tokens": 107
+            },
+            {
+              "position": 199,
+              "loss": 3.5853515196148127,
+              "tokens": 105
+            },
+            {
+              "position": 200,
+              "loss": 3.991104824509581,
+              "tokens": 102
+            },
+            {
+              "position": 201,
+              "loss": 3.691743483408354,
+              "tokens": 100
+            },
+            {
+              "position": 202,
+              "loss": 3.33241391510237,
+              "tokens": 100
+            },
+            {
+              "position": 203,
+              "loss": 3.828597380866095,
+              "tokens": 97
+            },
+            {
+              "position": 204,
+              "loss": 3.7310284981504083,
+              "tokens": 96
+            },
+            {
+              "position": 205,
+              "loss": 3.9483712493196914,
+              "tokens": 95
+            },
+            {
+              "position": 206,
+              "loss": 3.8351271668429017,
+              "tokens": 93
+            },
+            {
+              "position": 207,
+              "loss": 4.428928048714347,
+              "tokens": 92
+            },
+            {
+              "position": 208,
+              "loss": 3.932058356292955,
+              "tokens": 91
+            },
+            {
+              "position": 209,
+              "loss": 3.7579867276415397,
+              "tokens": 89
+            },
+            {
+              "position": 210,
+              "loss": 3.9348052987891635,
+              "tokens": 89
+            },
+            {
+              "position": 211,
+              "loss": 3.2120858119993376,
+              "tokens": 87
+            },
+            {
+              "position": 212,
+              "loss": 3.6276094565661077,
+              "tokens": 85
+            },
+            {
+              "position": 213,
+              "loss": 3.729704219493128,
+              "tokens": 84
+            },
+            {
+              "position": 214,
+              "loss": 3.405090357809339,
+              "tokens": 81
+            },
+            {
+              "position": 215,
+              "loss": 3.788335011869577,
+              "tokens": 81
+            },
+            {
+              "position": 216,
+              "loss": 3.6567873565766673,
+              "tokens": 78
+            },
+            {
+              "position": 217,
+              "loss": 3.865631726057006,
+              "tokens": 78
+            },
+            {
+              "position": 218,
+              "loss": 3.8912000137900646,
+              "tokens": 78
+            },
+            {
+              "position": 219,
+              "loss": 4.021975807021731,
+              "tokens": 78
+            },
+            {
+              "position": 220,
+              "loss": 3.8510919607974388,
+              "tokens": 74
+            },
+            {
+              "position": 221,
+              "loss": 3.398968751768808,
+              "tokens": 74
+            },
+            {
+              "position": 222,
+              "loss": 3.1949568709565535,
+              "tokens": 72
+            },
+            {
+              "position": 223,
+              "loss": 3.748299974670161,
+              "tokens": 67
+            },
+            {
+              "position": 224,
+              "loss": 2.7769719665286257,
+              "tokens": 67
+            },
+            {
+              "position": 225,
+              "loss": 3.8804178114120775,
+              "tokens": 65
+            },
+            {
+              "position": 226,
+              "loss": 3.934208291195906,
+              "tokens": 65
+            },
+            {
+              "position": 227,
+              "loss": 3.635516245228549,
+              "tokens": 63
+            },
+            {
+              "position": 228,
+              "loss": 3.6123113875547723,
+              "tokens": 62
+            },
+            {
+              "position": 229,
+              "loss": 3.706592222029764,
+              "tokens": 62
+            },
+            {
+              "position": 230,
+              "loss": 3.1932452825208504,
+              "tokens": 60
+            },
+            {
+              "position": 231,
+              "loss": 3.48686048615787,
+              "tokens": 59
+            },
+            {
+              "position": 232,
+              "loss": 3.965409249590154,
+              "tokens": 57
+            },
+            {
+              "position": 233,
+              "loss": 3.902224797624768,
+              "tokens": 57
+            },
+            {
+              "position": 234,
+              "loss": 3.61623560251402,
+              "tokens": 56
+            },
+            {
+              "position": 235,
+              "loss": 4.112110950838542,
+              "tokens": 56
+            },
+            {
+              "position": 236,
+              "loss": 4.080991019020855,
+              "tokens": 56
+            },
+            {
+              "position": 237,
+              "loss": 3.823864801058715,
+              "tokens": 55
+            },
+            {
+              "position": 238,
+              "loss": 3.7221084388921843,
+              "tokens": 53
+            },
+            {
+              "position": 239,
+              "loss": 3.2087725960772553,
+              "tokens": 53
+            },
+            {
+              "position": 240,
+              "loss": 4.597963063155904,
+              "tokens": 51
+            },
+            {
+              "position": 241,
+              "loss": 4.1157424318759395,
+              "tokens": 48
+            },
+            {
+              "position": 242,
+              "loss": 3.3011922906152904,
+              "tokens": 48
+            },
+            {
+              "position": 243,
+              "loss": 3.7022666412619096,
+              "tokens": 48
+            },
+            {
+              "position": 244,
+              "loss": 3.4759530873561744,
+              "tokens": 48
+            },
+            {
+              "position": 245,
+              "loss": 3.3168364514907203,
+              "tokens": 48
+            },
+            {
+              "position": 246,
+              "loss": 3.9523413194550407,
+              "tokens": 45
+            },
+            {
+              "position": 247,
+              "loss": 3.8050139563882515,
+              "tokens": 45
+            },
+            {
+              "position": 248,
+              "loss": 4.376271422041787,
+              "tokens": 45
+            },
+            {
+              "position": 249,
+              "loss": 3.972523041746833,
+              "tokens": 44
+            },
+            {
+              "position": 250,
+              "loss": 3.7491259812599136,
+              "tokens": 42
+            },
+            {
+              "position": 251,
+              "loss": 3.9423908772991925,
+              "tokens": 41
+            },
+            {
+              "position": 252,
+              "loss": 3.717291000685314,
+              "tokens": 41
+            },
+            {
+              "position": 253,
+              "loss": 3.723322220061474,
+              "tokens": 41
+            },
+            {
+              "position": 254,
+              "loss": 4.293106244457886,
+              "tokens": 40
+            },
+            {
+              "position": 255,
+              "loss": 2.826964802466906,
+              "tokens": 39
+            }
+          ],
+          "loss_by_document_window": {
+            "first_window": {
+              "loss": 3.4733972077809674,
+              "tokens": 48065,
+              "windows": 250,
+              "documents": 250
+            },
+            "second_window": {
+              "loss": 3.3170840134885187,
+              "tokens": 3407,
+              "windows": 32,
+              "documents": 32
+            },
+            "third_or_later": {
+              "loss": 3.0238012681371744,
+              "tokens": 301,
+              "windows": 6,
+              "documents": 6
+            }
+          },
+          "loss_by_document_length": {
+            "128_to_255": {
+              "loss": 3.4759022922857934,
+              "tokens": 37861,
+              "windows": 203,
+              "documents": 203
+            },
+            "256_to_511": {
+              "loss": 3.473500206924746,
+              "tokens": 9038,
+              "windows": 54,
+              "documents": 28
+            },
+            "512_plus": {
+              "loss": 3.2336444229885974,
+              "tokens": 3373,
+              "windows": 18,
+              "documents": 6
+            },
+            "under_128": {
+              "loss": 3.5033924120573263,
+              "tokens": 1501,
+              "windows": 13,
+              "documents": 13
+            }
+          },
+          "eos_prediction": {
+            "eos_target_count": 250,
+            "non_eos_target_count": 51523,
+            "mean_eos_probability_when_target_is_eos": 0.3855386486053467,
+            "mean_eos_rank_when_target_is_eos": 2.596,
+            "eos_top1_accuracy_on_eos_targets": 0.66,
+            "mean_eos_probability_on_non_eos_targets": 0.003014527082956881,
+            "note": "Teacher-forced next-token logits; rank 1 means EOS is the top logit."
+          }
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Position loss is diagnostic, not proof of an architecture defect.",
+    "Teacher-forced EOS metrics do not alone explain free-running generation.",
+    "Punctuation categories are surface heuristics, not semantic quality scores.",
+    "Test data is not accessed."
+  ]
+}
