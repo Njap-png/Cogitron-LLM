@@ -4,7 +4,7 @@
 **Integration branch:** `integration/pr14-20`
 **Base:** `origin/pr-20` (`3278420`)
 **Worktree:** `C:\Users\ADMIN\Projects\Cogitron-LLM`
-**Status:** Software fixes complete for the audited PR #14–#20 surface; **166 tests pass**.
+**Status:** Core software fixes and added CLI/dashboard regression coverage are passing in GitHub Actions; real-data training and release validation remain outstanding.
 The integration branch was pushed to GitHub and validated by CI. Nothing was merged into `main`, released, or trained on real data.
 
 ## 1. Scope and constraints
@@ -22,11 +22,11 @@ The integration branch was pushed to GitHub and validated by CI. Nothing was mer
 
 | Area | Status | Evidence |
 |---|---|---|
-| Software completion | **Complete for audited areas** | 7 code/test commits, 27 files, +863/−70 lines; 166 tests pass |
+| Software completion | **Core audited areas covered** | Generation, training, evaluation, export, tokenizer, data audit, CLI, dashboard API/jobs regression tests; CI matrix green |
 | Training infrastructure | **Ready for CPU/small-scale runs** | Loop intervals, RNG restore, empty-target evaluation, dataset windows hardened |
 | Model training | **Not started** | No CUDA; `torch 2.15.0+cpu`; no approved GPU budget or real corpus run |
 | Evaluation | **Logic verified; real held-out run pending** | Synthetic tensor/loader tests pass; no real checkpoint evaluated end-to-end |
-| Release readiness | **Code-review ready; not release ready** | Draft validation PR #21 open; integration branch pushed; no merge, HF upload, or trained model artifacts |
+| Release readiness | **Not release ready** | Draft validation PR #21 open; integration branch pushed; no merge, HF upload, or trained model artifacts |
 
 ## 3. Baseline and environment
 
