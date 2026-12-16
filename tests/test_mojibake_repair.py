@@ -14,6 +14,12 @@ def test_repairs_known_quote_and_apostrophe_sequences():
     assert marker_count(targeted_repair(source)) == 0
 
 
+def test_repairs_opening_single_quotes_before_generic_quote_prefix():
+    source = "She said, â€˜Help me!â€™"
+    assert targeted_repair(source) == "She said, ‘Help me!’"
+    assert marker_count(targeted_repair(source)) == 0
+
+
 def test_repairs_dash_and_ellipsis_without_touching_other_text():
     source = "Waitâ€¦ this is true â€“ really!"
     assert targeted_repair(source) == "Wait… this is true – really!"
