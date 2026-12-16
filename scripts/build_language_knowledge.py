@@ -32,6 +32,10 @@ WORDNET_ATTRIBUTION = (
 
 def fetch(url: str, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.is_file() and destination.stat().st_size > 0:
+        print(f"Using cached source: {destination}", flush=True)
+        return destination
+    print(f"Downloading: {url}", flush=True)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=90) as response:
         with destination.open("wb") as output:
@@ -332,7 +336,8 @@ def main() -> int:
     if args.include_wordnet:
         if not re.fullmatch(r"\d{4}\+?", args.wordnet_version):
             parser.error("WordNet version must look like 2025 or 2025+.")
-        url = WORDNET_URL.format(version=args.wordnet_version)
+        url_version = args.wordnet_version.replace("+", "-plus")
+        url = WORDNET_URL.format(version=url_version)
         wordnet_path = fetch(
             url,
             args.cache_dir / f"english-wordnet-{args.wordnet_version}.xml.gz",
