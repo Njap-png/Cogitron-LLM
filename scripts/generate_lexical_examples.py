@@ -28,6 +28,16 @@ def clean_list(value: Any) -> list[str]:
     return sorted(cleaned, key=lambda v: (v.casefold(), v))
 
 
+def clean_relation_terms(value: Any) -> list[str]:
+    """Deduplicate relation terms case-insensitively without splitting punctuation."""
+    terms = clean_list(value)
+    unique: dict[str, str] = {}
+    for term in terms:
+        key = " ".join(term.casefold().split())
+        unique.setdefault(key, term)
+    return list(unique.values())
+
+
 def _usage_kind(example: str) -> str:
     """Describe source form without pretending every example is a sentence."""
     return "sentence" if example.rstrip().endswith((".", "!", "?")) else "phrase_or_fragment"
@@ -53,7 +63,8 @@ def make_examples(row: dict[str, Any]) -> list[dict[str, Any]]:
         ("usage", f"What source example illustrates the use of '{word}'?", item, _usage_kind(item))
         for item in examples
     )
-    synonyms, antonyms = clean_list(row.get("synonyms")), clean_list(row.get("antonyms"))
+    synonyms = clean_relation_terms(row.get("synonyms"))
+    antonyms = clean_relation_terms(row.get("antonyms"))
     if synonyms:
         candidates.append((
             "synonym", f"Give synonyms for '{word}' in the sense: {definition}",
@@ -79,6 +90,10 @@ def make_examples(row: dict[str, Any]) -> list[dict[str, Any]]:
         }
         if usage_kind is not None:
             item["usage_example_kind"] = usage_kind
+        if task == "synonym":
+            item["relation_terms"] = synonyms
+        elif task == "antonym":
+            item["relation_terms"] = antonyms
         output.append(item)
     return output
 
