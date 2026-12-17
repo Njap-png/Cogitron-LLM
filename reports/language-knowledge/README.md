@@ -67,3 +67,19 @@ Generated examples are CC BY 4.0 source-derived derivatives. Retain attribution 
 ## Generated lexical example quality audit
 
 Run `python scripts/audit_lexical_examples.py` after generating the CC BY 4.0 lexical examples. The audit checks row structure, unique IDs, split labels, lemma isolation, source allowlisting, licence and attribution consistency, and reports distributions by task, source and split. It also computes conservative heuristic review flags for suspicious definitions, usage examples and relation lists. A deterministic stratified sample is written to `reports/language-knowledge/lexical_example_review_sample.jsonl`; the machine-readable report is `reports/language-knowledge/lexical_example_quality_audit.json`. Heuristic flags are not semantic judgements: manually inspect the sample, especially whether synonyms/antonyms fit the intended sense and usage sentences are grammatical and use the word correctly. This audit does not modify generated examples, source shards, TinyStories or checkpoints, and does not start training.
+
+
+## Lexical example quality improvements
+
+The lexical example generator preserves source usage examples verbatim. It does not require every WordNet example to contain the exact headword or end in sentence punctuation: source examples may be inflected, multiword, or phrase fragments. Each usage record carries `usage_example_kind` (`sentence` or `phrase_or_fragment`) and uses a prompt that accurately describes the source example rather than claiming it is a newly constructed sentence.
+
+The quality audit uses conservative circular-definition checks so ordinary definitions such as "Possess means to have or own something" are not incorrectly flagged merely because the headword appears at the beginning. Relation prompts explicitly include the intended definition/sense. The audit reports usage-example kinds and checks that relation examples retain sense context. Automated flags are not semantic approval; manual review remains required before training.
+
+Regenerate and audit with:
+
+```bash
+python scripts/generate_lexical_examples.py
+python scripts/audit_lexical_examples.py
+```
+
+The audit and review sample are written to `reports/language-knowledge/lexical_example_quality_audit.json` and `reports/language-knowledge/lexical_example_review_sample.jsonl`. The generation report is written to `data/lexical_examples_cc_by_4.0/generation_report.json`. When publishing to a Hugging Face dataset repository, preserve these paths or document any deliberate relocation. Keep the existing published dataset as an immutable baseline until a regenerated version has passed tests, structural audit, licence checks, and human review.
