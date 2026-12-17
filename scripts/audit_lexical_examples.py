@@ -38,9 +38,13 @@ def _quality_flags(row: dict[str, Any]) -> list[str]:
         flags.append("very_short_response")
     if len(response) > 1200:
         flags.append("very_long_response")
-    if isinstance(word, str) and len(word.strip()) >= 4 and task == "definition":
-        if _contains_word(response, word.strip()):
-            flags.append("possibly_circular_definition")
+    if (
+        isinstance(word, str)
+        and len(word.strip()) >= 4
+        and task == "definition"
+        and _contains_word(response, word.strip())
+    ):
+        flags.append("possibly_circular_definition")
     if task == "usage":
         if isinstance(word, str) and word.strip() and not _contains_word(response, word.strip()):
             flags.append("usage_missing_target_word")
