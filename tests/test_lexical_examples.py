@@ -94,6 +94,40 @@ def test_evaluator_reports_metrics_coverage_and_unanswered(tmp_path):
     assert report["exact_match"] == 1.0 and report["token_f1"] == 1.0
 
 
+def test_evaluator_relation_scoring_ignores_answer_order(tmp_path):
+    items = make_examples(row())
+    synonym = next(x for x in items if x["task"] == "synonym")
+    synonym = {**synonym, "split": "test"}
+    gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
+    _write_jsonl(gold, [synonym])
+    _write_jsonl(pred, [{
+        "example_id": synonym["example_id"],
+        "prediction_terms": ["brilliant", "shining"],
+    }])
+    report = evaluate_predictions(gold, pred)
+    assert report["exact_match"] == 1.0
+    assert report["relation_metrics"]["set_exact_match"] == 1.0
+    assert report["relation_metrics"]["precision"] == 1.0
+    assert report["relation_metrics"]["recall"] == 1.0
+    assert report["relation_metrics"]["f1"] == 1.0
+
+
+def test_evaluator_relation_scoring_partial_predictions(tmp_path):
+    items = make_examples(row())
+    synonym = {**next(x for x in items if x["task"] == "synonym"), "split": "test"}
+    gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
+    _write_jsonl(gold, [synonym])
+    _write_jsonl(pred, [{
+        "example_id": synonym["example_id"],
+        "prediction_terms": ["shining", "sparkling"],
+    }])
+    report = evaluate_predictions(gold, pred)
+    assert report["relation_metrics"]["set_exact_match"] == 0.0
+    assert report["relation_metrics"]["precision"] == 0.5
+    assert report["relation_metrics"]["recall"] == 0.5
+    assert report["relation_metrics"]["f1"] == 0.5
+
+
 def test_evaluator_rejects_unknown_id(tmp_path):
     items = [{**make_examples(row())[0], "split": "test"}]
     gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
