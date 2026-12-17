@@ -147,7 +147,7 @@ def test_structured_relation_terms_preserve_commas_and_avoid_substring_false_pos
 def test_structured_relation_terms_detect_casefolded_duplicates():
     row = {
         "task": "synonym",
-        "word": "AM",
+        "word": "period before noon",
         "response": "AM, am",
         "relation_terms": ["AM", "am"],
         "definition": "The period before noon.",
