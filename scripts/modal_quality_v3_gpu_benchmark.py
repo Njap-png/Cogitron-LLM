@@ -82,6 +82,7 @@ def run_benchmark() -> dict[str, Any]:
     from huggingface_hub import HfApi, hf_hub_download
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    started = time.monotonic()
     token = os.environ["HF_TOKEN"]
     api = HfApi(token=token)
     gold_path = Path(
@@ -138,7 +139,6 @@ def run_benchmark() -> dict[str, Any]:
     if not isinstance(context_length, int) or context_length <= MAX_NEW_TOKENS:
         raise ValueError("Model context length is incompatible with generation.")
 
-    started = time.monotonic()
     newly_completed = 0
     for row in rows:
         example_id = row["example_id"]
