@@ -191,7 +191,7 @@ def audit_examples(
     flagged_sample_path = output_dir / "lexical_example_flagged_review.jsonl"
     with flagged_sample_path.open("w", encoding="utf-8") as stream:
         for serialized in flagged_review_rows:
-            stream.write(serialized + "\\n")
+            stream.write(serialized + "\n")
 
     report = {
         "status": "passed" if not structural_errors else "failed",
