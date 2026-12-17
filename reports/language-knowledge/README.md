@@ -45,3 +45,13 @@ The script writes a machine-readable audit to `reports/language-knowledge/kaikki
 - `data/language_knowledge/data_manifest.json`
 
 Never concatenate dictionary rows into TinyStories. Keep source boundaries, review samples and licence compatibility, and evaluate definition, usage, synonym and held-out vocabulary tasks separately. Preserve all current checkpoints.
+
+## Lexical quality audit and sense organization
+
+Run a review-oriented audit and organize the deduplicated Kaikki derivative by normalized lemma and part of speech:
+
+```bash
+python scripts/prepare_kaikki_lexicon.py
+```
+
+The default input is the deduplicated Kaikki shard. The output is `wiktionary_organized_senses_research.jsonl`; the report is `reports/language-knowledge/kaikki_lexical_quality_report.json`. This pass keeps different parts of speech, definitions, sources, source URLs, attribution and licences separate. Distinct senses are retained; equivalent case-insensitive definitions are represented together with all source rows and variants. Quality checks flag missing/oversized fields, placeholder or very short definitions, control characters, missing provenance, and malformed optional field types. Flags are review signals only: rows are not silently deleted. The organized output remains `training_eligible: false`; this is a research preparation step, not authorization to train or redistribute share-alike material.
