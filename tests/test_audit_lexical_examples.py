@@ -167,7 +167,7 @@ def test_short_structured_abbreviation_is_not_flagged():
 
 
 def test_generator_deduplicates_relation_terms_case_insensitively():
-    from importlib.util import spec_from_file_location, module_from_spec
+    from importlib.util import module_from_spec, spec_from_file_location
 
     generator_path = (
         Path(__file__).resolve().parents[1]
