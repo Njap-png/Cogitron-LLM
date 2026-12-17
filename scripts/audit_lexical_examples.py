@@ -26,9 +26,23 @@ def _contains_word(text: str, word: str) -> bool:
     return bool(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text, re.IGNORECASE))
 
 
+def _definition_is_circular(row: dict[str, Any]) -> bool:
+    """Conservative check: flag explicit self-definitions, not normal headwords."""
+    word = str(row.get("word", "")).strip()
+    response = str(row.get("response", "")).strip()
+    if not word or not response:
+        return False
+    escaped = re.escape(word)
+    patterns = (
+        rf"^{escaped}\s+(?:means?|refers?\s+to)\s+{escaped}[.!?]?$",
+        rf"^{escaped}\s+is\s+(?:the\s+)?{escaped}[.!?]?$",
+        rf"^{escaped}\s*[:=]\s*{escaped}[.!?]?$",
+    )
+    return any(re.fullmatch(pattern, response, re.IGNORECASE) for pattern in patterns)
+
+
 def _quality_flags(row: dict[str, Any]) -> list[str]:
     flags = []
-    word = row.get("word", "")
     response = row.get("response", "")
     task = row.get("task")
     if not isinstance(response, str) or not response.strip():
@@ -38,26 +52,25 @@ def _quality_flags(row: dict[str, Any]) -> list[str]:
         flags.append("very_short_response")
     if len(response) > 1200:
         flags.append("very_long_response")
-    if (
-        isinstance(word, str)
-        and len(word.strip()) >= 4
-        and task == "definition"
-        and _contains_word(response, word.strip())
-    ):
-        flags.append("possibly_circular_definition")
+    if task == "definition" and _definition_is_circular(row):
+        flags.append("explicitly_circular_definition")
     if task == "usage":
-        if isinstance(word, str) and word.strip() and not _contains_word(response, word.strip()):
-            flags.append("usage_missing_target_word")
-        if not response.endswith((".", "!", "?")):
-            flags.append("usage_missing_terminal_punctuation")
+        kind = row.get("usage_example_kind")
+        inferred = "sentence" if response.endswith((".", "!", "?")) else "phrase_or_fragment"
+        if kind not in {"sentence", "phrase_or_fragment"}:
+            flags.append("usage_kind_missing_or_invalid")
+        elif kind != inferred:
+            flags.append("usage_kind_mismatch")
     if task in {"synonym", "antonym"}:
         terms = [part.strip().casefold() for part in response.split(",") if part.strip()]
         if not terms:
             flags.append("empty_relation_list")
         if len(terms) != len(set(terms)):
             flags.append("duplicate_relation_terms")
-        if isinstance(word, str) and word.strip().casefold() in terms:
+        if isinstance(row.get("word"), str) and row["word"].strip().casefold() in terms:
             flags.append("relation_contains_target_word")
+        if not row.get("definition"):
+            flags.append("relation_missing_sense_context")
     return flags
 
 
@@ -67,15 +80,9 @@ def audit_examples(
     if sample_per_stratum < 1:
         raise ValueError("sample_per_stratum must be at least 1")
     output_dir.mkdir(parents=True, exist_ok=True)
-    totals = Counter()
-    by_split = Counter()
-    by_task = Counter()
-    by_source = Counter()
-    by_task_split = Counter()
-    by_task_source = Counter()
-    flags = Counter()
-    flagged_rows = 0
-    ids: set[str] = set()
+    totals, by_split, by_task, by_source = Counter(), Counter(), Counter(), Counter()
+    by_task_split, by_task_source, flags, usage_kinds = Counter(), Counter(), Counter(), Counter()
+    flagged_rows, ids = 0, set()
     lemma_splits: dict[str, str] = {}
     samples: dict[tuple[str, str, str], list[tuple[int, str]]] = defaultdict(list)
     structural_errors = []
@@ -98,14 +105,12 @@ def audit_examples(
                     structural_errors.append(f"{path}:{line_no}: row is not an object")
                     continue
 
-                required = ("example_id", "task", "prompt", "response", "word",
+                required = ("example_id", "task", "prompt", "response", "word", "definition",
                             "source", "source_url", "license", "attribution", "split")
                 missing = [key for key in required if not row.get(key)]
                 if missing:
                     totals["missing_required_fields"] += 1
-                    structural_errors.append(
-                        f"{path}:{line_no}: missing {','.join(missing)}"
-                    )
+                    structural_errors.append(f"{path}:{line_no}: missing {','.join(missing)}")
                 example_id = row.get("example_id")
                 if isinstance(example_id, str):
                     if example_id in ids:
@@ -133,9 +138,14 @@ def audit_examples(
                 if task not in TASKS:
                     totals["unknown_tasks"] += 1
                     structural_errors.append(f"{path}:{line_no}: unknown task {task}")
+                if task in {"synonym", "antonym"} and not row.get("definition"):
+                    totals["relation_missing_sense_context"] += 1
+                    structural_errors.append(f"{path}:{line_no}: relation lacks sense context")
+                if task == "usage":
+                    usage_kinds[str(row.get("usage_example_kind", "missing"))] += 1
                 word = row.get("word")
                 if isinstance(word, str) and word.strip():
-                    lemma = word.casefold()
+                    lemma = " ".join(word.casefold().split())
                     previous = lemma_splits.setdefault(lemma, split)
                     if previous != split:
                         totals["cross_split_lemmas"] += 1
@@ -146,7 +156,6 @@ def audit_examples(
                 by_source[str(source)] += 1
                 by_task_split[f"{task}|{split}"] += 1
                 by_task_source[f"{task}|{source}"] += 1
-
                 row_flags = _quality_flags(row)
                 if row_flags:
                     flagged_rows += 1
@@ -175,43 +184,39 @@ def audit_examples(
 
     report = {
         "status": "passed" if not structural_errors else "failed",
-        "input_dir": str(input_dir),
-        "total_examples": totals["rows"],
-        "unique_ids": len(ids),
-        "unique_lemmas": len(lemma_splits),
+        "input_dir": str(input_dir), "total_examples": totals["rows"],
+        "unique_ids": len(ids), "unique_lemmas": len(lemma_splits),
         "structural_counts": dict(sorted(totals.items())),
         "examples_by_split": dict(sorted(by_split.items())),
         "examples_by_task": dict(sorted(by_task.items())),
         "examples_by_source": dict(sorted(by_source.items())),
         "examples_by_task_and_split": dict(sorted(by_task_split.items())),
         "examples_by_task_and_source": dict(sorted(by_task_source.items())),
+        "usage_example_kinds": dict(sorted(usage_kinds.items())),
         "heuristic_quality_flags": dict(sorted(flags.items())),
         "heuristic_flagged_rows": flagged_rows,
         "review_sample_per_task_split_source_stratum": sample_per_stratum,
-        "review_sample_strata": {
-            "|".join(key): len(value) for key, value in sorted(samples.items())
-        },
+        "review_sample_strata": {"|".join(key): len(value) for key, value in sorted(samples.items())},
         "review_sample_file": str(sample_path),
         "structural_errors_preview": structural_errors[:100],
         "semantic_quality_note": (
-            "Automated heuristics are review signals, not semantic validation. "
-            "Inspect the stratified sample manually, especially relation correctness "
-            "and whether usage sentences express the intended sense."
+            "Automated checks are review signals, not semantic validation. "
+            "Usage source text is preserved verbatim and classified as a sentence or phrase/fragment; "
+            "lack of exact lemma surface form or terminal punctuation is not automatically an error. "
+            "Manually review grammaticality, sense fit, definition informativeness, and relation correctness."
         ),
     }
-    report_path = output_dir / "lexical_example_quality_audit.json"
-    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
-                           encoding="utf-8")
+    (output_dir / "lexical_example_quality_audit.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return report
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-dir", type=Path,
-                        default=Path("data/lexical_examples_cc_by_4.0"))
-    parser.add_argument("--output-dir", type=Path,
-                        default=Path("reports/language-knowledge"))
+    parser.add_argument("--input-dir", type=Path, default=Path("data/lexical_examples_cc_by_4.0"))
+    parser.add_argument("--output-dir", type=Path, default=Path("reports/language-knowledge"))
     parser.add_argument("--sample-per-stratum", type=int, default=40)
     args = parser.parse_args()
     report = audit_examples(args.input_dir, args.output_dir, args.sample_per_stratum)
