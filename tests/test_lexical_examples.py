@@ -76,27 +76,51 @@ def test_requires_expected_attribution(tmp_path):
     assert report["rejections"]["unexpected_attribution"] == 1
 
 
-def test_evaluator_reports_metrics_and_unanswered(tmp_path):
+def _write_jsonl(path, rows):
+    path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
+
+
+def test_evaluator_reports_metrics_coverage_and_unanswered(tmp_path):
     items = make_examples(row())
     test_items = [{**x, "split": "test"} for x in items[:2]]
     gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
-    gold.write_text("".join(json.dumps(x) + "\n" for x in test_items), encoding="utf-8")
-    pred.write_text(
-        json.dumps({"example_id": test_items[0]["example_id"], "prediction": test_items[0]["response"]}) + "\n",
-        encoding="utf-8",
-    )
+    _write_jsonl(gold, test_items)
+    _write_jsonl(pred, [{"example_id": test_items[0]["example_id"], "prediction": test_items[0]["response"]}])
     report = evaluate_predictions(gold, pred)
+    assert report["status"] == "passed"
+    assert report["evaluation_status"] == "incomplete"
     assert report["predictions"] == 1 and report["unanswered"] == 1
+    assert report["coverage"] == 0.5
     assert report["exact_match"] == 1.0 and report["token_f1"] == 1.0
 
 
 def test_evaluator_rejects_unknown_id(tmp_path):
     items = [{**make_examples(row())[0], "split": "test"}]
     gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
-    gold.write_text(json.dumps(items[0]) + "\n", encoding="utf-8")
-    pred.write_text(json.dumps({"example_id": "unknown", "prediction": "x"}) + "\n", encoding="utf-8")
+    _write_jsonl(gold, items)
+    _write_jsonl(pred, [{"example_id": "unknown", "prediction": "x"}])
     with pytest.raises(ValueError, match="Unknown prediction ID"):
         evaluate_predictions(gold, pred)
+
+
+def test_evaluator_rejects_duplicate_gold_ids(tmp_path):
+    item = {**make_examples(row())[0], "split": "test"}
+    gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
+    _write_jsonl(gold, [item, item])
+    _write_jsonl(pred, [])
+    with pytest.raises(ValueError, match="Duplicate gold ID"):
+        evaluate_predictions(gold, pred)
+
+
+def test_evaluator_marks_zero_predictions_incomplete(tmp_path):
+    item = {**make_examples(row())[0], "split": "test"}
+    gold, pred = tmp_path / "gold.jsonl", tmp_path / "pred.jsonl"
+    _write_jsonl(gold, [item])
+    _write_jsonl(pred, [])
+    report = evaluate_predictions(gold, pred)
+    assert report["evaluation_status"] == "incomplete"
+    assert report["coverage"] == 0.0
+    assert report["exact_match"] == 0.0
 
 
 def test_normalization_and_f1():
