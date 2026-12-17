@@ -131,3 +131,53 @@ def test_audit_exports_every_heuristic_flagged_row(tmp_path: Path) -> None:
     assert report["flagged_review_rows_file"] == str(flagged_path)
     assert flagged[0]["flags"] == ["explicitly_circular_definition"]
     assert flagged[0]["example"]["example_id"] == "circular-1"
+
+
+def test_structured_relation_terms_preserve_commas_and_avoid_substring_false_positive():
+    row = {
+        "task": "synonym",
+        "word": "Duke of Cumberland",
+        "response": "Butcher, Duke of Cumberland",
+        "relation_terms": ["Butcher, Duke of Cumberland", "Cumberland"],
+        "definition": "An English general.",
+    }
+    assert AUDIT_MODULE._quality_flags(row) == []
+
+
+def test_structured_relation_terms_detect_casefolded_duplicates():
+    row = {
+        "task": "synonym",
+        "word": "period before noon",
+        "response": "AM, am",
+        "relation_terms": ["AM", "am"],
+        "definition": "The period before noon.",
+    }
+    assert AUDIT_MODULE._quality_flags(row) == ["duplicate_relation_terms"]
+
+
+def test_short_structured_abbreviation_is_not_flagged():
+    row = {
+        "task": "synonym",
+        "word": "Alcoholics Anonymous",
+        "response": "AA",
+        "relation_terms": ["AA"],
+        "definition": "An organization providing a support group.",
+    }
+    assert AUDIT_MODULE._quality_flags(row) == []
+
+
+def test_generator_deduplicates_relation_terms_case_insensitively():
+    from importlib.util import module_from_spec, spec_from_file_location
+
+    generator_path = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "generate_lexical_examples.py"
+    )
+    spec = spec_from_file_location("generate_lexical_examples", generator_path)
+    assert spec is not None and spec.loader is not None
+    generator = module_from_spec(spec)
+    spec.loader.exec_module(generator)
+    assert generator.clean_relation_terms(["AM", "am", "ante meridiem"]) == [
+        "AM", "ante meridiem"
+    ]
