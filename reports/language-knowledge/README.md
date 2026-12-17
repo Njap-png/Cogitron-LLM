@@ -9,30 +9,39 @@ A separate lexical corpus builder. It does not modify TinyStories, existing proc
 - Open English WordNet: semantic definitions, examples and semantic/lexical relations, CC BY 4.0. The builder downloads the official GWA WN-LMF XML and converts it into a separate JSONL shard.
 - Datamuse API: thesaurus-style synonym relations. Underlying source licences may vary, so these results are stored separately and marked not training eligible.
 
-## Run
+## Build source data
 
-Small initial build: python scripts/build_language_knowledge.py
+Small initial build: `python scripts/build_language_knowledge.py`
 
-Include the large Wiktionary-derived dump: python scripts/build_language_knowledge.py --include-kaikki
+Include the large Wiktionary-derived dump: `python scripts/build_language_knowledge.py --include-kaikki`
 
-Bounded test of the large source: python scripts/build_language_knowledge.py --include-kaikki --kaikki-limit 10000
+Bounded test of the large source: `python scripts/build_language_knowledge.py --include-kaikki --kaikki-limit 10000`
 
-Add thesaurus relations: python scripts/build_language_knowledge.py --thesaurus --thesaurus-limit 500
+Add thesaurus relations: `python scripts/build_language_knowledge.py --thesaurus --thesaurus-limit 500`
 
-Include Open English WordNet directly from its official GWA XML release: python scripts/build_language_knowledge.py --include-wordnet --wordnet-version 2025+
+Include Open English WordNet: `python scripts/build_language_knowledge.py --include-wordnet --wordnet-version 2025+`
 
-The builder maps the pinned `2025+` release name to the official `english-wordnet-2025-plus.xml.gz` download. The parser reads WN-LMF `Synset`, `LexicalEntry`, `Sense`, `Definition`, `Example`, `SynsetRelation` and `SenseRelation` elements. It keeps sense-level examples and antonyms, records synset/sense IDs, and avoids duplicate lemma rows within a synset. Completed source downloads are cached and reused on reruns. Downloads are written to a temporary `.part` file and only moved into the cache after a complete, non-empty transfer.
+## Loss-minimizing Kaikki deduplication
 
-## Output
+The source-derived Kaikki shard is preserved exactly as built. To create a separate normalized derivative after building it, run:
 
-- data/language_knowledge/nonkid_cc_by_4.0.jsonl
-- data/language_knowledge/wiktionary_cc_by_sa_4.0.jsonl (optional)
-- data/language_knowledge/open_english_wordnet_cc_by_4.0.jsonl (optional)
-- data/language_knowledge/thesaurus_relations_non_training.jsonl (optional)
-- data/language_knowledge/data_manifest.json
+```bash
+python scripts/deduplicate_kaikki.py
+```
 
-Every definition record carries a stable ID, source URL, source name, licence, attribution, part of speech, definition, example and word relations. WordNet rows additionally retain their source synset and sense IDs. The builder filters non-English Kaikki entries and preserves source boundaries. Structural checks do not establish semantic correctness; human review and a held-out vocabulary benchmark are required before training.
+The default output is `data/language_knowledge/wiktionary_cc_by_sa_4.0_deduplicated.jsonl`; the original `wiktionary_cc_by_sa_4.0.jsonl` is never modified. A SQLite working database is used so the 1.8-million-record shard can be processed without holding the entire corpus in RAM.
 
-## Training policy
+Records are grouped only when normalized word, part of speech, normalized definition and source match. The derivative preserves all distinct original spellings in `word_variants`, definition forms in `definition_variants`, non-empty examples in `examples`, and the union of tags, synonyms, antonyms and related words. It retains `example` as a backward-compatible preferred example, carries forward source URL/licence/attribution, adds `source_record_count`, and creates a deterministic ID. Conflicting source/licence/attribution metadata causes the transformation to stop rather than silently merge incompatible records.
 
-Never concatenate dictionary rows into TinyStories. Review samples and licence compatibility, deduplicate lemma/sense pairs, create separate definition/usage/relation tasks and held-out splits, then compare vocabulary understanding and narrative quality against existing research checkpoints. Preserve all current checkpoints.
+The script writes a machine-readable audit to `reports/language-knowledge/kaikki_deduplication_audit.json`. It skips malformed or structurally incomplete lines and reports them; inspect this count before using the derivative. This output is a research derivative, not automatically approved for model training. Review Wiktionary share-alike obligations before combining or redistributing it.
+
+## Existing outputs
+
+- `data/language_knowledge/nonkid_cc_by_4.0.jsonl`
+- `data/language_knowledge/wiktionary_cc_by_sa_4.0.jsonl` (optional source-derived shard)
+- `data/language_knowledge/wiktionary_cc_by_sa_4.0_deduplicated.jsonl` (optional derived shard)
+- `data/language_knowledge/open_english_wordnet_cc_by_4.0.jsonl` (optional)
+- `data/language_knowledge/thesaurus_relations_non_training.jsonl` (optional)
+- `data/language_knowledge/data_manifest.json`
+
+Never concatenate dictionary rows into TinyStories. Keep source boundaries, review samples and licence compatibility, and evaluate definition, usage, synonym and held-out vocabulary tasks separately. Preserve all current checkpoints.
