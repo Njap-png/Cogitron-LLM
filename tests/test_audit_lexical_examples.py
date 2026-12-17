@@ -106,3 +106,28 @@ def test_definition_headword_is_not_automatically_circular():
         "word": "possess",
         "response": "Possess means to have or own something.",
     }) == []
+
+
+
+def test_audit_exports_every_heuristic_flagged_row(tmp_path: Path) -> None:
+    input_dir, output_dir = tmp_path / "input", tmp_path / "output"
+    circular = {
+        **_row("circular-1", "train", "echo"),
+        "response": "Echo means echo.",
+    }
+    _write_splits(
+        input_dir,
+        {
+            "train": [circular],
+            "validation": [_row("validation-1", "validation", "otter")],
+            "test": [_row("test-1", "test", "badger")],
+        },
+    )
+    report = audit_examples(input_dir, output_dir)
+    flagged_path = output_dir / "lexical_example_flagged_review.jsonl"
+    flagged = [json.loads(line) for line in flagged_path.read_text(encoding="utf-8").splitlines()]
+    assert report["heuristic_flagged_rows"] == 1
+    assert report["flagged_review_rows_exported"] == 1
+    assert report["flagged_review_rows_file"] == str(flagged_path)
+    assert flagged[0]["flags"] == ["explicitly_circular_definition"]
+    assert flagged[0]["example"]["example_id"] == "circular-1"
