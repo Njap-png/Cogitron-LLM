@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Audit Kaikki lexical rows and organize them into provenance-safe sense groups.
 
 This is a review-oriented derivative: it never silently drops a valid input row,
@@ -97,8 +96,8 @@ def prepare_lexicon(input_path: Path, output_path: Path, report_path: Path,
             try:
                 row = json.loads(line)
                 if not isinstance(row, dict):
-                    raise ValueError("row is not an object")
-            except (json.JSONDecodeError, ValueError):
+                    raise TypeError("row is not an object")
+            except (json.JSONDecodeError, TypeError):
                 malformed += 1
                 continue
             input_rows += 1
@@ -116,8 +115,7 @@ def prepare_lexicon(input_path: Path, output_path: Path, report_path: Path,
             # Keep source URL and attribution boundaries explicit as well.
             provenance = canonical({k: row.get(k) for k in
                                      ("source_url", "attribution", "license", "source")})
-            group_key = "\x1f".join((word.casefold(), pos.casefold(), source,
-                                      license_id, provenance))
+            group_key = f"{word.casefold()}\x1f{pos.casefold()}\x1f{source}\x1f{license_id}\x1f{provenance}"
             group_id = hashlib.sha256(group_key.encode("utf-8")).hexdigest()[:24]
             db.execute("INSERT OR IGNORE INTO entries VALUES (?, ?, ?, ?, ?, ?)",
                        (group_id, word, pos, source, license_id, provenance))
@@ -170,9 +168,12 @@ def prepare_lexicon(input_path: Path, output_path: Path, report_path: Path,
                     definition_values = []
                 definition_values = [row.get("definition", ""), *definition_values]
                 for definition_value in definition_values:
-                    if isinstance(definition_value, str) and definition_value.strip():
-                        if definition_value not in current["definition_variants"]:
-                            current["definition_variants"].append(definition_value)
+                    if (
+                        isinstance(definition_value, str)
+                        and definition_value.strip()
+                        and definition_value not in current["definition_variants"]
+                    ):
+                        current["definition_variants"].append(definition_value)
                 for field in ("examples", "tags", "synonyms", "antonyms", "related_words"):
                     vals = row.get(field, [])
                     if field == "examples" and not vals and row.get("example"):
