@@ -57,7 +57,8 @@ def test_organizes_senses_without_merging_meanings_or_provenance(tmp_path):
     groups = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
 
     assert report["input_rows"] == 5
-    assert report["senses_preserved"] == 4
+    # This report field counts preserved input records, not unique sense groups.
+    assert report["senses_preserved"] == 5
     assert len(groups) == 3
     noun_groups = [g for g in groups if g["part_of_speech"] == "noun"
                    and g["source"] == "wiktionary_kaikki"]
