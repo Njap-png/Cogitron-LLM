@@ -11,7 +11,6 @@ import json
 import os
 import tempfile
 import time
-from pathlib import Path
 from typing import Any
 
 import modal
@@ -179,6 +178,26 @@ def train() -> dict[str, Any]:
     else:
         print("[sft] Starting from pinned TinyStories checkpoint.", flush=True)
 
+    best_validation_loss = float("inf")
+    validation_history: list[dict[str, float | int]] = []
+
+    def evaluate_validation() -> float:
+        model.eval()
+        losses = []
+        sample_rows = random.sample(val_rows, min(128, len(val_rows)))
+        with torch.inference_mode():
+            for offset in range(0, len(sample_rows), BATCH_SIZE):
+                batch_rows = sample_rows[offset:offset + BATCH_SIZE]
+                input_ids, labels = _batch(tokenizer, batch_rows, device)
+                with torch.autocast("cuda", dtype=torch.float16):
+                    value = model(input_ids=input_ids, labels=labels).loss
+                if torch.isfinite(value):
+                    losses.append(float(value.item()))
+        model.train()
+        if not losses:
+            raise RuntimeError("Validation produced no finite losses.")
+        return sum(losses) / len(losses)
+
     def save_checkpoint(status: str) -> None:
         state = {
             "step": step,
@@ -220,6 +239,22 @@ def train() -> dict[str, Any]:
         progress.set_postfix(loss=f"{loss.item():.4f}", global_step=step)
         if step % CHECKPOINT_EVERY == 0:
             save_checkpoint("training")
+        if step % 500 == 0:
+            validation_loss = evaluate_validation()
+            validation_history.append({"step": step, "loss": validation_loss})
+            print(f"[sft] Validation loss at step {step}: {validation_loss:.5f}", flush=True)
+            if validation_loss < best_validation_loss:
+                best_validation_loss = validation_loss
+                with tempfile.TemporaryDirectory() as best_dir:
+                    model.save_pretrained(best_dir, safe_serialization=True)
+                    tokenizer.save_pretrained(best_dir)
+                    api.upload_folder(
+                        folder_path=best_dir,
+                        repo_id=OUTPUT_REPO,
+                        repo_type="model",
+                        path_in_repo="best",
+                        commit_message=f"Save best lexical SFT model at step {step}",
+                    )
     progress.close()
     save_checkpoint("resumable")
 
@@ -247,6 +282,8 @@ def train() -> dict[str, Any]:
         "train_examples": len(train_rows),
         "validation_examples": len(val_rows),
         "test_split_accessed": False,
+        "validation_history": validation_history,
+        "best_validation_loss": best_validation_loss if validation_history else None,
         "gpu": "T4",
         "max_length": MAX_LENGTH,
         "note": "This stage trains and checkpoints; held-out evaluation/promotion is a separate stage.",
