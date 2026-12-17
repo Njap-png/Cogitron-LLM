@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build a separate, provenance-preserving English lexical corpus."""
 from __future__ import annotations
 
@@ -14,8 +13,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 NONKID_URL = "https://nonkid.com/data/nonkid-simple-definitions-5000.csv"
 KAIKKI_URL = "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl"
@@ -40,10 +40,12 @@ def fetch(url: str, destination: Path) -> Path:
     partial.unlink(missing_ok=True)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=90) as response:
-            with partial.open("wb") as output:
-                while chunk := response.read(1024 * 1024):
-                    output.write(chunk)
+        with (
+            urllib.request.urlopen(request, timeout=90) as response,
+            partial.open("wb") as output,
+        ):
+            while chunk := response.read(1024 * 1024):
+                output.write(chunk)
         if partial.stat().st_size == 0:
             raise ValueError(f"Downloaded an empty source file: {url}")
         partial.replace(destination)
