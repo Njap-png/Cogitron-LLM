@@ -1,11 +1,13 @@
 """Score supplied model predictions against the held-out lexical test split."""
 from __future__ import annotations
-import argparse, json, re
+import argparse
+import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-TOKEN_RE = re.compile(r"\\w+", re.UNICODE)
+TOKEN_RE = re.compile(r"\w+", re.UNICODE)
 def normalize(text: str) -> str:
     return " ".join(TOKEN_RE.findall(text.casefold()))
 def token_f1(prediction: str, reference: str) -> float:
