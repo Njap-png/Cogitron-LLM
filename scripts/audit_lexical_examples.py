@@ -44,7 +44,7 @@ def _quality_flags(row: dict[str, Any]) -> list[str]:
     if task == "usage":
         if isinstance(word, str) and word.strip() and not _contains_word(response, word.strip()):
             flags.append("usage_missing_target_word")
-        if not re.search(r"[.!?][\\"')\]]*$", response):
+        if not response.endswith((".", "!", "?")):
             flags.append("usage_missing_terminal_punctuation")
     if task in {"synonym", "antonym"}:
         terms = [part.strip().casefold() for part in response.split(",") if part.strip()]
@@ -70,6 +70,7 @@ def audit_examples(
     by_task_split = Counter()
     by_task_source = Counter()
     flags = Counter()
+    flagged_rows = 0
     ids: set[str] = set()
     lemma_splits: dict[str, str] = {}
     samples: dict[tuple[str, str, str], list[tuple[int, str]]] = defaultdict(list)
@@ -143,6 +144,8 @@ def audit_examples(
                 by_task_source[f"{task}|{source}"] += 1
 
                 row_flags = _quality_flags(row)
+                if row_flags:
+                    flagged_rows += 1
                 for flag in row_flags:
                     flags[flag] += 1
                 stratum = (str(task), split, str(source))
@@ -179,7 +182,7 @@ def audit_examples(
         "examples_by_task_and_split": dict(sorted(by_task_split.items())),
         "examples_by_task_and_source": dict(sorted(by_task_source.items())),
         "heuristic_quality_flags": dict(sorted(flags.items())),
-        "heuristic_flagged_rows_total": sum(1 for _ in ()),
+        "heuristic_flagged_rows": flagged_rows,
         "review_sample_per_task_split_source_stratum": sample_per_stratum,
         "review_sample_strata": {
             "|".join(key): len(value) for key, value in sorted(samples.items())
@@ -192,9 +195,6 @@ def audit_examples(
             "and whether usage sentences express the intended sense."
         ),
     }
-    # Count unique rows with at least one heuristic flag from the review sample is not
-    # representative; the report deliberately exposes flag counts, not a row estimate.
-    report.pop("heuristic_flagged_rows_total")
     report_path = output_dir / "lexical_example_quality_audit.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
                            encoding="utf-8")
