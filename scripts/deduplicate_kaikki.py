@@ -92,7 +92,6 @@ def build_deduplicated_shard(
 
     input_count = 0
     invalid_lines = 0
-    field_occurrences: Counter[str] = Counter()
 
     with input_path.open("r", encoding="utf-8") as source:
         for line_number, line in enumerate(source, 1):
@@ -141,7 +140,6 @@ def build_deduplicated_shard(
                            DO UPDATE SET occurrences = occurrences + 1""",
                         (group_id, field, value),
                     )
-                    field_occurrences[field] += 1
 
             if input_count % 100000 == 0:
                 conn.commit()
