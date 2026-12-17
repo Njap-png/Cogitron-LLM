@@ -179,5 +179,5 @@ def test_generator_deduplicates_relation_terms_case_insensitively():
     generator = module_from_spec(spec)
     spec.loader.exec_module(generator)
     assert generator.clean_relation_terms(["AM", "am", "ante meridiem"]) == [
-        "am", "ante meridiem"
+        "AM", "ante meridiem"
     ]
