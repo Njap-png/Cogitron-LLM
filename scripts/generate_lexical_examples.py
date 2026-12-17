@@ -1,5 +1,6 @@
 """Generate provenance-preserving lexical examples from approved CC BY 4.0 sources."""
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
