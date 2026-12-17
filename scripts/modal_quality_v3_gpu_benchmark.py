@@ -80,8 +80,8 @@ def _upload_text(api: Any, text: str, path_in_repo: str, message: str) -> None:
 def run_benchmark() -> dict[str, Any]:
     import torch
     from huggingface_hub import HfApi, hf_hub_download
-    from transformers import AutoModelForCausalLM, AutoTokenizer
     from tqdm.auto import tqdm
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     started = time.monotonic()
     print("[benchmark] Starting Modal T4 run; loading pinned test split.", flush=True)
