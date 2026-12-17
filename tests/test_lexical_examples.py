@@ -1,10 +1,17 @@
 import json
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pytest
-from scripts.generate_lexical_examples import generate_examples, make_examples, split_for_word
-from scripts.evaluate_lexical_predictions import evaluate_predictions, normalize, token_f1
+
+from scripts.evaluate_lexical_predictions import (
+    evaluate_predictions,
+    normalize,
+    token_f1,
+)
+from scripts.generate_lexical_examples import (
+    generate_examples,
+    make_examples,
+    split_for_word,
+)
 
 def row(**updates):
     data = {
