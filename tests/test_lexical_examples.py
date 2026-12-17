@@ -13,6 +13,7 @@ from scripts.generate_lexical_examples import (
     split_for_word,
 )
 
+
 def row(**updates):
     data = {
         "id":"bright-1","word":"bright","part_of_speech":"adjective",
