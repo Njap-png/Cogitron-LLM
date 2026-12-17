@@ -83,3 +83,8 @@ python scripts/audit_lexical_examples.py
 ```
 
 The audit, stratified review sample, and complete flagged-row export are written to `reports/language-knowledge/lexical_example_quality_audit.json`, `reports/language-knowledge/lexical_example_review_sample.jsonl`, and `reports/language-knowledge/lexical_example_flagged_review.jsonl`. The generation report is written to `data/lexical_examples_cc_by_4.0/generation_report.json`. When publishing to a Hugging Face dataset repository, preserve these paths or document any deliberate relocation. Keep the existing published dataset as an immutable baseline until a regenerated version has passed tests, structural audit, licence checks, and human review.
+
+
+## Structured lexical relations
+
+Newly generated synonym and antonym examples include a structured `relation_terms` array in addition to the backward-compatible display response. This preserves relation terms containing commas and allows exact, case-insensitive duplicate and target-term checks without incorrectly splitting proper names. Relation terms are deduplicated case-insensitively while preserving one original spelling. Short structured relation answers (including valid abbreviations) are not automatically flagged solely for being short. Older releases without `relation_terms` retain a comma-splitting fallback, which is less reliable for terms containing commas. Regenerate into a new versioned release rather than overwriting a previously published baseline.
