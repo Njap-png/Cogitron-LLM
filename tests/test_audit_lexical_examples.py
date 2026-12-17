@@ -22,6 +22,7 @@ def _row(example_id: str, split: str, word: str) -> dict[str, object]:
         "prompt": f"What does {word} mean?",
         "response": "A small test definition.",
         "word": word,
+        "definition": "A small animal.",
         "source": "nonkid",
         "source_url": "https://nonkid.com",
         "license": "CC-BY-4.0",
@@ -42,8 +43,7 @@ def _write_splits(input_dir: Path, rows: dict[str, list[dict[str, object]]]) -> 
 
 
 def test_audit_accepts_valid_rows_and_writes_review_sample(tmp_path: Path) -> None:
-    input_dir = tmp_path / "input"
-    output_dir = tmp_path / "output"
+    input_dir, output_dir = tmp_path / "input", tmp_path / "output"
     _write_splits(
         input_dir,
         {
@@ -52,9 +52,7 @@ def test_audit_accepts_valid_rows_and_writes_review_sample(tmp_path: Path) -> No
             "test": [_row("test-1", "test", "badger")],
         },
     )
-
     report = audit_examples(input_dir, output_dir, sample_per_stratum=2)
-
     assert report["status"] == "passed"
     assert report["total_examples"] == 3
     assert report["unique_ids"] == 3
@@ -66,8 +64,7 @@ def test_audit_accepts_valid_rows_and_writes_review_sample(tmp_path: Path) -> No
 
 
 def test_audit_flags_lemma_leakage_between_splits(tmp_path: Path) -> None:
-    input_dir = tmp_path / "input"
-    output_dir = tmp_path / "output"
+    input_dir, output_dir = tmp_path / "input", tmp_path / "output"
     _write_splits(
         input_dir,
         {
@@ -76,8 +73,36 @@ def test_audit_flags_lemma_leakage_between_splits(tmp_path: Path) -> None:
             "test": [_row("test-1", "test", "badger")],
         },
     )
-
     report = audit_examples(input_dir, output_dir)
-
     assert report["status"] == "failed"
     assert report["structural_counts"]["cross_split_lemmas"] == 1
+
+
+def test_usage_fragments_are_classified_not_marked_bad_for_missing_word_or_period(tmp_path: Path):
+    input_dir, output_dir = tmp_path / "input", tmp_path / "output"
+    usage = {
+        **_row("usage-1", "test", "miss"),
+        "task": "usage",
+        "prompt": "What source example illustrates the use of 'miss'?",
+        "response": "missed the train by two minutes",
+        "usage_example_kind": "phrase_or_fragment",
+    }
+    _write_splits(
+        input_dir,
+        {
+            "train": [_row("train-1", "train", "fox")],
+            "validation": [_row("validation-1", "validation", "otter")],
+            "test": [usage],
+        },
+    )
+    report = audit_examples(input_dir, output_dir)
+    assert report["status"] == "passed"
+    assert report["usage_example_kinds"] == {"phrase_or_fragment": 1}
+
+
+def test_definition_headword_is_not_automatically_circular():
+    assert AUDIT_MODULE._quality_flags({
+        "task": "definition",
+        "word": "possess",
+        "response": "Possess means to have or own something.",
+    }) == []
