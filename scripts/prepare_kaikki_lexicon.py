@@ -163,8 +163,16 @@ def prepare_lexicon(input_path: Path, output_path: Path, report_path: Path,
                     }
                     senses.append(current)
                     current_key = key
-                if row.get("definition") and row["definition"] not in current["definition_variants"]:
-                    current["definition_variants"].append(row["definition"])
+                definition_values = row.get("definition_variants", [])
+                if isinstance(definition_values, str):
+                    definition_values = [definition_values]
+                if not isinstance(definition_values, list):
+                    definition_values = []
+                definition_values = [row.get("definition", ""), *definition_values]
+                for definition_value in definition_values:
+                    if isinstance(definition_value, str) and definition_value.strip():
+                        if definition_value not in current["definition_variants"]:
+                            current["definition_variants"].append(definition_value)
                 for field in ("examples", "tags", "synonyms", "antonyms", "related_words"):
                     vals = row.get(field, [])
                     if field == "examples" and not vals and row.get("example"):
@@ -190,10 +198,21 @@ def prepare_lexicon(input_path: Path, output_path: Path, report_path: Path,
                     int(item.get("source_record_count") or 1) for item in sense["source_records"]
                 )
                 duplicate_sense_rows += max(0, len(sense["source_records"]) - 1)
-            word_variants = sorted({str(json.loads(item[0]).get("word", word))
-                                    for item in db.execute(
-                                        "SELECT payload FROM senses WHERE group_id=?", (group_id,)
-                                    )}, key=lambda x: (x.casefold(), x))
+            word_variant_values = {word}
+            for (payload,) in db.execute(
+                "SELECT payload FROM senses WHERE group_id=?", (group_id,)
+            ):
+                source_row = json.loads(payload)
+                word_variant_values.add(str(source_row.get("word", word)))
+                existing_variants = source_row.get("word_variants", [])
+                if isinstance(existing_variants, str):
+                    existing_variants = [existing_variants]
+                if isinstance(existing_variants, list):
+                    word_variant_values.update(
+                        value for value in existing_variants
+                        if isinstance(value, str) and value.strip()
+                    )
+            word_variants = sorted(word_variant_values, key=lambda x: (x.casefold(), x))
             out.write(canonical({
                 "id": group_id,
                 "word": word,
