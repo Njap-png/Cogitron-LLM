@@ -48,7 +48,15 @@ def _quality_flags(row: dict[str, Any]) -> list[str]:
     if not isinstance(response, str) or not response.strip():
         return ["empty_response"]
     response = response.strip()
-    if len(response) < 3:
+    # Short relation answers are often valid abbreviations such as AA or MB.
+    relation_terms = row.get("relation_terms")
+    has_structured_relations = (
+        task in {"synonym", "antonym"}
+        and isinstance(relation_terms, list)
+        and bool(relation_terms)
+        and all(isinstance(term, str) and term.strip() for term in relation_terms)
+    )
+    if len(response) < 3 and not has_structured_relations:
         flags.append("very_short_response")
     if len(response) > 1200:
         flags.append("very_long_response")
@@ -62,12 +70,26 @@ def _quality_flags(row: dict[str, Any]) -> list[str]:
         elif kind != inferred:
             flags.append("usage_kind_mismatch")
     if task in {"synonym", "antonym"}:
-        terms = [part.strip().casefold() for part in response.split(",") if part.strip()]
+        raw_terms = row.get("relation_terms")
+        if isinstance(raw_terms, list):
+            terms = [
+                " ".join(term.casefold().split())
+                for term in raw_terms
+                if isinstance(term, str) and term.strip()
+            ]
+        else:
+            # Legacy fallback is ambiguous when a relation term contains a comma.
+            terms = [
+                " ".join(part.casefold().split())
+                for part in response.split(",")
+                if part.strip()
+            ]
         if not terms:
             flags.append("empty_relation_list")
         if len(terms) != len(set(terms)):
             flags.append("duplicate_relation_terms")
-        if isinstance(row.get("word"), str) and row["word"].strip().casefold() in terms:
+        target = row.get("word")
+        if isinstance(target, str) and " ".join(target.casefold().split()) in terms:
             flags.append("relation_contains_target_word")
         if not row.get("definition"):
             flags.append("relation_missing_sense_context")
