@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -14,34 +15,60 @@ ALLOWED = {
 }
 LICENSE = "CC-BY-4.0"
 
+
 def split_for_word(word: str) -> str:
-    bucket = int(hashlib.sha256(word.casefold().encode()).hexdigest()[:8], 16) % 100
+    normalized = " ".join(word.casefold().split())
+    bucket = int(hashlib.sha256(normalized.encode()).hexdigest()[:8], 16) % 100
     return "train" if bucket < 90 else "validation" if bucket < 95 else "test"
+
 
 def clean_list(value: Any) -> list[str]:
     values = [value] if isinstance(value, str) else value if isinstance(value, list) else []
-    return sorted({v.strip() for v in values if isinstance(v, str) and v.strip()},
-                  key=lambda v: (v.casefold(), v))
+    cleaned = {v.strip() for v in values if isinstance(v, str) and v.strip()}
+    return sorted(cleaned, key=lambda v: (v.casefold(), v))
+
+
+def _usage_kind(example: str) -> str:
+    """Describe source form without pretending every example is a sentence."""
+    return "sentence" if example.rstrip().endswith((".", "!", "?")) else "phrase_or_fragment"
+
 
 def make_examples(row: dict[str, Any]) -> list[dict[str, Any]]:
     word, definition = row.get("word"), row.get("definition")
-    if not isinstance(word, str) or not word.strip() or not isinstance(definition, str) or len(definition.strip()) < 3:
+    if not isinstance(word, str) or not word.strip():
+        return []
+    if not isinstance(definition, str) or len(definition.strip()) < 3:
         return []
     word, definition = word.strip(), definition.strip()
     examples = clean_list(row.get("examples"))
     if not examples and isinstance(row.get("example"), str):
         examples = clean_list(row["example"])
-    candidates = [("definition", f"What does the word '{word}' mean?", definition)]
-    candidates.extend(("usage", f"Use the word '{word}' in a sentence.", item) for item in examples)
+
+    candidates = [
+        ("definition", f"What does the word '{word}' mean?", definition, None),
+    ]
+    # WordNet examples can be fragments, inflected forms, or sentences. Preserve
+    # source wording and label the form rather than requiring an exact lemma match.
+    candidates.extend(
+        ("usage", f"What source example illustrates the use of '{word}'?", item, _usage_kind(item))
+        for item in examples
+    )
     synonyms, antonyms = clean_list(row.get("synonyms")), clean_list(row.get("antonyms"))
     if synonyms:
-        candidates.append(("synonym", f"Give synonyms for '{word}' meaning '{definition}'.", ", ".join(synonyms)))
+        candidates.append((
+            "synonym", f"Give synonyms for '{word}' in the sense: {definition}",
+            ", ".join(synonyms), None,
+        ))
     if antonyms:
-        candidates.append(("antonym", f"Give antonyms for '{word}' meaning '{definition}'.", ", ".join(antonyms)))
+        candidates.append((
+            "antonym", f"Give antonyms for '{word}' in the sense: {definition}",
+            ", ".join(antonyms), None,
+        ))
+
     output = []
-    for task, prompt, response in candidates:
+    for task, prompt, response, usage_kind in candidates:
         identity = "\x1f".join((str(row.get("source")), str(row.get("id")), task, prompt, response))
-        output.append({
+        item = {
             "example_id": hashlib.sha256(identity.encode()).hexdigest()[:24],
             "task": task, "prompt": prompt, "response": response, "word": word,
             "part_of_speech": str(row.get("part_of_speech") or "unknown"),
@@ -49,8 +76,12 @@ def make_examples(row: dict[str, Any]) -> list[dict[str, Any]]:
             "source_record_id": row.get("id"), "source_url": row["source_url"],
             "license": row["license"], "attribution": row["attribution"],
             "split": split_for_word(word), "training_eligible": True,
-        })
+        }
+        if usage_kind is not None:
+            item["usage_example_kind"] = usage_kind
+        output.append(item)
     return output
+
 
 def generate_examples(inputs: list[Path], output_dir: Path, max_records: int | None = None) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -113,13 +144,15 @@ def generate_examples(inputs: list[Path], output_dir: Path, max_records: int | N
         "input_records_scanned": scanned, "examples_by_split": dict(sorted(counts.items())),
         "examples_by_task": dict(sorted(tasks.items())), "examples_by_source": dict(sorted(sources.items())),
         "rejections": dict(sorted(rejected.items())), "unique_examples": len(seen),
-        "split_policy": "deterministic SHA-256 split by casefolded lemma; 90/5/5",
+        "split_policy": "deterministic SHA-256 split by normalized casefolded lemma; 90/5/5",
+        "usage_policy": "Preserve source examples verbatim; label sentence versus phrase_or_fragment; do not require exact lemma surface form.",
         "allowed_sources": ALLOWED,
         "excluded_sources": {"wiktionary_kaikki": "CC BY-SA/GFDL review pending", "datamuse_api": "not training eligible"},
         "tiny_stories_modified": False, "existing_checkpoints_modified": False, "training_started": False,
     }
     (output_dir / "generation_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -131,5 +164,7 @@ def main() -> int:
     report = generate_examples([args.nonkid, args.wordnet], args.output_dir, args.max_records)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
