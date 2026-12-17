@@ -90,6 +90,8 @@ def evaluate_predictions(gold_path: Path, predictions_path: Path) -> dict[str, A
         has_terms = isinstance(row.get("prediction_terms"), list)
         if not has_text and not has_terms:
             raise TypeError(f"Prediction row {line_no} needs prediction text or prediction_terms")
+        if gold[key]["task"] not in {"synonym", "antonym"} and not has_text:
+            raise TypeError(f"Non-relation prediction row {line_no} requires prediction text")
         if has_terms and not all(isinstance(x, str) for x in row["prediction_terms"]):
             raise TypeError(f"prediction_terms must contain only strings at line {line_no}")
         if key in predictions:
