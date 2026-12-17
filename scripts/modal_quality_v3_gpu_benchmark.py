@@ -33,7 +33,7 @@ if not HF_TOKEN:
 app = modal.App("cogitron-quality-v3-t4-benchmark")
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install("torch", "transformers", "huggingface_hub", "requests")
+    .pip_install("torch", "transformers", "huggingface_hub", "requests", "tqdm")
 )
 
 
@@ -81,8 +81,10 @@ def run_benchmark() -> dict[str, Any]:
     import torch
     from huggingface_hub import HfApi, hf_hub_download
     from transformers import AutoModelForCausalLM, AutoTokenizer
+    from tqdm.auto import tqdm
 
     started = time.monotonic()
+    print("[benchmark] Starting Modal T4 run; loading pinned test split.", flush=True)
     token = os.environ["HF_TOKEN"]
     api = HfApi(token=token)
     gold_path = Path(
@@ -118,6 +120,11 @@ def run_benchmark() -> dict[str, Any]:
                     raise ValueError(f"Duplicate checkpoint ID: {example_id}")
                 predictions[example_id] = prediction
 
+    print(
+        f"[benchmark] Resuming with {len(predictions):,}/{len(rows):,} predictions already checkpointed.",
+        flush=True,
+    )
+    print("[benchmark] Loading pinned model onto T4 GPU.", flush=True)
     device = "cuda"
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_ID, revision=MODEL_REVISION, trust_remote_code=True, token=token
@@ -140,6 +147,13 @@ def run_benchmark() -> dict[str, Any]:
         raise ValueError("Model context length is incompatible with generation.")
 
     newly_completed = 0
+    progress = tqdm(
+        total=len(rows),
+        initial=len(predictions),
+        desc="Quality-v3 inference",
+        unit="examples",
+        dynamic_ncols=True,
+    )
     for row in rows:
         example_id = row["example_id"]
         if example_id in predictions:
@@ -172,8 +186,17 @@ def run_benchmark() -> dict[str, Any]:
             generated, skip_special_tokens=True
         ).strip()
         newly_completed += 1
+        progress.update(1)
+        progress.set_postfix(
+            new=newly_completed,
+            elapsed_min=round((time.monotonic() - started) / 60, 1),
+        )
 
         if newly_completed % BATCH_SIZE == 0:
+            progress.set_postfix(new=newly_completed, checkpoint="uploading")
+            tqdm.write(
+                f"[benchmark] Checkpointing {len(predictions):,}/{len(rows):,} predictions to Hugging Face."
+            )
             checkpoint_text = "".join(
                 json.dumps(
                     {"example_id": item["example_id"], "prediction": predictions[item["example_id"]]},
@@ -189,7 +212,12 @@ def run_benchmark() -> dict[str, Any]:
                 checkpoint_path,
                 f"Checkpoint quality-v3 Modal T4 benchmark ({len(predictions)} predictions)",
             )
+            progress.set_postfix(new=newly_completed, checkpoint="saved")
+            tqdm.write(
+                f"[benchmark] Checkpoint saved: {len(predictions):,}/{len(rows):,} predictions."
+            )
 
+    progress.close()
     complete = len(predictions) == len(rows)
     checkpoint_text = "".join(
         json.dumps(
