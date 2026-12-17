@@ -86,6 +86,7 @@ def audit_examples(
     lemma_splits: dict[str, str] = {}
     samples: dict[tuple[str, str, str], list[tuple[int, str]]] = defaultdict(list)
     structural_errors = []
+    flagged_review_rows = []
 
     for split in SPLITS:
         path = input_dir / f"{split}.jsonl"
@@ -161,6 +162,11 @@ def audit_examples(
                     flagged_rows += 1
                 for flag in row_flags:
                     flags[flag] += 1
+                if row_flags:
+                    flagged_review_rows.append(json.dumps(
+                        {"flags": row_flags, "example": row},
+                        ensure_ascii=False, sort_keys=True
+                    ))
                 stratum = (str(task), split, str(source))
                 rank = int(hashlib.sha256(
                     str(example_id or f"{path}:{line_no}").encode()
@@ -182,6 +188,11 @@ def audit_examples(
             for _, serialized in sorted(samples[stratum], key=lambda item: -item[0]):
                 stream.write(serialized + "\n")
 
+    flagged_sample_path = output_dir / "lexical_example_flagged_review.jsonl"
+    with flagged_sample_path.open("w", encoding="utf-8") as stream:
+        for serialized in flagged_review_rows:
+            stream.write(serialized + "\\n")
+
     report = {
         "status": "passed" if not structural_errors else "failed",
         "input_dir": str(input_dir), "total_examples": totals["rows"],
@@ -195,6 +206,8 @@ def audit_examples(
         "usage_example_kinds": dict(sorted(usage_kinds.items())),
         "heuristic_quality_flags": dict(sorted(flags.items())),
         "heuristic_flagged_rows": flagged_rows,
+        "flagged_review_rows_file": str(flagged_sample_path),
+        "flagged_review_rows_exported": len(flagged_review_rows),
         "review_sample_per_task_split_source_stratum": sample_per_stratum,
         "review_sample_strata": {"|".join(key): len(value) for key, value in sorted(samples.items())},
         "review_sample_file": str(sample_path),
