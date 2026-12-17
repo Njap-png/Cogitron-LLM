@@ -1,5 +1,6 @@
 """Score supplied model predictions against the held-out lexical test split."""
 from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -33,7 +34,7 @@ def evaluate_predictions(gold_path: Path, predictions_path: Path) -> dict[str, A
         for line_no, line in enumerate(stream, 1):
             row = json.loads(line)
             if not isinstance(row, dict) or not isinstance(row.get("example_id"), str) or not isinstance(row.get("prediction"), str):
-                raise ValueError(f"Invalid prediction row at line {line_no}")
+                raise TypeError(f"Invalid prediction row at line {line_no}")
             key = row["example_id"]
             if key in predictions:
                 raise ValueError(f"Duplicate prediction ID: {key}")
