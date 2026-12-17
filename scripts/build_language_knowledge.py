@@ -35,11 +35,21 @@ def fetch(url: str, destination: Path) -> Path:
     # Reuse completed downloads so reruns do not fetch the 870 MB Kaikki dump again.
     if destination.is_file() and destination.stat().st_size > 0:
         return destination
+    # Never leave a non-empty partial download at the cache's final path.
+    partial = destination.with_name(destination.name + ".part")
+    partial.unlink(missing_ok=True)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=90) as response:
-        with destination.open("wb") as output:
-            while chunk := response.read(1024 * 1024):
-                output.write(chunk)
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:
+            with partial.open("wb") as output:
+                while chunk := response.read(1024 * 1024):
+                    output.write(chunk)
+        if partial.stat().st_size == 0:
+            raise ValueError(f"Downloaded an empty source file: {url}")
+        partial.replace(destination)
+    except Exception:
+        partial.unlink(missing_ok=True)
+        raise
     return destination
 
 
@@ -166,81 +176,142 @@ def _local_name(element: ET.Element) -> str:
 
 
 def read_open_english_wordnet(path: Path) -> Iterable[dict[str, Any]]:
-    """Parse Global WordNet LMF XML (the official OEWN distribution format)."""
+    """Parse OEWN's Global WordNet LMF XML without duplicating synset lemmas."""
     with gzip.open(path, "rb") as stream:
         root = ET.parse(stream).getroot()
 
     synsets: dict[str, dict[str, Any]] = {}
-    lexical_entries: list[tuple[str, str, str]] = []
+    lexical_entries: list[dict[str, Any]] = []
+    sense_to_lemma: dict[str, str] = {}
+
+    # WN-LMF stores lexical examples/relations under Sense, and definitions,
+    # examples and semantic relations under Synset.
     for element in root.iter():
-        tag = _local_name(element)
-        if tag == "Synset":
-            synset_id = element.attrib.get("id")
-            if not synset_id:
+        if _local_name(element) != "Synset":
+            continue
+        synset_id = element.attrib.get("id")
+        if not synset_id:
+            continue
+        definitions = [
+            clean(" ".join(child.itertext()))
+            for child in element
+            if _local_name(child) == "Definition"
+            and child.attrib.get("language", "en").split("-")[0] == "en"
+        ]
+        examples = [
+            clean(" ".join(child.itertext()))
+            for child in element
+            if _local_name(child) == "Example"
+            and child.attrib.get("language", "en").split("-")[0] == "en"
+        ]
+        relations = [
+            (child.attrib.get("relType", ""), child.attrib.get("target", ""))
+            for child in element
+            if _local_name(child) == "SynsetRelation"
+        ]
+        synsets[synset_id] = {
+            "pos": element.attrib.get("partOfSpeech", ""),
+            "definition": next((item for item in definitions if item), ""),
+            "examples": [item for item in examples if item],
+            "relations": relations,
+            "lemmas": [],
+        }
+
+    for element in root.iter():
+        if _local_name(element) != "LexicalEntry":
+            continue
+        lemma_element = next(
+            (child for child in element if _local_name(child) == "Lemma"), None
+        )
+        if lemma_element is None:
+            continue
+        lemma = clean(lemma_element.attrib.get("writtenForm", ""))
+        pos = lemma_element.attrib.get("partOfSpeech", "")
+        for sense in element:
+            if _local_name(sense) != "Sense":
                 continue
-            definition = ""
-            examples = []
-            relations = []
-            for child in element:
-                child_tag = _local_name(child)
-                if child_tag == "Definition":
-                    definition = clean(" ".join(child.itertext()))
-                elif child_tag == "Example":
-                    examples.append(clean(" ".join(child.itertext())))
-                elif child_tag == "SynsetRelation":
-                    relations.append(
-                        (child.attrib.get("relType", ""), child.attrib.get("target", ""))
-                    )
-            synsets[synset_id] = {
-                "pos": element.attrib.get("partOfSpeech", ""),
-                "definition": definition,
-                "examples": examples,
-                "relations": relations,
-                "lemmas": [],
-            }
-        elif tag == "LexicalEntry":
-            lemma = ""
-            pos = ""
-            sense_ids = []
-            for child in element.iter():
-                child_tag = _local_name(child)
-                if child_tag == "Lemma":
-                    lemma = child.attrib.get("writtenForm", "")
-                    pos = child.attrib.get("partOfSpeech", "")
-                elif child_tag == "Sense" and child.attrib.get("synset"):
-                    sense_ids.append(child.attrib["synset"])
-            for sense_id in sense_ids:
-                lexical_entries.append((lemma, pos, sense_id))
-
-    for lemma, _pos, synset_id in lexical_entries:
-        if synset_id in synsets and lemma:
+            sense_id = sense.attrib.get("id", "")
+            synset_id = sense.attrib.get("synset", "")
+            if not lemma or not synset_id or synset_id not in synsets:
+                continue
+            sense_examples = [
+                clean(" ".join(child.itertext()))
+                for child in sense
+                if _local_name(child) == "Example"
+                and child.attrib.get("language", "en").split("-")[0] == "en"
+            ]
+            sense_relations = [
+                (child.attrib.get("relType", ""), child.attrib.get("target", ""))
+                for child in sense
+                if _local_name(child) == "SenseRelation"
+            ]
+            lexical_entries.append({
+                "lemma": lemma,
+                "pos": pos,
+                "sense_id": sense_id,
+                "synset_id": synset_id,
+                "examples": [item for item in sense_examples if item],
+                "relations": sense_relations,
+            })
             synsets[synset_id]["lemmas"].append(lemma)
+            if sense_id:
+                sense_to_lemma[sense_id] = lemma
 
-    for _lemma, _pos, synset_id in lexical_entries:
-        data = synsets.get(synset_id)
-        if not data or not data["definition"]:
+    if not synsets or not lexical_entries:
+        raise ValueError(
+            "WordNet XML contained no usable Synset/LexicalEntry records; "
+            "the cached source may be invalid or use an unsupported format."
+        )
+
+    emitted: set[str] = set()
+    for entry in lexical_entries:
+        data = synsets[entry["synset_id"]]
+        definition = data["definition"]
+        if not definition:
             continue
         synonyms = sorted(set(data["lemmas"]))
-        antonyms = []
+        antonyms: set[str] = set()
         for relation, target in data["relations"]:
             if relation == "antonym" and target in synsets:
-                antonyms.extend(synsets[target]["lemmas"])
-        for lemma in synonyms:
-            record = make_record(
-                lemma,
-                data["pos"],
-                data["definition"],
-                data["examples"][0] if data["examples"] else "",
-                "open_english_wordnet",
-                "CC-BY-4.0",
-                WORDNET_ATTRIBUTION,
-                "https://en-word.net/downloads",
-            )
-            if record:
-                record["synonyms"] = [word for word in synonyms if word != lemma]
-                record["antonyms"] = sorted(set(antonyms))
-                yield record
+                antonyms.update(synsets[target]["lemmas"])
+        for relation, target in entry["relations"]:
+            if relation == "antonym" and target in sense_to_lemma:
+                antonyms.add(sense_to_lemma[target])
 
+        example = (
+            entry["examples"][0]
+            if entry["examples"]
+            else (data["examples"][0] if data["examples"] else "")
+        )
+        record = make_record(
+            entry["lemma"],
+            entry["pos"] or data["pos"],
+            definition,
+            example,
+            "open_english_wordnet",
+            "CC-BY-4.0",
+            WORDNET_ATTRIBUTION,
+            "https://en-word.net/downloads",
+        )
+        if not record:
+            continue
+        # A lemma may have multiple distinct senses with identical glosses.
+        # Preserve the WordNet synset identity instead of collapsing those senses.
+        record["synset_id"] = entry["synset_id"]
+        record["sense_id"] = entry["sense_id"]
+        record["id"] = hashlib.sha256(
+            (record["id"] + "|" + entry["synset_id"]).encode("utf-8")
+        ).hexdigest()[:20]
+        if record["id"] in emitted:
+            continue
+        emitted.add(record["id"])
+        record["synonyms"] = [
+            word for word in synonyms if word.casefold() != entry["lemma"].casefold()
+        ]
+        record["antonyms"] = sorted(
+            word for word in antonyms if word.casefold() != entry["lemma"].casefold()
+        )
+        yield record
 
 def datamuse_rows(words: list[str]) -> Iterable[dict[str, Any]]:
     for word in words:
