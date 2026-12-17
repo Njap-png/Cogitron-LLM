@@ -75,3 +75,25 @@ PR #59 is merged. The prediction evaluator now reports explicit complete/incompl
 - Training: **not approved by this review**. Keep Modal/GPU idle. Use Colab CPU only if a reproducible CPU-side validation step cannot be completed through GitHub/HF tooling.
 
 Before full training, expand the review of relation targets and register-sensitive vocabulary, adjudicate the flagged candidate cases, decide how taxonomic aliases and offensive register are represented, and publish accepted corrections as a new immutable dataset version. Then benchmark a candidate lexical model on the held-out test split with complete prediction coverage and per-task metrics.
+
+
+## CPU baseline benchmark procedure
+
+A deterministic CPU-only prediction runner is available at `scripts/run_lexical_benchmark.py`. It reads only rows labeled `test`, preserves example IDs, writes one prediction per row, uses greedy decoding, and pins the default TinyStories checkpoint to Hub revision `6d634da39261746426d1940a771084fb7c524082`. The runner does not train, alter model weights, or use GPU/Modal compute.
+
+The current `Cogitron-TinyStories-1550` checkpoint was trained on TinyStories, not on the lexical task. Its output is therefore a **diagnostic baseline only**, not evidence of lexical-task readiness or a fair comparison against a model trained for lexical instruction following. The benchmark should be run on Colab CPU only after fetching the quality-v3 test split at immutable dataset commit `55b9f8e2cc4668cdc0459c06a1fed766276cf034`.
+
+Example smoke run (first 100 test rows):
+
+```bash
+python scripts/run_lexical_benchmark.py \
+  --gold data/lexical_examples_cc_by_4.0/test.jsonl \
+  --predictions reports/language-knowledge/tinystories_baseline_100.jsonl \
+  --limit 100
+python scripts/evaluate_lexical_predictions.py \
+  --gold data/lexical_examples_cc_by_4.0/test.jsonl \
+  --predictions reports/language-knowledge/tinystories_baseline_100.jsonl \
+  --output reports/language-knowledge/tinystories_baseline_100_metrics.json
+```
+
+Remove `--limit 100` for the full held-out test split. A limited run is explicitly partial and must not be presented as full-split evaluation. Always retain coverage and per-task metrics. Do not use the test results to tune prompts or training settings; use validation data for iteration and reserve test results for final reporting.
