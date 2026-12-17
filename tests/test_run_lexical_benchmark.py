@@ -9,7 +9,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from scripts.run_lexical_benchmark import (  # noqa: E402
+from scripts.run_lexical_benchmark import (
     generate_prediction,
     read_test_rows,
     run_benchmark,
