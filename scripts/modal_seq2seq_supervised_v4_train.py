@@ -1,4 +1,4 @@
-"""Supervised prompt-to-response v3 training on a Modal T4 (1,000 optimizer updates).
+"""Supervised prompt-to-response v4 training on a Modal T4 (1,000 optimizer updates).
 
 Run after setting HF_TOKEN in the local environment:
     modal run scripts/modal_seq2seq_supervised_v4_train.py
