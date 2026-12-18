@@ -81,6 +81,8 @@ class SpanCorruptionCollator:
             raise ValueError("special token ID is outside vocab_size")
         if not 0.0 < self.noise_density < 1.0:
             raise ValueError("noise_density must be strictly between 0 and 1")
+        if self.pad_id == self.eos_id:
+            raise ValueError("pad_token_id must be distinct from eos_token_id")
         if self.mean_span <= 0:
             raise ValueError("mean_noise_span_length must be greater than 0")
         if self.max_source_length < 2 or self.max_target_length < 2:
