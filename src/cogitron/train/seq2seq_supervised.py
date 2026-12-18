@@ -86,6 +86,21 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
     aux_coef = float(train_cfg.get("moe_aux_loss_coef", 0.01))
     optimizer.zero_grad(set_to_none=True)
     history = []
+    optimizer_steps = 0
+    best_validation_loss = float("inf")
+    warmup_steps = int(train_cfg.get("warmup_steps", 0))
+    scheduler_type = str(train_cfg.get("scheduler", "constant")).lower()
+    if scheduler_type not in {"constant", "cosine"}:
+        raise ValueError(f"Unsupported scheduler: {scheduler_type}")
+    def lr_scale(current_step: int) -> float:
+        if warmup_steps > 0 and current_step <= warmup_steps:
+            return max(current_step, 1) / warmup_steps
+        if scheduler_type == "constant":
+            return 1.0
+        decay_steps = max(max_steps - warmup_steps, 1)
+        progress = min(max((current_step - warmup_steps) / decay_steps, 0.0), 1.0)
+        return 0.5 * (1.0 + float(np.cos(np.pi * progress)))
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lr_scale)
     while step < max_steps:
         model.train()
         for batch in train_loader:
@@ -103,6 +118,8 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
             if step % grad_accum == 0 or step == max_steps:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), float(train_cfg.get("max_grad_norm", 1.0)))
                 optimizer.step()
+                optimizer_steps += 1
+                scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
             if step % int(train_cfg.get("log_every", 5)) == 0:
                 log(f"microbatch={step} response_loss={token_loss.item():.4f} tokens_seen={tokens_seen}")
@@ -110,17 +127,29 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                 metrics = _evaluate(model, val_loader, device, dtype, aux_coef)
                 metrics.update({"microbatch": step, "tokens_seen": tokens_seen})
                 history.append(metrics)
+                metrics["learning_rate"] = float(optimizer.param_groups[0]["lr"])
+                metrics["optimizer_steps"] = optimizer_steps
                 log("validation " + json.dumps(metrics))
+                if metrics["response_loss"] < best_validation_loss:
+                    best_validation_loss = metrics["response_loss"]
+                    best_payload = {"step": step, "optimizer_steps": optimizer_steps,
+                        "tokens_seen": tokens_seen, "model_state": model.state_dict(),
+                        "optimizer_state": optimizer.state_dict(), "scheduler_state": scheduler.state_dict(),
+                        "model_cfg": model_cfg, "pad_token_id": pad_id, "eos_token_id": eos_id,
+                        "decoder_start_token_id": start_id, "metrics": metrics}
+                    torch.save(best_payload, output / "best.pt")
                 (output / "metrics.jsonl").open("a").write(json.dumps(metrics) + "\n")
             if step % save_every == 0 or step == max_steps:
-                payload = {"step": step, "tokens_seen": tokens_seen, "model_state": model.state_dict(),
-                    "optimizer_state": optimizer.state_dict(), "model_cfg": model_cfg,
-                    "pad_token_id": pad_id, "eos_token_id": eos_id,
+                payload = {"step": step, "optimizer_steps": optimizer_steps,
+                    "tokens_seen": tokens_seen, "model_state": model.state_dict(),
+                    "optimizer_state": optimizer.state_dict(), "scheduler_state": scheduler.state_dict(),
+                    "model_cfg": model_cfg, "pad_token_id": pad_id, "eos_token_id": eos_id,
                     "decoder_start_token_id": start_id, "metrics": history[-1] if history else {}}
                 torch.save(payload, output / "latest.pt")
-                torch.save(payload, output / "best.pt")
             if step >= max_steps:
                 break
-    return {"steps": step, "tokens_seen": tokens_seen, "output_dir": str(output),
+    return {"steps": step, "optimizer_steps": optimizer_steps,
+            "best_validation_loss": best_validation_loss,
+            "tokens_seen": tokens_seen, "output_dir": str(output),
             "latest": str(output / "latest.pt"), "train_examples": len(train_set),
             "validation_examples": len(val_set), "validation": history[-1] if history else {}}
