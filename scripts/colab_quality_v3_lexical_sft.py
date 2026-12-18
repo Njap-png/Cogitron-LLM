@@ -178,7 +178,9 @@ def main() -> None:
                 repo_type="model",
                 commit_message=f"Colab lexical SFT checkpoint step {step}",
             )
-        if not api.file_exists(repo_id=OUTPUT_REPO, filename=checkpoint_path, repo_type="model"):\n            raise RuntimeError("Checkpoint upload returned but the file is not visible in the output repo.")\n        print(f"[sft] Hugging Face checkpoint verified at global step {step:,}.", flush=True)
+        if not api.file_exists(repo_id=OUTPUT_REPO, filename=checkpoint_path, repo_type="model"):
+            raise RuntimeError("Checkpoint upload returned but the file is not visible in the output repo.")
+        print(f"[sft] Hugging Face checkpoint verified at global step {step:,}.", flush=True)
 
     def validate() -> float:
         model.eval()
