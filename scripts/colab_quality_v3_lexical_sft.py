@@ -25,7 +25,7 @@ BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "8"))
 LEARNING_RATE = float(os.environ.get("LEARNING_RATE", "2e-5"))
 CHECKPOINT_EVERY = int(os.environ.get("CHECKPOINT_EVERY", "100"))
 VALIDATE_EVERY = int(os.environ.get("VALIDATE_EVERY", "500"))
-MAX_STEPS = int(os.environ.get("MAX_STEPS", "5000"))
+MAX_STEPS = int(os.environ.get("MAX_STEPS", "1000000"))
 PROGRESS_LOG_EVERY = int(os.environ.get("PROGRESS_LOG_EVERY", "10"))
 
 
