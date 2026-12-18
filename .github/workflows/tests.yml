@@ -30,6 +30,6 @@ jobs:
       - name: Run Ruff checks
         run: |
           ruff check --select E4,E7,E9,F src tests
-          ruff check scripts/audit_lexical_examples.py scripts/generate_lexical_examples.py scripts/run_lexical_benchmark.py scripts/modal_quality_v3_gpu_benchmark.py scripts/audit_supervised_pairs.py scripts/modal_seq2seq_supervised_v4_train.py scripts/modal_seq2seq_supervised_v4_evaluate.py tests/test_audit_lexical_examples.py tests/test_run_lexical_benchmark.py
+          ruff check scripts/audit_lexical_examples.py scripts/generate_lexical_examples.py scripts/run_lexical_benchmark.py scripts/modal_quality_v3_gpu_benchmark.py scripts/audit_supervised_pairs.py scripts/audit_supervised_tokenizer.py scripts/modal_seq2seq_supervised_v4_train.py scripts/modal_seq2seq_supervised_v4_evaluate.py tests/test_audit_lexical_examples.py tests/test_run_lexical_benchmark.py
       - name: Run test suite
         run: pytest -v
