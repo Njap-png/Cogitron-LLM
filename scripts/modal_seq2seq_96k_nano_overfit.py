@@ -45,7 +45,10 @@ def run_diagnostic() -> dict:
     import torch.nn.functional as F
     from huggingface_hub import hf_hub_download, snapshot_download
 
-    from cogitron.data.seq2seq_pairs import PromptResponseCollator, PromptResponseDataset
+    from cogitron.data.seq2seq_pairs import (
+        PromptResponseCollator,
+        PromptResponseDataset,
+    )
     from cogitron.data.tokenizer import CogitronTokenizer
     from cogitron.model.seq2seq import CogitronSeq2Seq
     from cogitron.train.seq2seq_supervised import train_supervised
