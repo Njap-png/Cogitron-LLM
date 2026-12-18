@@ -75,6 +75,24 @@ def norm(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
+def task_distribution(rows: list[dict]) -> dict[str, int]:
+    counts = {"definitions": 0, "synonyms": 0, "antonyms": 0, "examples": 0, "other": 0}
+    for row in rows:
+        prompt = row["prompt"].casefold()
+        if "synonym" in prompt:
+            key = "synonyms"
+        elif "antonym" in prompt:
+            key = "antonyms"
+        elif "source example" in prompt or "example illustrates" in prompt:
+            key = "examples"
+        elif "what does" in prompt or "what is the meaning" in prompt:
+            key = "definitions"
+        else:
+            key = "other"
+        counts[key] += 1
+    return counts
+
+
 def token_stats(tokenizer, rows: list[dict]) -> dict:
     prompt_lengths = [len(tokenizer.encode(row["prompt"])) for row in rows]
     response_lengths = [len(tokenizer.encode(row["response"])) + 1 for row in rows]
@@ -186,6 +204,10 @@ def run_ablation() -> dict:
         "validation_sample_size": len(validation_rows),
         "validation_eligible_rows_scanned": validation_seen,
         "sampling": "identical independent reservoir samples for both tokenizer arms",
+        "task_distribution": {
+            "train": task_distribution(train_rows),
+            "validation": task_distribution(validation_rows),
+        },
         "test_split_accessed": False,
         "steps_per_arm": STEPS,
         "gpu": torch.cuda.get_device_name(0),
