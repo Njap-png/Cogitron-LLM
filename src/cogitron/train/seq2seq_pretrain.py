@@ -263,6 +263,8 @@ def pretrain_seq2seq(
     tokenizer_path = tokenizer_output
     resume_path = train_cfg.get("resume") or (output_dir / "latest.pt")
     start_step = 0
+    resumed_tokens_seen = 0
+    resumed_best_val_loss = float("inf")
     if resume_path and Path(resume_path).exists():
         checkpoint = torch.load(resume_path, map_location="cpu", weights_only=False)
         if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("model_state"), dict):
@@ -275,6 +277,10 @@ def pretrain_seq2seq(
         if checkpoint.get("scaler_state") and scaler.is_enabled():
             scaler.load_state_dict(checkpoint["scaler_state"])
         start_step = int(checkpoint.get("step", 0))
+        resumed_tokens_seen = int(checkpoint.get("tokens_seen", 0))
+        saved_val_loss = checkpoint.get("val_loss")
+        if saved_val_loss is not None:
+            resumed_best_val_loss = float(saved_val_loss)
         rng = checkpoint.get("rng_state")
         if isinstance(rng, dict):
             random.setstate(rng["python"])
@@ -311,7 +317,8 @@ def pretrain_seq2seq(
             "model_state": model.state_dict(), "optimizer_state": optimizer.state_dict(),
             "scaler_state": scaler.state_dict() if scaler.is_enabled() else None,
             "model_cfg": model_cfg, "step": step, "rng_state": rng_state(),
-            "val_loss": val_loss, "sentinel_token_ids": list(data_cfg["sentinel_token_ids"]),
+            "val_loss": val_loss, "tokens_seen": tokens_seen,
+            "sentinel_token_ids": list(data_cfg["sentinel_token_ids"]),
             "tokenizer_path": str(tokenizer_path),
         }
         _atomic_save(payload, path)
@@ -322,11 +329,11 @@ def pretrain_seq2seq(
     model.train()
     optimizer.zero_grad(set_to_none=True)
     accumulation_count = 0
-    best_val_loss = float("inf")
+    best_val_loss = resumed_best_val_loss
     iterator = iter(train_loader)
     recent: list[float] = []
     step = start_step
-    tokens_seen = 0
+    tokens_seen = resumed_tokens_seen
     started = time.time()
     while step < max_steps:
         if should_stop is not None and should_stop():
