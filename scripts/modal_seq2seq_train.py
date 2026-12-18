@@ -96,7 +96,7 @@ def train_trial() -> dict:
                 response = str(row.get("response", "")).strip()
                 if not prompt or not response:
                     continue
-                dst.write(json.dumps({"text": f"{prompt}\\n{response}"}, ensure_ascii=False) + "\\n")
+                dst.write(json.dumps({"text": f"{prompt}\n{response}"}, ensure_ascii=False) + "\n")
                 count += 1
                 if count >= limit:
                     break
