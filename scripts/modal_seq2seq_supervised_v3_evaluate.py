@@ -43,7 +43,7 @@ def _write_random_eligible_subset(source_path: str, destination_path: Path, limi
         raise RuntimeError(f"No eligible examples found in {source_path}")
     with destination_path.open("w", encoding="utf-8") as destination:
         for row in reservoir:
-            destination.write(json.dumps(row, ensure_ascii=False) + "\\n")
+            destination.write(json.dumps(row, ensure_ascii=False) + "\n")
     return len(reservoir)
 
 
@@ -158,7 +158,7 @@ def evaluate_trial() -> dict:
     api = HfApi(token=token)
     api.create_repo(repo_id=MODEL_REPO, repo_type="model", private=True, exist_ok=True)
     api.upload_folder(repo_id=MODEL_REPO, repo_type="model", folder_path=str(model_dir),
-        path_in_repo="seq2seq-supervised-v3", commit_message="Upload supervised Cogitron v2 evaluation")
+        path_in_repo="seq2seq-supervised-v3", commit_message="Upload supervised Cogitron v3 evaluation")
     return report
 
 
