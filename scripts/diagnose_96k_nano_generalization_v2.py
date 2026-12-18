@@ -101,7 +101,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="cogitron-v2-posthoc-") as temp_dir:
         validation_path = Path(temp_dir) / "validation_1000.jsonl"
         validation_path.write_text(
-            "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
         )
         dataset = PromptResponseDataset(
@@ -183,7 +183,7 @@ def main() -> None:
         "generations": generations,
     }
     local_report = Path("/tmp/cogitron_96k_nano_v2_posthoc_report.json")
-    local_report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    local_report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     HfApi(token=token).upload_file(
         path_or_fileobj=str(local_report),
         path_in_repo=REPORT_PATH,
