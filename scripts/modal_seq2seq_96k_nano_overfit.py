@@ -218,10 +218,22 @@ def run_diagnostic() -> dict:
             "test, not evidence of generalization or production quality."
         ),
     }
-    (output_dir / "diagnostic_report.json").write_text(
+    report_path = output_dir / "diagnostic_report.json"
+    report_path.write_text(
         json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8",
     )
     checkpoints.commit()
+
+    # Publish the full diagnostic to the private model repo for review.
+    from huggingface_hub import HfApi
+    HfApi(token=token).upload_file(
+        path_or_fileobj=str(report_path),
+        path_in_repo="diagnostics/96k-nano-overfit-v1/diagnostic_report.json",
+        repo_id=TOKENIZER_REPO,
+        repo_type="model",
+        commit_message="Upload Cogitron 96K Nano overfit diagnostic report",
+    )
+    log("DIAGNOSTIC_REPORT_UPLOADED_TO_HUGGING_FACE")
     return report
 
 
