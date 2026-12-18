@@ -107,7 +107,7 @@ def evaluate_trial() -> dict:
             response = str(row.get("response", "")).strip()
             if not prompt or not response:
                 continue
-            destination.write(json.dumps({"text": f"{prompt}\\n{response}"}, ensure_ascii=False) + "\\n")
+            destination.write(json.dumps({"text": f"{prompt}\n{response}"}, ensure_ascii=False) + "\n")
             eligible_count += 1
             if eligible_count >= 2000:
                 break
@@ -155,7 +155,7 @@ def evaluate_trial() -> dict:
     )
     samples = []
     for index in range(len(sample_items)):
-        source_tokens = source_batch_ids = sample_batch["input_ids"][index].tolist()
+        source_tokens = sample_batch["input_ids"][index].tolist()
         source_tokens = [value for value, keep in zip(source_tokens, sample_batch["attention_mask"][index].tolist()) if keep]
         target_tokens = [value for value in sample_batch["labels"][index].tolist() if value != -100]
         generated_tokens = generated[index].tolist()[1:]
