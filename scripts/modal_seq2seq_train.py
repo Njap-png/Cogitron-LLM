@@ -15,7 +15,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cogitron-seq2seq-corrected-trial"
+APP_NAME = "cogitron-seq2seq-generation-quality-v1"
 VOLUME_NAME = "cogitron-seq2seq-checkpoints"
 DATASET_REPO = "teddyoas/cogitron-lexical-data"
 DATASET_REVISION = "55b9f8e2cc4668cdc0459c06a1fed766276cf034"
@@ -111,7 +111,7 @@ def train_trial() -> dict:
     tokenizer = CogitronTokenizer.from_config({"backend": "hf", "hf_name": "gpt2"})
     tokenizer.save(tokenizer_dir)
 
-    output_dir = Path("/checkpoints/seq2seq_dense_corrected_trial")
+    output_dir = Path("/checkpoints/seq2seq_generation_quality_v1")
     output_dir.mkdir(parents=True, exist_ok=True)
     cfg = {
         "model": {
@@ -135,6 +135,7 @@ def train_trial() -> dict:
             "train_path": str(data_dir / "train.jsonl"),
             "val_path": str(data_dir / "validation.jsonl"),
             "tokenizer_path": str(tokenizer_dir),
+            "pad_token": "<|pad|>",
             "text_column": "text",
             "chunk_length": 128,
             "sentinel_tokens": [f"<extra_id_{i}>" for i in range(20)],
