@@ -47,8 +47,8 @@ image = (
     image=image,
     gpu="T4",
     timeout=1800,
-    cpu=4,
-    memory=16384,
+    cpu=2,
+    memory=8192,
     volumes={"/checkpoints": checkpoints},
     secrets=[modal.Secret.from_dict({"HF_TOKEN": os.environ.get("HF_TOKEN", "")})],
 )
