@@ -42,7 +42,7 @@ app = modal.App(APP_NAME)
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install("torch>=2.5", "numpy>=1.24", "tokenizers>=0.15", "huggingface_hub>=0.25")
+    .pip_install("torch>=2.5", "numpy>=1.24", "tokenizers>=0.15", "huggingface_hub>=0.25", "datasets>=2.16")
     .env({"PYTHONPATH": "/root/src", "PYTHONUNBUFFERED": "1"})
     .add_local_dir("src", remote_path="/root/src", copy=True)
 )
