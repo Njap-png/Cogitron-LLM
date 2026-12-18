@@ -401,3 +401,15 @@ def pretrain_seq2seq(
         "output_dir": str(output_dir), "steps": step,
         "latest": str(output_dir / "latest.pt"), "tokens_seen": tokens_seen,
     }
+
+
+if __name__ == "__main__":
+    import argparse
+
+    from cogitron.config import load_config
+
+    parser = argparse.ArgumentParser(description="Cogitron encoder-decoder span-corruption pretraining")
+    parser.add_argument("--config", default="configs/seq2seq_pretrain.yaml")
+    args = parser.parse_args()
+    result = pretrain_seq2seq(load_config(args.config), log=print)
+    print(json.dumps(result, indent=2))
