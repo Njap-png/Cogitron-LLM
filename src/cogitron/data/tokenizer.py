@@ -31,6 +31,26 @@ class CogitronTokenizer:
             return self.inner.token_to_id(self.eos_token)
         return getattr(self.inner, "eos_token_id", None)
 
+    def add_special_tokens(self, tokens: Sequence[str]) -> list[int]:
+        """Add special tokens without changing existing token IDs.
+
+        Returns IDs in the same order as ``tokens``. This is used to reserve
+        sentinel IDs before constructing an encoder-decoder model, ensuring
+        the embedding table covers the expanded vocabulary.
+        """
+        unique = list(dict.fromkeys(str(token) for token in tokens))
+        if not unique or any(not token for token in unique):
+            raise ValueError("tokens must contain non-empty special-token strings")
+        if self.backend == "train_bpe":
+            self.inner.add_special_tokens(unique)
+            ids = [self.inner.token_to_id(token) for token in unique]
+        else:
+            self.inner.add_special_tokens({"additional_special_tokens": unique})
+            ids = [self.inner.convert_tokens_to_ids(token) for token in unique]
+        if any(token_id is None or int(token_id) < 0 for token_id in ids):
+            raise ValueError("tokenizer failed to register every requested special token")
+        return [int(token_id) for token_id in ids]
+
     def encode(self, text: str, *, max_length: int | None = None) -> list[int]:
         """Encode text, optionally keeping only the final max_length tokens."""
         if max_length is not None and max_length < 1:
@@ -38,16 +58,11 @@ class CogitronTokenizer:
         if self.backend == "train_bpe":
             ids = self.inner.encode(text).ids
         elif getattr(self.inner, "backend_tokenizer", None) is not None:
-            # Calling the Rust backend directly avoids Transformers' generic
-            # model_max_length warning. Cogitron applies its own context window
-            # below, so long source documents are intentionally sliced here.
             ids = self.inner.backend_tokenizer.encode(
                 text, add_special_tokens=False
             ).ids
         else:
             ids = list(self.inner.encode(text, add_special_tokens=False))
-        # Slice instead of mutating the shared tokenizer's truncation_side so
-        # concurrent dashboard requests cannot affect each other.
         return ids[-max_length:] if max_length is not None else ids
 
     def decode(self, ids: Sequence[int]) -> str:
@@ -95,14 +110,12 @@ class CogitronTokenizer:
         backend = tok_cfg.get("backend", "tiktoken_gpt2")
         special = list(tok_cfg.get("special_tokens") or ["<|endoftext|>"])
         eos = special[0]
-
         if backend in ("tiktoken_gpt2", "hf"):
             name = "gpt2" if backend == "tiktoken_gpt2" else tok_cfg.get("hf_name", "gpt2")
             inner: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(name)
             if inner.eos_token is None:
                 inner.add_special_tokens({"eos_token": eos})
             return cls("hf" if backend == "hf" else "tiktoken_gpt2", inner, eos_token=inner.eos_token or eos)
-
         if backend == "train_bpe":
             if texts is None:
                 raise ValueError("train_bpe requires an iterable of texts")
@@ -115,5 +128,4 @@ class CogitronTokenizer:
             )
             tokenizer.train_from_iterator(texts, trainer=trainer)
             return cls("train_bpe", tokenizer, eos_token=eos)
-
         raise ValueError(f"Unknown tokenizer backend: {backend}")
