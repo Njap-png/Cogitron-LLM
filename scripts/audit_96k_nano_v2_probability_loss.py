@@ -263,10 +263,9 @@ def main():
                 families = batch["task_family"]
                 for i, family in enumerate(families):
                     row_valid = valid[i]
-                    row_logits = logits[i:i+1]
-                    row_labels = labels[i:i+1]
-                    add_model_batch(family_model[family], row_logits, row_labels, row_valid.unsqueeze(0))
                     for pos in torch.nonzero(row_valid, as_tuple=False).flatten().tolist():
+                        add_model_scalar(family_model[family], model_nll[i, pos], model_correct[i, pos],
+                            model_correct_prob[i, pos], model_entropy[i, pos], model_confidence[i, pos])
                         add_model_scalar(pos_model[pos], model_nll[i, pos], model_correct[i, pos],
                             model_correct_prob[i, pos], model_entropy[i, pos], model_confidence[i, pos])
                         target = int(labels[i, pos])
