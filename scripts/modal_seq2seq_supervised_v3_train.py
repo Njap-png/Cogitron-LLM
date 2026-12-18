@@ -1,7 +1,7 @@
-"""Supervised prompt-to-response v2 training on a Modal T4 (1,000 optimizer updates).
+"""Supervised prompt-to-response v3 training on a Modal T4 (1,000 optimizer updates).
 
 Run after setting HF_TOKEN in the local environment:
-    modal run scripts/modal_seq2seq_supervised_train.py
+    modal run scripts/modal_seq2seq_supervised_v3_train.py
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def _write_random_eligible_subset(source_path: str, destination_path: Path, limi
         raise RuntimeError(f"No eligible examples found in {source_path}")
     with destination_path.open("w", encoding="utf-8") as destination:
         for row in reservoir:
-            destination.write(json.dumps(row, ensure_ascii=False) + "\\n")
+            destination.write(json.dumps(row, ensure_ascii=False) + "\n")
     return len(reservoir)
 
 
