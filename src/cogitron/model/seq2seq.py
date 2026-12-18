@@ -208,7 +208,7 @@ class CogitronSeq2Seq(nn.Module):
         if int(cfg.get("n_kv_heads", cfg["n_heads"])) <= 0:
             raise ValueError("n_kv_heads must be positive")
         if int(cfg["n_heads"]) % int(cfg.get("n_kv_heads", cfg["n_heads"])):
-            raise ValueError("n_kv_heads must divide n_heads")
+            raise ValueError("n_heads must be divisible by n_kv_heads")
         if bool(cfg.get("use_rope", True)) and (dim // int(cfg["n_heads"])) % 2:
             raise ValueError("RoPE requires an even attention head dimension")
         self.max_source_length = int(cfg["max_source_length"])
