@@ -11,6 +11,7 @@ model:
   drop_rate: 0.1
   use_rope: true
   tie_embeddings: true
+  scale_tied_embeddings: true
   moe_experts: 0
   router_z_loss_coef: 0.001
 
