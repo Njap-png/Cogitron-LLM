@@ -175,8 +175,10 @@ def evaluate_trial() -> dict:
             source_tokens = [value for value, keep in zip(source_tokens, sample_batch["attention_mask"][index].tolist()) if keep]
             target_tokens = [value for value in sample_batch["labels"][index].tolist() if value != -100]
             generated_tokens = generated[index].tolist()[1:]
-            while generated_tokens and generated_tokens[-1] == eos_id:
-                generated_tokens.pop()
+            if eos_id in generated_tokens:
+                generated_tokens = generated_tokens[:generated_tokens.index(eos_id)]
+            else:
+                generated_tokens = list(generated_tokens)
             sequences.append(tuple(generated_tokens))
             token_ids.extend(generated_tokens)
             strategy_samples.append({
@@ -235,6 +237,9 @@ def evaluate_trial() -> dict:
             "model_type": "cogitron_seq2seq",
             "architecture": "bidirectional encoder + causal decoder + cross-attention",
             "model_config": model_cfg,
+            "pad_token_id": pad_id,
+            "eos_token_id": eos_id,
+            "decoder_start_token_id": decoder_start_id,
             "checkpoint_step": summary["checkpoint_step"],
             "checkpoint_tokens_seen": summary["checkpoint_tokens_seen"],
             "training_objective": "T5-style span corruption / denoising",
