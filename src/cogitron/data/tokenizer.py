@@ -14,10 +14,17 @@ from transformers import AutoTokenizer, PreTrainedTokenizerBase
 class CogitronTokenizer:
     """Tokenizer wrapper: GPT-2 (tiktoken via HF), arbitrary HF, or train BPE."""
 
-    def __init__(self, backend: str, inner: Any, eos_token: str = "<|endoftext|>") -> None:
+    def __init__(
+        self,
+        backend: str,
+        inner: Any,
+        eos_token: str = "<|endoftext|>",
+        pad_token: str | None = None,
+    ) -> None:
         self.backend = backend
         self.inner = inner
         self.eos_token = eos_token
+        self.pad_token = pad_token
 
     @property
     def vocab_size(self) -> int:
@@ -30,6 +37,31 @@ class CogitronTokenizer:
         if self.backend == "train_bpe":
             return self.inner.token_to_id(self.eos_token)
         return getattr(self.inner, "eos_token_id", None)
+
+    @property
+    def pad_token_id(self) -> int | None:
+        if self.pad_token is None:
+            return None
+        if self.backend == "train_bpe":
+            return self.inner.token_to_id(self.pad_token)
+        return getattr(self.inner, "pad_token_id", None)
+
+    def ensure_pad_token(self, token: str = "<|pad|>") -> int:
+        """Ensure PAD has its own ID, distinct from EOS, and return that ID."""
+        current_id = self.pad_token_id
+        if current_id is not None and current_id != self.eos_token_id:
+            return int(current_id)
+        if self.backend == "train_bpe":
+            self.inner.add_special_tokens([token])
+            self.pad_token = token
+            pad_id = self.inner.token_to_id(token)
+        else:
+            self.inner.add_special_tokens({"pad_token": token})
+            self.pad_token = token
+            pad_id = self.inner.pad_token_id
+        if pad_id is None or int(pad_id) == self.eos_token_id:
+            raise ValueError("PAD token must have an ID distinct from EOS")
+        return int(pad_id)
 
     def add_special_tokens(self, tokens: Sequence[str]) -> list[int]:
         """Add special tokens without changing existing token IDs.
@@ -74,7 +106,7 @@ class CogitronTokenizer:
     def save(self, directory: str | Path) -> None:
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
-        meta = {"backend": self.backend, "eos_token": self.eos_token}
+        meta = {"backend": self.backend, "eos_token": self.eos_token, "pad_token": self.pad_token}
         (directory / "cogitron_tokenizer.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         if self.backend == "train_bpe":
             self.inner.save(str(directory / "tokenizer.json"))
@@ -82,6 +114,7 @@ class CogitronTokenizer:
             fast_config: dict[str, Any] = {
                 "tokenizer_class": "PreTrainedTokenizerFast",
                 "unk_token": None,
+                "pad_token": self.pad_token,
                 "clean_up_tokenization_spaces": False,
             }
             if eos_id is not None:
@@ -99,9 +132,10 @@ class CogitronTokenizer:
         meta = json.loads((directory / "cogitron_tokenizer.json").read_text(encoding="utf-8"))
         backend = meta["backend"]
         eos = meta.get("eos_token", "<|endoftext|>")
+        pad = meta.get("pad_token")
         if backend == "train_bpe":
             inner = Tokenizer.from_file(str(directory / "tokenizer.json"))
-            return cls(backend, inner, eos_token=eos)
+            return cls(backend, inner, eos_token=eos, pad_token=pad)
         inner = AutoTokenizer.from_pretrained(str(directory))
         return cls(backend, inner, eos_token=eos)
 
@@ -115,7 +149,7 @@ class CogitronTokenizer:
             inner: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(name)
             if inner.eos_token is None:
                 inner.add_special_tokens({"eos_token": eos})
-            return cls("hf" if backend == "hf" else "tiktoken_gpt2", inner, eos_token=inner.eos_token or eos)
+            return cls("hf" if backend == "hf" else "tiktoken_gpt2", inner, eos_token=inner.eos_token or eos, pad_token=inner.pad_token)
         if backend == "train_bpe":
             if texts is None:
                 raise ValueError("train_bpe requires an iterable of texts")
