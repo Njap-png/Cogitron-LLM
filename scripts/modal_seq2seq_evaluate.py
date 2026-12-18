@@ -14,12 +14,12 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cogitron-seq2seq-corrected-evaluation"
+APP_NAME = "cogitron-seq2seq-generation-quality-v1-evaluation"
 VOLUME_NAME = "cogitron-seq2seq-checkpoints"
 DATASET_REPO = "teddyoas/cogitron-lexical-data"
 DATASET_REVISION = "55b9f8e2cc4668cdc0459c06a1fed766276cf034"
 DATASET_DIR = "versions/quality-v3/lexical_examples_cc_by_4.0"
-CHECKPOINT_DIR = Path("/checkpoints/seq2seq_dense_corrected_trial")
+CHECKPOINT_DIR = Path("/checkpoints/seq2seq_generation_quality_v1")
 
 app = modal.App(APP_NAME)
 checkpoints = modal.Volume.from_name(VOLUME_NAME, create_if_missing=False)
@@ -143,8 +143,8 @@ def evaluate_trial() -> dict:
         model, loader, device, dtype=torch.float16, max_batches=len(loader)
     )
 
-    # Show three denoising reconstructions. These are span-completion outputs,
-    # not instruction-following responses.
+    # Compare deterministic greedy/beam outputs with seeded stochastic sampling.
+    # These are denoising completions, not instruction-following responses.
     sample_items = [data[index] for index in range(min(8, len(data)))]
     sample_batch = collator(sample_items)
     source_ids = sample_batch["input_ids"].to(device)
