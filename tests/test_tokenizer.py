@@ -94,6 +94,8 @@ def test_train_bpe_save_writes_huggingface_tokenizer_config(tmp_path):
             "alpha beta gamma delta epsilon zeta " * 20,
         ],
     )
+    pad_id = tokenizer.ensure_pad_token()
+    assert pad_id != tokenizer.eos_token_id
     tokenizer.save(tmp_path)
 
     from transformers import AutoTokenizer
@@ -106,14 +108,14 @@ def test_train_bpe_save_writes_huggingface_tokenizer_config(tmp_path):
     assert len(loaded) == tokenizer.vocab_size
     reloaded = CogitronTokenizer.load(tmp_path)
     assert reloaded.encode("hello world") == tokenizer.encode("hello world")
+    assert reloaded.pad_token_id == pad_id
 
 
-def test_pad_token_is_distinct_from_eos_and_persists():
+def test_pad_token_is_distinct_from_eos():
     inner = FakeHFTokenizer()
     tokenizer = CogitronTokenizer("hf", inner)
     pad_id = tokenizer.ensure_pad_token()
     assert pad_id != tokenizer.eos_token_id
     assert tokenizer.pad_token_id == pad_id
 
-    tokenizer.save  # The fake tokenizer has no save_pretrained implementation.
     assert tokenizer.pad_token == "<|pad|>"
