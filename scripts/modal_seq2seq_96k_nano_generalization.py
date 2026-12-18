@@ -89,7 +89,6 @@ def run_experiment() -> dict:
     import torch
     from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
-    from cogitron.data.seq2seq_pairs import PromptResponseDataset
     from cogitron.data.tokenizer import CogitronTokenizer
     from cogitron.model.seq2seq import CogitronSeq2Seq
     from cogitron.train.seq2seq_supervised import train_supervised
@@ -188,12 +187,6 @@ def run_experiment() -> dict:
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     model = CogitronSeq2Seq(checkpoint["model_cfg"]).cuda().eval()
     model.load_state_dict(checkpoint["model_state"])
-    validation_dataset = PromptResponseDataset(
-        str(validation_path), tokenizer,
-        max_source_length=model.max_source_length,
-        max_target_length=model.max_target_length,
-    )
-
     generations = []
     generation_rows = validation_rows[:32]
     for row in generation_rows:
