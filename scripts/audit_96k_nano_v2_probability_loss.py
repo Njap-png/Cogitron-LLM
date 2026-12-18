@@ -197,13 +197,20 @@ def main():
     checkpoint_path = hf_hub_download(repo_id=MODEL_REPO, repo_type="model",
         filename=CHECKPOINT_PATH, token=token)
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
-    model = CogitronSeq2Seq(checkpoint["model_cfg"]).to(device).eval()
+    checkpoint_pad_id = int(checkpoint.get("pad_token_id", -1))
+    if checkpoint_pad_id != pad_id:
+        raise RuntimeError(
+            f"Checkpoint PAD ID {checkpoint_pad_id} does not match tokenizer PAD ID {pad_id}"
+        )
+    # The training artifact stores PAD separately from model_cfg. Restore it
+    # before construction so decode() masks the PAD output logit consistently.
+    model_cfg = dict(checkpoint["model_cfg"])
+    model_cfg["pad_token_id"] = pad_id
+    model = CogitronSeq2Seq(model_cfg).to(device).eval()
     model.load_state_dict(checkpoint["model_state"])
-    model_vocab = int(checkpoint["model_cfg"]["vocab_size"])
+    model_vocab = int(model_cfg["vocab_size"])
     if model_vocab != tokenizer.vocab_size:
         raise RuntimeError(f"Model vocab {model_vocab} != tokenizer vocab {tokenizer.vocab_size}")
-    if int(checkpoint.get("pad_token_id", pad_id)) != pad_id:
-        raise RuntimeError("Checkpoint PAD ID does not match tokenizer")
 
     train_file = hf_hub_download(repo_id=DATASET_REPO, repo_type="dataset",
         filename=f"{DATASET_DIR}/train.jsonl", revision=DATASET_REVISION, token=token)
