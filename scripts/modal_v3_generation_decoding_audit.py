@@ -208,6 +208,7 @@ def run_audit() -> dict:
         outputs = []
         for i, row in enumerate(rows):
             decoded = decode_one(model, tokenizer, row["prompt"], mode, SAMPLE_SEED + i + mode_index * 1000)
+            print(f"AUDIT_PROGRESS mode={mode} sample={i + 1} total={SAMPLE_SIZE}", flush=True)
             outputs.append({
                 "prompt": row["prompt"], "reference": row["response"],
                 "generated": decoded["text"], "tokens": decoded["tokens"],
