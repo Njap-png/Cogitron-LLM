@@ -58,8 +58,8 @@ def _make_collator(cfg: dict[str, Any], tokenizer: CogitronTokenizer, seed: int)
     sentinels = data_cfg.get("sentinel_token_ids")
     if not isinstance(sentinels, list) or not sentinels:
         raise ValueError(
-            "data.sentinel_token_ids must explicitly list token IDs reserved "
-            "for span corruption; tokenizer vocabulary is not modified automatically"
+            "span corruption requires data.sentinel_tokens (strings) or "
+            "data.sentinel_token_ids (pre-registered IDs)"
         )
     eos_id = tokenizer.eos_token_id
     if eos_id is None:
@@ -197,6 +197,11 @@ def pretrain_seq2seq(
     if not tokenizer_path.exists():
         raise FileNotFoundError(f"tokenizer not found: {tokenizer_path}")
     tokenizer = CogitronTokenizer.load(tokenizer_path)
+    sentinel_tokens = data_cfg.get("sentinel_tokens")
+    if sentinel_tokens:
+        data_cfg["sentinel_token_ids"] = tokenizer.add_special_tokens(sentinel_tokens)
+    elif not data_cfg.get("sentinel_token_ids"):
+        raise ValueError("configure data.sentinel_tokens or data.sentinel_token_ids")
     model_cfg["vocab_size"] = tokenizer.vocab_size
 
     train_path = str(data_cfg.get("train_path", processed_dir / "train"))
@@ -251,6 +256,11 @@ def pretrain_seq2seq(
 
     output_dir = Path(train_cfg.get("output_dir", "checkpoints/seq2seq"))
     output_dir.mkdir(parents=True, exist_ok=True)
+    # Save a self-contained tokenizer copy with the newly registered sentinel
+    # tokens. Checkpoints must never depend on a mutated external tokenizer.
+    tokenizer_output = output_dir / "tokenizer"
+    tokenizer.save(tokenizer_output)
+    tokenizer_path = tokenizer_output
     resume_path = train_cfg.get("resume") or (output_dir / "latest.pt")
     start_step = 0
     if resume_path and Path(resume_path).exists():
@@ -310,6 +320,8 @@ def pretrain_seq2seq(
         log(f"seq2seq {total_params:,} parameters · {device} · {precision} · {len(train_data):,} train chunks")
     model.train()
     optimizer.zero_grad(set_to_none=True)
+    accumulation_count = 0
+    best_val_loss = float("inf")
     iterator = iter(train_loader)
     recent: list[float] = []
     step = start_step
@@ -317,6 +329,15 @@ def pretrain_seq2seq(
     started = time.time()
     while step < max_steps:
         if should_stop is not None and should_stop():
+            if accumulation_count:
+                scale = grad_accum / accumulation_count
+                for parameter in model.parameters():
+                    if parameter.grad is not None:
+                        parameter.grad.mul_(scale)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+                optimizer.step()
+                optimizer.zero_grad(set_to_none=True)
+                accumulation_count = 0
             save(output_dir / "latest.pt", step)
             raise RuntimeError("encoder-decoder training stopped by request")
         try:
@@ -337,15 +358,22 @@ def pretrain_seq2seq(
             )
             loss = token_loss + aux_coef * result["aux_loss"]
         (loss / grad_accum).backward()
+        accumulation_count += 1
         recent.append(float(token_loss.detach().item()))
         recent = recent[-log_every:]
         tokens_seen += int((batch["labels"] != -100).sum().item())
         step += 1
 
-        if step % grad_accum == 0 or step == max_steps:
+        if accumulation_count == grad_accum or step == max_steps:
+            if accumulation_count < grad_accum:
+                scale = grad_accum / accumulation_count
+                for parameter in model.parameters():
+                    if parameter.grad is not None:
+                        parameter.grad.mul_(scale)
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
             optimizer.step()
             optimizer.zero_grad(set_to_none=True)
+            accumulation_count = 0
 
         val_loss = None
         if step % eval_every == 0 or step == max_steps:
@@ -357,7 +385,9 @@ def pretrain_seq2seq(
                     "val_loss": val_loss, "val_aux_loss": metrics["aux_loss"],
                     "tokens_seen": tokens_seen, "elapsed_sec": time.time() - started,
                 }) + "\n")
-            save(output_dir / "best.pt", step, val_loss)
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                save(output_dir / "best.pt", step, val_loss)
             if log:
                 log(f"step {step}/{max_steps} · train {sum(recent)/max(1,len(recent)):.4f} · val {val_loss:.4f}")
         elif step % log_every == 0 and log:
