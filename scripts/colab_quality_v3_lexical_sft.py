@@ -23,7 +23,7 @@ VALIDATION_FILE = "versions/quality-v3/lexical_examples_cc_by_4.0/validation.jso
 MAX_LENGTH = 128
 BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "8"))
 LEARNING_RATE = float(os.environ.get("LEARNING_RATE", "2e-5"))
-CHECKPOINT_EVERY = int(os.environ.get("CHECKPOINT_EVERY", "100"))
+CHECKPOINT_EVERY = int(os.environ.get("CHECKPOINT_EVERY", "2000"))
 VALIDATE_EVERY = int(os.environ.get("VALIDATE_EVERY", "500"))
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "1000000"))
 PROGRESS_LOG_EVERY = int(os.environ.get("PROGRESS_LOG_EVERY", "10"))
@@ -172,13 +172,31 @@ def main() -> None:
         }
         with tempfile.NamedTemporaryFile(suffix=".pt") as tmp:
             torch.save(state, tmp.name)
-            api.upload_file(
-                path_or_fileobj=tmp.name,
-                path_in_repo=checkpoint_path,
-                repo_id=OUTPUT_REPO,
-                repo_type="model",
-                commit_message=f"Colab lexical SFT checkpoint step {step}",
-            )
+            # HF limits repository commit creation to 128/hour. If a 429 is
+            # returned, retain this local snapshot and retry rather than
+            # crashing the training run and losing in-memory progress.
+            for attempt in range(13):
+                try:
+                    api.upload_file(
+                        path_or_fileobj=tmp.name,
+                        path_in_repo=checkpoint_path,
+                        repo_id=OUTPUT_REPO,
+                        repo_type="model",
+                        commit_message=f"Colab lexical SFT checkpoint step {step}",
+                    )
+                    break
+                except Exception as exc:
+                    status_code = getattr(getattr(exc, "response", None), "status_code", None)
+                    if status_code != 429 or attempt == 12:
+                        raise
+                    wait_seconds = 300
+                    print(
+                        f"[sft] Hugging Face rate limit (429); keeping the checkpoint "
+                        f"locally and retrying in {wait_seconds // 60} minutes "
+                        f"(retry {attempt + 1}/12).",
+                        flush=True,
+                    )
+                    time.sleep(wait_seconds)
         if not api.file_exists(repo_id=OUTPUT_REPO, filename=checkpoint_path, repo_type="model"):
             raise RuntimeError("Checkpoint upload returned but the file is not visible in the output repo.")
         print(f"[sft] Hugging Face checkpoint verified at global step {step:,}.", flush=True)
