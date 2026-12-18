@@ -1,7 +1,5 @@
 import json
 
-import torch
-
 from cogitron.data.seq2seq_pairs import PromptResponseCollator, PromptResponseDataset
 
 
