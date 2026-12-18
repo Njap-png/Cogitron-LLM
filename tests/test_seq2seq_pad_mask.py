@@ -48,7 +48,11 @@ def test_legacy_config_without_pad_id_remains_compatible():
     decoder_mask = torch.ones_like(decoder, dtype=torch.bool)
 
     with torch.no_grad():
-        logits, _ = model(source, decoder, source_mask, decoder_mask)
+        output = model(source, decoder, source_mask, decoder_mask)
 
+    # forward() has a stable dictionary interface; legacy configs simply
+    # omit PAD-logit masking when pad_token_id is not configured.
+    assert set(output) == {"logits", "aux_loss"}
+    logits = output["logits"]
     assert logits.shape == (1, 2, 32)
     assert torch.isfinite(logits).all()
