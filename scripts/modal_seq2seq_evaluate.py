@@ -149,32 +149,48 @@ def evaluate_trial() -> dict:
     sample_batch = collator(sample_items)
     source_ids = sample_batch["input_ids"].to(device)
     source_mask = sample_batch["attention_mask"].to(device)
-    generated = generate_seq2seq(
-        model,
-        source_ids,
-        decoder_start_token_id=decoder_start_id,
-        eos_token_id=eos_id,
-        pad_token_id=pad_id,
-        attention_mask=source_mask,
-        max_new_tokens=int(model_cfg["max_target_length"]) - 1,
-    )
-    samples = []
-    generated_sequences = []
-    generated_token_ids = []
-    for index in range(len(sample_items)):
-        source_tokens = sample_batch["input_ids"][index].tolist()
-        source_tokens = [value for value, keep in zip(source_tokens, sample_batch["attention_mask"][index].tolist()) if keep]
-        target_tokens = [value for value in sample_batch["labels"][index].tolist() if value != -100]
-        generated_tokens = generated[index].tolist()[1:]
-        generated_sequences.append(tuple(generated_tokens))
-        generated_token_ids.extend(
-            token_id for token_id in generated_tokens if token_id != eos_id
+    generation_results = {}
+    for strategy, options in (
+        ("greedy", {}),
+        ("beam", {"num_beams": 4, "length_penalty": 1.0}),
+        ("sampling", {"temperature": 0.8, "top_k": 40, "top_p": 0.9}),
+    ):
+        torch.manual_seed(20261219)
+        generated = generate_seq2seq(
+            model,
+            source_ids,
+            decoder_start_token_id=decoder_start_id,
+            eos_token_id=eos_id,
+            pad_token_id=pad_id,
+            attention_mask=source_mask,
+            max_new_tokens=int(model_cfg["max_target_length"]) - 1,
+            strategy=strategy,
+            **options,
         )
-        samples.append({
-            "corrupted_input": tokenizer.decode(source_tokens),
-            "reference_missing_spans": tokenizer.decode(target_tokens),
-            "generated_missing_spans": tokenizer.decode(generated_tokens),
-        })
+        strategy_samples = []
+        sequences = []
+        token_ids = []
+        for index in range(len(sample_items)):
+            source_tokens = sample_batch["input_ids"][index].tolist()
+            source_tokens = [value for value, keep in zip(source_tokens, sample_batch["attention_mask"][index].tolist()) if keep]
+            target_tokens = [value for value in sample_batch["labels"][index].tolist() if value != -100]
+            generated_tokens = generated[index].tolist()[1:]
+            while generated_tokens and generated_tokens[-1] == eos_id:
+                generated_tokens.pop()
+            sequences.append(tuple(generated_tokens))
+            token_ids.extend(generated_tokens)
+            strategy_samples.append({
+                "corrupted_input": tokenizer.decode(source_tokens),
+                "reference_missing_spans": tokenizer.decode(target_tokens),
+                "generated_missing_spans": tokenizer.decode(generated[index].tolist()[1:]),
+            })
+        generation_results[strategy] = {
+            "sample_count": len(sequences),
+            "unique_generated_sequences": len(set(sequences)),
+            "unique_generated_token_ids": len(set(token_ids)),
+            "generated_non_eos_tokens": len(token_ids),
+            "samples": strategy_samples,
+        }
 
     summary = {
         "checkpoint": str(checkpoint_path),
@@ -188,16 +204,11 @@ def evaluate_trial() -> dict:
         "test_token_chunks": len(data),
         "batch_size": 8,
         "denoising_loss": metrics["loss"],
+        "reconstruction_token_accuracy": metrics["token_accuracy"],
         "denoising_perplexity": math.exp(metrics["loss"]) if metrics["loss"] < 20 else None,
         "aux_loss": metrics["aux_loss"],
-        "generation_diagnostics": {
-            "sample_count": len(generated_sequences),
-            "unique_generated_sequences": len(set(generated_sequences)),
-            "unique_generated_token_ids": len(set(generated_token_ids)),
-            "generated_non_eos_tokens": len(generated_token_ids),
-        },
-        "samples": samples,
-        "note": "Held-out span-corruption evaluation on the first 2,000 eligible test examples; not instruction-following evaluation.",
+        "generation_results": generation_results,
+        "note": "Held-out span-corruption evaluation on the first 2,000 eligible test examples. Greedy, beam, and sampling outputs are diagnostic denoising completions, not instruction-following evaluation.",
     }
     result_path = CHECKPOINT_DIR / "heldout_evaluation.json"
     result_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -247,7 +258,7 @@ def evaluate_trial() -> dict:
         f"- Checkpoint step: {summary['checkpoint_step']} microbatches\n"
         f"- Checkpoint token counter: {summary['checkpoint_tokens_seen']} (legacy checkpoint history may make this counter incomplete)\n\n"
         "## Evaluation\n"
-        "See heldout_evaluation.json for held-out span-corruption loss, perplexity and denoising examples. This is not an instruction-following benchmark.\n\n"
+        "See heldout_evaluation.json for held-out span-corruption loss, token accuracy, and greedy/beam/sampling denoising examples. This is not an instruction-following benchmark.\n\n"
         "## Files\n"
         "- latest.pt: full resumable training checkpoint.\n"
         "- best.pt: best-validation checkpoint, when present.\n"
