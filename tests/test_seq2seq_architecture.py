@@ -88,3 +88,25 @@ def test_tied_embedding_output_scaling_is_explicit_and_exact():
     raw = unscaled(source, decoder)["logits"]
     corrected = scaled(source, decoder)["logits"]
     assert torch.allclose(corrected, raw / (32 ** 0.5), atol=1e-6, rtol=1e-5)
+
+
+def test_generation_modes_return_valid_sequences_and_never_emit_pad():
+    from cogitron.train.seq2seq_pretrain import generate_seq2seq
+
+    torch.manual_seed(31)
+    model = CogitronSeq2Seq(config(max_target_length=8)).eval()
+    source = torch.tensor([[1, 2, 3], [4, 5, 6]])
+    mask = torch.ones_like(source, dtype=torch.bool)
+    for strategy, options in [
+        ("greedy", {}),
+        ("beam", {"num_beams": 3}),
+        ("sampling", {"temperature": 0.8, "top_k": 8, "top_p": 0.9}),
+    ]:
+        generated = generate_seq2seq(
+            model, source, decoder_start_token_id=0, eos_token_id=2,
+            pad_token_id=0, attention_mask=mask, max_new_tokens=5,
+            strategy=strategy, **options,
+        )
+        assert generated.shape[0] == 2
+        assert generated.shape[1] <= 6
+        assert not torch.any(generated[:, 1:] == 0)
