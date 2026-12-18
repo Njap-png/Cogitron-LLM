@@ -217,6 +217,8 @@ def main() -> None:
     if not token:
         raise RuntimeError("HF_TOKEN must be loaded from Colab Secrets")
     os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+    from huggingface_hub.utils import disable_progress_bars
+    disable_progress_bars()
     torch.set_num_threads(max(1, min(8, os.cpu_count() or 1)))
     device = torch.device("cpu")
 
