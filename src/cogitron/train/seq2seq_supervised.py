@@ -1,0 +1,126 @@
+"""Supervised prompt-to-response training for Cogitron's encoder-decoder model."""
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch.utils.data import DataLoader
+
+from cogitron.data.seq2seq_pairs import PromptResponseCollator, PromptResponseDataset
+from cogitron.data.tokenizer import CogitronTokenizer
+from cogitron.model.seq2seq import CogitronSeq2Seq
+
+
+def _seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _evaluate(model, loader, device, dtype, aux_coef: float) -> dict[str, float]:
+    model.eval()
+    total_loss = total_correct = total_tokens = 0.0
+    with torch.no_grad():
+        for batch in loader:
+            batch = {k: v.to(device) for k, v in batch.items()}
+            enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
+            with torch.autocast(device_type="cuda", dtype=dtype, enabled=enabled):
+                result = model(batch["input_ids"], batch["decoder_input_ids"],
+                               batch["attention_mask"], batch["decoder_attention_mask"])
+                logits = result["logits"]
+                loss = F.cross_entropy(logits.flatten(0, 1), batch["labels"].flatten(), ignore_index=-100)
+            valid = batch["labels"].ne(-100)
+            count = valid.sum().item()
+            total_loss += loss.item() * count
+            total_correct += (logits.argmax(-1).eq(batch["labels"]) & valid).sum().item()
+            total_tokens += count
+    return {"response_loss": total_loss / max(total_tokens, 1),
+            "token_accuracy": total_correct / max(total_tokens, 1)}
+
+
+def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
+    train_cfg, data_cfg, model_cfg = cfg["train"], cfg["data"], cfg["model"]
+    seed = int(train_cfg.get("seed", 42))
+    _seed(seed)
+    device = torch.device(train_cfg.get("device", "cuda" if torch.cuda.is_available() else "cpu"))
+    if device.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but unavailable")
+    dtype = {"float16": torch.float16, "bfloat16": torch.bfloat16}.get(train_cfg.get("dtype"), torch.float32)
+
+    tokenizer = CogitronTokenizer.load(data_cfg["tokenizer_path"])
+    pad_id = tokenizer.ensure_pad_token(str(data_cfg.get("pad_token", "<|pad|>")))
+    eos_id = int(tokenizer.eos_token_id)
+    start_id = int(data_cfg.get("decoder_start_token_id", pad_id))
+    model_cfg = dict(model_cfg)
+    model_cfg["vocab_size"] = tokenizer.vocab_size
+    model = CogitronSeq2Seq(model_cfg).to(device)
+    collator = PromptResponseCollator(pad_token_id=pad_id, decoder_start_token_id=start_id)
+    train_set = PromptResponseDataset(data_cfg["train_path"], tokenizer,
+        max_source_length=int(model_cfg["max_source_length"]), max_target_length=int(model_cfg["max_target_length"]))
+    val_set = PromptResponseDataset(data_cfg["val_path"], tokenizer,
+        max_source_length=int(model_cfg["max_source_length"]), max_target_length=int(model_cfg["max_target_length"]))
+    generator = torch.Generator().manual_seed(seed)
+    train_loader = DataLoader(train_set, batch_size=int(train_cfg["batch_size"]), shuffle=True,
+        collate_fn=collator, num_workers=int(data_cfg.get("num_workers", 0)), generator=generator)
+    val_loader = DataLoader(val_set, batch_size=int(train_cfg["eval_batch_size"]), shuffle=False, collate_fn=collator)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=float(train_cfg["learning_rate"]),
+        weight_decay=float(train_cfg.get("weight_decay", 0.1)),
+        betas=tuple(train_cfg.get("betas", [0.9, 0.95])))
+    output = Path(train_cfg["output_dir"])
+    output.mkdir(parents=True, exist_ok=True)
+    tokenizer.save(output / "tokenizer")
+    (output / "config.json").write_text(json.dumps({"model": model_cfg, "pad_token_id": pad_id,
+        "eos_token_id": eos_id, "decoder_start_token_id": start_id}, indent=2))
+    step = tokens_seen = 0
+    grad_accum = int(train_cfg.get("grad_accum_steps", 1))
+    max_steps = int(train_cfg["max_steps"])
+    eval_every = int(train_cfg.get("eval_every", 20))
+    save_every = int(train_cfg.get("save_every", 20))
+    aux_coef = float(train_cfg.get("moe_aux_loss_coef", 0.01))
+    optimizer.zero_grad(set_to_none=True)
+    history = []
+    while step < max_steps:
+        model.train()
+        for batch in train_loader:
+            batch = {k: v.to(device) for k, v in batch.items()}
+            enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
+            with torch.autocast(device_type="cuda", dtype=dtype, enabled=enabled):
+                result = model(batch["input_ids"], batch["decoder_input_ids"],
+                    batch["attention_mask"], batch["decoder_attention_mask"])
+                token_loss = F.cross_entropy(result["logits"].flatten(0, 1),
+                    batch["labels"].flatten(), ignore_index=-100)
+                loss = token_loss + aux_coef * result["aux_loss"]
+            (loss / grad_accum).backward()
+            tokens_seen += int(batch["labels"].ne(-100).sum().item())
+            step += 1
+            if step % grad_accum == 0 or step == max_steps:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), float(train_cfg.get("max_grad_norm", 1.0)))
+                optimizer.step()
+                optimizer.zero_grad(set_to_none=True)
+            if step % int(train_cfg.get("log_every", 5)) == 0:
+                log(f"microbatch={step} response_loss={token_loss.item():.4f} tokens_seen={tokens_seen}")
+            if step % eval_every == 0 or step == max_steps:
+                metrics = _evaluate(model, val_loader, device, dtype, aux_coef)
+                metrics.update({"microbatch": step, "tokens_seen": tokens_seen})
+                history.append(metrics)
+                log("validation " + json.dumps(metrics))
+                (output / "metrics.jsonl").open("a").write(json.dumps(metrics) + "\n")
+            if step % save_every == 0 or step == max_steps:
+                payload = {"step": step, "tokens_seen": tokens_seen, "model_state": model.state_dict(),
+                    "optimizer_state": optimizer.state_dict(), "model_cfg": model_cfg,
+                    "pad_token_id": pad_id, "eos_token_id": eos_id,
+                    "decoder_start_token_id": start_id, "metrics": history[-1] if history else {}}
+                torch.save(payload, output / "latest.pt")
+                torch.save(payload, output / "best.pt")
+            if step >= max_steps:
+                break
+    return {"steps": step, "tokens_seen": tokens_seen, "output_dir": str(output),
+            "latest": str(output / "latest.pt"), "train_examples": len(train_set),
+            "validation_examples": len(val_set), "validation": history[-1] if history else {}}
