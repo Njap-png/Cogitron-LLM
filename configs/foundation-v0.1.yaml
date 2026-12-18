@@ -1,0 +1,103 @@
+# First independent scratch-pretraining baseline.
+# The ingest pipeline trains the BPE tokenizer and pretrain.py replaces
+# model.vocab_size with the actual trained tokenizer vocabulary size.
+model:
+  vocab_size: 16000
+  context_length: 512
+  emb_dim: 256
+  n_heads: 8
+  n_layers: 6
+  drop_rate: 0.1
+  qkv_bias: false
+  position_embedding: rope
+  norm_type: rmsnorm
+
+tokenizer:
+  backend: train_bpe
+  train_vocab_size: 16000
+  min_frequency: 2
+  special_tokens:
+    - <|endoftext|>
+
+data:
+  raw_dir: data/foundation-v0.1/raw
+  processed_dir: data/foundation-v0.1/processed
+  train_path: data/foundation-v0.1/processed/train
+  val_path: data/foundation-v0.1/processed/val
+  text_column: text
+  train_ratio: 0.95
+  max_samples: null
+  shuffle_seed: 42
+  num_workers: 0
+  pin_memory: true
+  persistent_workers: false
+  prefetch_factor: 2
+
+train:
+  output_dir: checkpoints/foundation-v0.1
+  batch_size: 4
+  grad_accum_steps: 4
+  learning_rate: 0.0003
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  max_steps: 25000
+  warmup_steps: 500
+  lr_schedule: cosine
+  min_lr_ratio: 0.1
+  eval_every: 250
+  save_every: 500
+  keep_last_checkpoints: 3
+  log_every: 20
+  max_grad_norm: 1.0
+  seed: 42
+  device: auto
+  dtype: float16
+  resume: null
+  early_stopping_patience: 0
+  early_stopping_min_delta: 0.001
+  plateau_patience: 0
+  plateau_factor: 0.5
+  plateau_min_lr_scale: 0.1
+
+rsi:
+  enabled: false
+  cycles: 0
+  generate_prompts_path: data/foundation-v0.1/processed/rsi_prompts.txt
+  samples_per_cycle: 0
+  max_new_tokens: 128
+  temperature: 0.9
+  top_k: 50
+  min_chars: 40
+  mix_ratio: 0.0
+  steps_per_cycle: 0
+  output_dir: checkpoints/foundation-v0.1/rsi
+
+generate:
+  max_new_tokens: 128
+  temperature: 0.9
+  top_k: 50
+  min_new_tokens: 0
+  stop_sequences: []
+  eos_id: null
+
+evolve:
+  enabled: false
+  output_dir: checkpoints/foundation-v0.1/evolve
+  live_config: configs/foundation-v0.1-live.yaml
+  max_generations: 0
+  run_rsi_each_gen: false
+  min_val_loss_improvement: 0.02
+  prefer_order: [emb_dim, n_layers, context_length]
+  emb_dim_step: 64
+  n_layers_step: 1
+  context_step: 64
+  max_emb_dim: 256
+  max_n_layers: 6
+  max_context_length: 512
+  max_n_heads: 8
+  lr_scale_on_grow: 0.85
+
+dashboard:
+  host: 127.0.0.1
+  port: 7860
+  open_browser: false
