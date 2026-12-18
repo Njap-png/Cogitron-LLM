@@ -24,26 +24,81 @@ def _seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def _evaluate(model, loader, device, dtype, aux_coef: float) -> dict[str, float]:
+def _evaluate(model, loader, device, dtype, aux_coef: float, eos_id: int) -> dict[str, Any]:
+    del aux_coef  # Reserved for future MoE validation metrics.
     model.eval()
     total_loss = total_correct = total_tokens = 0.0
+    eos_tp = eos_fp = eos_fn = 0
+    family_stats: dict[str, dict[str, float]] = {}
     with torch.no_grad():
         for batch in loader:
-            batch = {k: v.to(device) for k, v in batch.items()}
+            families = batch.get("task_family", ["other"] * batch["input_ids"].size(0))
+            batch = {
+                k: v.to(device) if torch.is_tensor(v) else v
+                for k, v in batch.items()
+            }
             enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
             with torch.autocast(device_type="cuda", dtype=dtype, enabled=enabled):
-                result = model(batch["input_ids"], batch["decoder_input_ids"],
-                               batch["attention_mask"], batch["decoder_attention_mask"])
+                result = model(
+                    batch["input_ids"], batch["decoder_input_ids"],
+                    batch["attention_mask"], batch["decoder_attention_mask"],
+                )
                 logits = result["logits"]
-                loss = F.cross_entropy(logits.flatten(0, 1), batch["labels"].flatten(), ignore_index=-100)
-            valid = batch["labels"].ne(-100)
-            count = valid.sum().item()
-            total_loss += loss.item() * count
-            total_correct += (logits.argmax(-1).eq(batch["labels"]) & valid).sum().item()
-            total_tokens += count
-    return {"response_loss": total_loss / max(total_tokens, 1),
-            "token_accuracy": total_correct / max(total_tokens, 1)}
+            labels = batch["labels"]
+            valid = labels.ne(-100)
+            predictions = logits.argmax(-1)
+            token_losses = F.cross_entropy(
+                logits.float().reshape(-1, logits.size(-1)),
+                labels.reshape(-1), ignore_index=-100, reduction="none",
+            ).view_as(labels)
+            correct = predictions.eq(labels) & valid
+            predicted_eos = predictions.eq(eos_id) & valid
+            actual_eos = labels.eq(eos_id) & valid
+            total_loss += token_losses.sum().item()
+            total_correct += correct.sum().item()
+            total_tokens += valid.sum().item()
+            eos_tp += (predicted_eos & actual_eos).sum().item()
+            eos_fp += (predicted_eos & ~actual_eos).sum().item()
+            eos_fn += (~predicted_eos & actual_eos).sum().item()
+            for family in sorted(set(families)):
+                row_mask = torch.tensor(
+                    [name == family for name in families],
+                    device=device, dtype=torch.bool,
+                )[:, None]
+                family_valid = valid & row_mask
+                stats = family_stats.setdefault(
+                    family, {"loss_sum": 0.0, "correct": 0.0, "tokens": 0.0,
+                             "eos_tp": 0.0, "eos_fp": 0.0, "eos_fn": 0.0},
+                )
+                stats["loss_sum"] += token_losses.masked_fill(~family_valid, 0).sum().item()
+                stats["correct"] += (correct & row_mask).sum().item()
+                stats["tokens"] += family_valid.sum().item()
+                stats["eos_tp"] += (predicted_eos & actual_eos & row_mask).sum().item()
+                stats["eos_fp"] += (predicted_eos & ~actual_eos & row_mask).sum().item()
+                stats["eos_fn"] += (~predicted_eos & actual_eos & row_mask).sum().item()
 
+    def scores(tp: float, fp: float, fn: float) -> dict[str, float]:
+        precision = tp / max(tp + fp, 1.0)
+        recall = tp / max(tp + fn, 1.0)
+        return {"eos_precision": precision, "eos_recall": recall,
+                "eos_f1": 2 * precision * recall / max(precision + recall, 1e-12)}
+
+    per_family = {}
+    for family, stats in sorted(family_stats.items()):
+        count = stats["tokens"]
+        per_family[family] = {
+            "response_loss": stats["loss_sum"] / max(count, 1.0),
+            "token_accuracy": stats["correct"] / max(count, 1.0),
+            "tokens": int(count),
+            **scores(stats["eos_tp"], stats["eos_fp"], stats["eos_fn"]),
+        }
+    return {
+        "response_loss": total_loss / max(total_tokens, 1.0),
+        "token_accuracy": total_correct / max(total_tokens, 1.0),
+        "tokens": int(total_tokens),
+        **scores(eos_tp, eos_fp, eos_fn),
+        "task_metrics": per_family,
+    }
 
 def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
     train_cfg, data_cfg, model_cfg = cfg["train"], cfg["data"], cfg["model"]
@@ -104,7 +159,7 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
     while step < max_steps:
         model.train()
         for batch in train_loader:
-            batch = {k: v.to(device) for k, v in batch.items()}
+            batch = {k: v.to(device) if torch.is_tensor(v) else v for k, v in batch.items()}
             enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
             with torch.autocast(device_type="cuda", dtype=dtype, enabled=enabled):
                 result = model(batch["input_ids"], batch["decoder_input_ids"],
@@ -124,7 +179,7 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
             if step % int(train_cfg.get("log_every", 5)) == 0:
                 log(f"microbatch={step} response_loss={token_loss.item():.4f} tokens_seen={tokens_seen}")
             if step % eval_every == 0 or step == max_steps:
-                metrics = _evaluate(model, val_loader, device, dtype, aux_coef)
+                metrics = _evaluate(model, val_loader, device, dtype, aux_coef, eos_id)
                 metrics.update({"microbatch": step, "tokens_seen": tokens_seen})
                 history.append(metrics)
                 metrics["learning_rate"] = float(optimizer.param_groups[0]["lr"])
