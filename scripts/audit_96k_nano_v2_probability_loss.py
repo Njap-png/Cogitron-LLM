@@ -205,14 +205,14 @@ def main():
         val_loader = DataLoader(val_set, batch_size=BATCH_SIZE, shuffle=False, collate_fn=collator)
 
         global_counts, pos_counts, global_den, support = build_baseline(train_set, tokenizer.vocab_size, pad_id)
-        global_acc, position_acc = new_accumulator(), new_accumulator()
+        model_acc, global_acc, position_acc = new_accumulator(), new_accumulator(), new_accumulator()
         family_model = defaultdict(new_accumulator)
         family_global = defaultdict(new_accumulator)
         family_position = defaultdict(new_accumulator)
         pos_model = defaultdict(new_accumulator)
         pos_global = defaultdict(new_accumulator)
         pos_position = defaultdict(new_accumulator)
-        target_count = pad_count = eos_count = 0
+        target_count = pad_count = eos_count = ignored_positions = 0
         valid_positions = 0
 
         model.eval()
@@ -223,7 +223,7 @@ def main():
                 if bool((labels[valid] == pad_id).any()):
                     raise RuntimeError("PAD appeared in valid validation labels")
                 pad_count += int((labels == pad_id).sum())
-                target_count += int(valid.sum())
+                target_count += int(valid.sum())\n                ignored_positions += int(valid.numel() - valid.sum())
                 eos_count += int(((labels == eos_id) & valid).sum())
 
                 output = model(batch["input_ids"].to(device), batch["decoder_input_ids"].to(device),
@@ -235,7 +235,7 @@ def main():
                 if not bool((logits[..., pad_id] < -1e20).all()):
                     raise RuntimeError("Model PAD logit is not masked")
 
-                add_model_batch(global_acc, logits, labels, valid)
+                add_model_batch(model_acc, logits, labels, valid)
                 families = batch["task_family"]
                 for i, family in enumerate(families):
                     row_valid = valid[i]
@@ -286,7 +286,7 @@ def main():
             "eos_token_id": eos_id, "pad_token_id": pad_id,
             "decoder_start_token_id": int(checkpoint["decoder_start_token_id"]),
             "target_mask_audit": {"valid_target_tokens": target_count,
-                "ignored_label_positions": int(sum((~b["labels"].ne(-100)).sum() for b in [])),
+                "ignored_label_positions": ignored_positions,
                 "valid_PAD_targets": pad_count, "valid_EOS_targets": eos_count,
                 "PAD_targets_absent": pad_count == 0, "EOS_included_as_target": True},
             "evaluation_contract": {
@@ -298,7 +298,7 @@ def main():
                 "EOS_included": True,
                 "position_baseline_fallback": "global unigram counts when position absent in train",
             },
-            "model": finalize_model(global_acc),
+            "model": finalize_model(model_acc),
             "global_unigram": finish_baseline(global_acc),
             "position_unigram": finish_baseline(position_acc),
             "by_task_family": {
