@@ -43,7 +43,7 @@ volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("torch>=2.5", "numpy>=1.24", "tokenizers>=0.15", "huggingface_hub>=0.25")
-    .env({"PYTHONPATH": "/root/src"})
+    .env({"PYTHONPATH": "/root/src", "PYTHONUNBUFFERED": "1"})
     .add_local_dir("src", remote_path="/root/src", copy=True)
 )
 
@@ -97,12 +97,14 @@ def normalize(text: str) -> str:
     secrets=[modal.Secret.from_dict({"HF_TOKEN": os.environ.get("HF_TOKEN", "")})],
 )
 def run_experiment() -> dict:
+    print("[V3 STARTUP] Remote function entered; preparing imports.", flush=True)
     import torch
     from huggingface_hub import HfApi, hf_hub_download, snapshot_download
     from cogitron.data.tokenizer import CogitronTokenizer
     from cogitron.model.seq2seq import CogitronSeq2Seq
     from cogitron.train.seq2seq_supervised import train_supervised
 
+    print("[V3 STARTUP] Imports completed; checking credentials and CUDA.", flush=True)
     token = os.environ.get("HF_TOKEN")
     if not token:
         raise RuntimeError("HF_TOKEN is missing from the Modal function environment.")
@@ -111,6 +113,7 @@ def run_experiment() -> dict:
     torch.manual_seed(TRAIN_SEED)
     torch.cuda.manual_seed_all(TRAIN_SEED)
 
+    print(f"[V3 STARTUP] CUDA ready: {torch.cuda.get_device_name(0)}; initializing workspace.", flush=True)
     started = time.monotonic()
     work = Path("/tmp/cogitron-v3-data")
     work.mkdir(parents=True, exist_ok=True)
@@ -351,7 +354,15 @@ def run_experiment() -> dict:
 def main() -> None:
     if not os.environ.get("HF_TOKEN"):
         raise RuntimeError("Set HF_TOKEN in the local environment before running Modal.")
-    report = run_experiment.remote()
+    print("[V3 LOCAL] Submitting remote T4 function.", flush=True)
+    try:
+        report = run_experiment.remote()
+    except Exception as exc:
+        import traceback
+        print(f"[V3 LOCAL FATAL] Remote execution failed: {type(exc).__name__}: {exc}", flush=True)
+        traceback.print_exc()
+        raise
+    print("[V3 LOCAL] Remote function returned; final report follows.", flush=True)
     print(json.dumps({
         "status": report["status"],
         "gpu": report["gpu"],
