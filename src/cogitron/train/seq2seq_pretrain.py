@@ -299,11 +299,12 @@ def pretrain_seq2seq(
     if aux_coef < 0 or not math.isfinite(aux_coef):
         raise ValueError("train.moe_aux_loss_coef must be finite and non-negative")
 
-    rng_state = lambda: {
-        "python": random.getstate(), "numpy": np.random.get_state(),
-        "torch": torch.get_rng_state(),
-        **({"cuda": torch.cuda.get_rng_state_all()} if torch.cuda.is_available() else {}),
-    }
+    def rng_state():
+        return {
+            "python": random.getstate(), "numpy": np.random.get_state(),
+            "torch": torch.get_rng_state(),
+            **({"cuda": torch.cuda.get_rng_state_all()} if torch.cuda.is_available() else {}),
+        }
 
     def save(path: Path, step: int, val_loss: float | None = None):
         payload = {
