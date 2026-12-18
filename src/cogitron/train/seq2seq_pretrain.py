@@ -278,6 +278,12 @@ def pretrain_seq2seq(
             scaler.load_state_dict(checkpoint["scaler_state"])
         start_step = int(checkpoint.get("step", 0))
         resumed_tokens_seen = int(checkpoint.get("tokens_seen", 0))
+        if "tokens_seen" not in checkpoint:
+            metrics_path = output_dir / "metrics.jsonl"
+            if metrics_path.exists():
+                metric_lines = metrics_path.read_text(encoding="utf-8").splitlines()
+                if metric_lines:
+                    resumed_tokens_seen = int(json.loads(metric_lines[-1]).get("tokens_seen", 0))
         saved_val_loss = checkpoint.get("val_loss")
         if saved_val_loss is not None:
             resumed_best_val_loss = float(saved_val_loss)
