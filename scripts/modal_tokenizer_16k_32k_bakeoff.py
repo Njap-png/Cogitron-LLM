@@ -159,7 +159,7 @@ def attach_validation_frequency(train_stats, val_stats):
 
 
 @app.function(
-    image=image, gpu="T4", cpu=8, memory=16384, timeout=14400,
+    image=image, cpu=8, memory=16384, timeout=14400,
     secrets=[modal.Secret.from_dict({"HF_TOKEN": os.environ.get("HF_TOKEN", "")})],
 )
 def run_bakeoff() -> dict:
@@ -211,14 +211,14 @@ def run_bakeoff() -> dict:
         "validation_used_for_tokenizer_training": False,
         "test_split_accessed": False,
         "model_training_performed": False,
-        "gpu": "Modal T4 available; tokenizer training uses CPU tokenizers implementation",
+        "compute": "Modal CPU, 8 cores; byte-level BPE training is CPU-bound",
         "variants": {},
     }
 
     # One progress stream: three tokenizers x (train scan + validation scan).
     # Training iterator emits progress while the BPE trainer consumes text.
     expected_texts = train_count * 2
-    total_progress = len(VOCAB_SIZES) * (expected_texts + train_count + validation_count)
+    total_progress = (len(VOCAB_SIZES) + 1) * (expected_texts + train_count + validation_count)
     progress = {"current": 0, "total": total_progress}
 
     for vocab_size in VOCAB_SIZES:
