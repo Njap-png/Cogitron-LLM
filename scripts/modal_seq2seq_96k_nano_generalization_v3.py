@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections import Counter
 import random
 import time
 from pathlib import Path
@@ -139,6 +140,8 @@ def run_experiment() -> dict:
     validation_path = work / "validation_1000.jsonl"
     write_jsonl(train_path, train_rows)
     write_jsonl(validation_path, validation_rows)
+    train_task_family_counts = dict(Counter(task_family(row["prompt"]) for row in train_rows))
+    validation_task_family_counts = dict(Counter(task_family(row["prompt"]) for row in validation_rows))
 
     output_dir = Path("/checkpoints/seq2seq_96k_nano_generalization_v3")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -255,6 +258,8 @@ def run_experiment() -> dict:
         "train_eligible_rows_scanned": train_eligible_seen,
         "validation_sample_size": len(validation_rows),
         "validation_eligible_rows_scanned": validation_eligible_seen,
+        "train_task_family_counts": train_task_family_counts,
+        "validation_task_family_counts": validation_task_family_counts,
         "sampling": "independent uniform reservoir samples; seeds train=20261221, validation=20261222",
         "tokenizer_repo": MODEL_REPO,
         "tokenizer_path": TOKENIZER_PATH,
@@ -278,6 +283,9 @@ def run_experiment() -> dict:
         "generation_exact_match_rate": exact_matches / max(len(generations), 1),
         "unique_generated_answers": unique_answers,
         "generation_unique_rate": unique_answers / max(len(generations), 1),
+        "generation_termination_counts": dict(Counter(item["termination_reason"] for item in generations)),
+        "generation_task_family_counts": dict(Counter(item["task_family"] for item in generations)),
+        "mean_generated_tokens": sum(item["generated_tokens"] for item in generations) / max(len(generations), 1),
         "generations": generations,
         "gpu": torch.cuda.get_device_name(0),
         "elapsed_seconds": round(time.monotonic() - started, 1),
