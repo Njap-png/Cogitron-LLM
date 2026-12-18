@@ -9,9 +9,26 @@ import torch
 from torch.utils.data import Dataset
 
 
+def task_family(prompt: str) -> str:
+    value = prompt.lower().strip()
+    if "synonym" in value:
+        return "synonyms"
+    if "antonym" in value:
+        return "antonyms"
+    if "source example" in value or "example illustrates" in value:
+        return "examples"
+    if "what does the word" in value or "what is the meaning" in value:
+        return "definitions"
+    if "use " in value and ("sentence" in value or "context" in value):
+        return "sentence_generation"
+    if "translate" in value or "translation" in value:
+        return "translation"
+    return "other"
+
+
 class PromptResponseDataset(Dataset):
     def __init__(self, path: str, tokenizer: Any, *, max_source_length: int, max_target_length: int):
-        self.rows: list[tuple[list[int], list[int]]] = []
+        self.rows: list[tuple[list[int], list[int], str]] = []
         eos_id = tokenizer.eos_token_id
         if eos_id is None:
             raise ValueError("tokenizer must define EOS")
@@ -29,7 +46,7 @@ class PromptResponseDataset(Dataset):
                 source = tokenizer.encode(prompt)[:max_source_length]
                 target = tokenizer.encode(response)[: max_target_length - 1]
                 if source and target:
-                    self.rows.append((source, target + [int(eos_id)]))
+                    self.rows.append((source, target + [int(eos_id)], task_family(prompt)))
         if not self.rows:
             raise ValueError(f"No usable prompt/response pairs in {path}")
 
@@ -37,8 +54,8 @@ class PromptResponseDataset(Dataset):
         return len(self.rows)
 
     def __getitem__(self, index: int) -> dict[str, list[int]]:
-        source, target = self.rows[index]
-        return {"input_ids": source, "labels": target}
+        source, target, family = self.rows[index]
+        return {"input_ids": source, "labels": target, "task_family": family}
 
 
 class PromptResponseCollator:
@@ -68,6 +85,7 @@ class PromptResponseCollator:
                 decoder_input_ids[i, 1:len(target)] = torch.tensor(target[:-1])
             decoder_attention_mask[i, :len(target)] = True
         return {
+            "task_family": [row.get("task_family", "other") for row in rows],
             "input_ids": input_ids,
             "attention_mask": attention_mask,
             "decoder_input_ids": decoder_input_ids,
