@@ -119,6 +119,20 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
     # The model masks its PAD output logit so it is excluded from the softmax.
     model_cfg["pad_token_id"] = pad_id
     model = CogitronSeq2Seq(model_cfg).to(device)
+    initial_checkpoint = train_cfg.get("initial_checkpoint")
+    if initial_checkpoint:
+        payload = torch.load(initial_checkpoint, map_location="cpu", weights_only=False)
+        if not isinstance(payload, dict) or "model_state" not in payload:
+            raise ValueError("initial_checkpoint must contain model_state")
+        if int(payload.get("pad_token_id", -1)) != pad_id or int(payload.get("eos_token_id", -1)) != eos_id:
+            raise ValueError("Initial checkpoint tokenizer special-token IDs do not match")
+        saved_cfg = dict(payload.get("model_cfg", {}))
+        for key, value in model_cfg.items():
+            if key in saved_cfg and saved_cfg[key] != value:
+                raise ValueError(f"Initial checkpoint architecture mismatch for {key}: {saved_cfg[key]} != {value}")
+        model.load_state_dict(payload["model_state"], strict=True)
+        log(f"Initialized from pretrained checkpoint: {initial_checkpoint}")
+        del payload
     collator = PromptResponseCollator(pad_token_id=pad_id, decoder_start_token_id=start_id)
     train_set = PromptResponseDataset(data_cfg["train_path"], tokenizer,
         max_source_length=int(model_cfg["max_source_length"]), max_target_length=int(model_cfg["max_target_length"]))
