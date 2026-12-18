@@ -38,8 +38,8 @@ image = (
         "safetensors>=0.4",
         "huggingface_hub>=0.25",
     )
-    .add_local_dir("src", remote_path="/root/src")
     .env({"PYTHONPATH": "/root/src"})
+    .add_local_dir("src", remote_path="/root/src")
 )
 
 
