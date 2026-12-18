@@ -13,6 +13,8 @@ class FakeHFTokenizer:
     def __init__(self):
         self.extra = {}
         self.eos_token_id = 9
+        self.pad_token = None
+        self.pad_token_id = None
 
     def encode(self, text, *, add_special_tokens, truncation=False, max_length=None):
         assert add_special_tokens is False
@@ -22,7 +24,13 @@ class FakeHFTokenizer:
         return ids
 
     def add_special_tokens(self, payload):
-        for token in payload["additional_special_tokens"]:
+        if "pad_token" in payload:
+            token = payload["pad_token"]
+            if token not in self.extra:
+                self.extra[token] = 10 + len(self.extra)
+            self.pad_token = token
+            self.pad_token_id = self.extra[token]
+        for token in payload.get("additional_special_tokens", []):
             if token not in self.extra:
                 self.extra[token] = 10 + len(self.extra)
 
@@ -98,3 +106,14 @@ def test_train_bpe_save_writes_huggingface_tokenizer_config(tmp_path):
     assert len(loaded) == tokenizer.vocab_size
     reloaded = CogitronTokenizer.load(tmp_path)
     assert reloaded.encode("hello world") == tokenizer.encode("hello world")
+
+
+def test_pad_token_is_distinct_from_eos_and_persists():
+    inner = FakeHFTokenizer()
+    tokenizer = CogitronTokenizer("hf", inner)
+    pad_id = tokenizer.ensure_pad_token()
+    assert pad_id != tokenizer.eos_token_id
+    assert tokenizer.pad_token_id == pad_id
+
+    tokenizer.save  # The fake tokenizer has no save_pretrained implementation.
+    assert tokenizer.pad_token == "<|pad|>"
