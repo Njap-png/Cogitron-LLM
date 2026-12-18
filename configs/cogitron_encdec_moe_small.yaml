@@ -1,0 +1,16 @@
+# Experimental sparse variant. Keep the dense config as the control.
+model:
+  vocab_size: 32000
+  emb_dim: 256
+  n_heads: 4
+  n_kv_heads: 2
+  encoder_layers: 4
+  decoder_layers: 4
+  ffn_dim: 682
+  max_source_length: 256
+  max_target_length: 256
+  drop_rate: 0.1
+  use_rope: true
+  tie_embeddings: true
+  moe_experts: 4
+  router_z_loss_coef: 0.001
