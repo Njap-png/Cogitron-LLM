@@ -137,7 +137,7 @@ class CogitronTokenizer:
             inner = Tokenizer.from_file(str(directory / "tokenizer.json"))
             return cls(backend, inner, eos_token=eos, pad_token=pad)
         inner = AutoTokenizer.from_pretrained(str(directory))
-        return cls(backend, inner, eos_token=eos)
+        return cls(backend, inner, eos_token=eos, pad_token=pad)
 
     @classmethod
     def from_config(cls, tok_cfg: dict[str, Any], texts: Iterable[str] | None = None) -> "CogitronTokenizer":
