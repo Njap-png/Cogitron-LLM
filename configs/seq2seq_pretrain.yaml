@@ -1,0 +1,66 @@
+# Dense encoder-decoder baseline. Run smoke tests before any long GPU job.
+model:
+  emb_dim: 256
+  n_heads: 4
+  n_kv_heads: 4
+  encoder_layers: 4
+  decoder_layers: 4
+  ffn_dim: 682
+  max_source_length: 256
+  max_target_length: 256
+  drop_rate: 0.1
+  use_rope: true
+  tie_embeddings: true
+  moe_experts: 0
+  router_z_loss_coef: 0.001
+
+data:
+  processed_dir: data/processed
+  train_path: data/processed/train
+  val_path: data/processed/val
+  text_column: text
+  chunk_length: 256
+  # These are added to a copy of the tokenizer and saved beside checkpoints.
+  sentinel_tokens:
+    - "<extra_id_0>"
+    - "<extra_id_1>"
+    - "<extra_id_2>"
+    - "<extra_id_3>"
+    - "<extra_id_4>"
+    - "<extra_id_5>"
+    - "<extra_id_6>"
+    - "<extra_id_7>"
+    - "<extra_id_8>"
+    - "<extra_id_9>"
+    - "<extra_id_10>"
+    - "<extra_id_11>"
+    - "<extra_id_12>"
+    - "<extra_id_13>"
+    - "<extra_id_14>"
+    - "<extra_id_15>"
+    - "<extra_id_16>"
+    - "<extra_id_17>"
+    - "<extra_id_18>"
+    - "<extra_id_19>"
+  noise_density: 0.15
+  mean_noise_span_length: 3.0
+  num_workers: 0
+  pin_memory: true
+
+train:
+  output_dir: checkpoints/seq2seq_dense
+  batch_size: 4
+  grad_accum_steps: 4
+  learning_rate: 0.0003
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  max_steps: 1000
+  eval_every: 100
+  save_every: 250
+  log_every: 20
+  max_grad_norm: 1.0
+  moe_aux_loss_coef: 0.01
+  seed: 42
+  device: auto
+  dtype: float32
+  resume: null
