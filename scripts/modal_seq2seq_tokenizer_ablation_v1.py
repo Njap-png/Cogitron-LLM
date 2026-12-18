@@ -32,7 +32,7 @@ checkpoints = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
-        "torch>=2.5", "numpy>=1.24", "tokenizers>=0.15",
+        "torch>=2.5", "numpy>=1.24", "datasets>=2.16", "tokenizers>=0.15",
         "transformers>=4.38", "huggingface_hub>=0.25",
     )
     .env({"PYTHONPATH": "/root/src"})
