@@ -62,9 +62,13 @@ image = (modal.Image.debian_slim(python_version="3.11")
 def evaluate_trial() -> dict:
     import torch
     import torch.nn.functional as F
-    from torch.utils.data import DataLoader
     from huggingface_hub import HfApi, hf_hub_download
-    from cogitron.data.seq2seq_pairs import PromptResponseCollator, PromptResponseDataset
+    from torch.utils.data import DataLoader
+
+    from cogitron.data.seq2seq_pairs import (
+        PromptResponseCollator,
+        PromptResponseDataset,
+    )
     from cogitron.data.tokenizer import CogitronTokenizer
     from cogitron.model.seq2seq import CogitronSeq2Seq
 
