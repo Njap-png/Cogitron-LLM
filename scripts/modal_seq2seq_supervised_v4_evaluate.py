@@ -106,15 +106,10 @@ def evaluate_trial() -> dict:
             correct += (logits.argmax(-1).eq(labels) & valid).sum().item()
             count += valid.sum().item()
 
-    sample_rows = []
     with eval_path.open(encoding="utf-8") as handle:
-        for line in handle:
-            row = json.loads(line)
-            sample_rows.append(row)
-            if len(sample_rows) == 8:
-                break
+        sample_rows = [json.loads(line) for line in handle]
     import random
-    random.Random(20261223).shuffle(sample_rows)
+    sample_rows = random.Random(20261223).sample(sample_rows, k=min(8, len(sample_rows)))
     generations = []
     for row in sample_rows[:8]:
         source = tokenizer.encode(row["prompt"])[:model.max_source_length]
@@ -134,7 +129,10 @@ def evaluate_trial() -> dict:
         generations.append({"prompt": row["prompt"], "reference": row["response"], "generated": answer})
     unique_answers = len({item["generated"].strip() for item in generations})
     report = {
-        "experiment": "supervised prompt-to-response encoder-decoder",
+        "experiment": "supervised prompt-to-response encoder-decoder v4",
+        "dataset_revision": DATASET_REVISION,
+        "test_reservoir_seed": 20261222,
+        "prefix_preserving_truncation": True,
         "checkpoint_microbatches": checkpoint["step"],
         "optimizer_updates": checkpoint["step"] // 2,
         "tokens_seen": checkpoint["tokens_seen"],
@@ -150,7 +148,7 @@ def evaluate_trial() -> dict:
     }
     (model_dir / "heldout_evaluation.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
     (model_dir / "README.md").write_text(
-        "---\npipeline_tag: text2text-generation\ntags:\n- encoder-decoder\n- experimental\n- cogitron\n---\n\n# Cogitron supervised encoder-decoder v3\n\n"
+        "---\npipeline_tag: text2text-generation\ntags:\n- encoder-decoder\n- experimental\n- cogitron\n---\n\n# Cogitron supervised encoder-decoder v4\n\n"
         "Small T4 experiment trained on prompt-to-response pairs. "
         "The encoder receives the prompt; the decoder predicts the response plus EOS. "
         "This is an experimental checkpoint, not a production-ready model.\n"
@@ -158,7 +156,7 @@ def evaluate_trial() -> dict:
     api = HfApi(token=token)
     api.create_repo(repo_id=MODEL_REPO, repo_type="model", private=True, exist_ok=True)
     api.upload_folder(repo_id=MODEL_REPO, repo_type="model", folder_path=str(model_dir),
-        path_in_repo="seq2seq-supervised-v4", commit_message="Upload supervised Cogitron v3 evaluation")
+        path_in_repo="seq2seq-supervised-v4", commit_message="Upload supervised Cogitron v4 evaluation")
     return report
 
 
