@@ -208,7 +208,8 @@ def main():
         val_loader = DataLoader(val_set, batch_size=BATCH_SIZE, shuffle=False, collate_fn=collator)
 
         global_counts, pos_counts, global_den, support = build_baseline(train_set, tokenizer.vocab_size, pad_id)
-        global_profile = make_baseline_profile(global_counts, global_den, support)\n        position_profiles = {pos: make_baseline_profile(counts, sum(counts.values()) + ALPHA * support, support) for pos, counts in pos_counts.items()}
+        global_profile = make_baseline_profile(global_counts, global_den, support)
+        position_profiles = {pos: make_baseline_profile(counts, sum(counts.values()) + ALPHA * support, support) for pos, counts in pos_counts.items()}
         model_acc, global_acc, position_acc = new_accumulator(), new_accumulator(), new_accumulator()
         family_model = defaultdict(new_accumulator)
         family_global = defaultdict(new_accumulator)
