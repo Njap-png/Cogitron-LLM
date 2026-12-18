@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import modal
+import torch
 
 APP_NAME = "cogitron-v3-generation-audit"
 MODEL_REPO = "teddyoas/Cogitron-Lexical-v1"
