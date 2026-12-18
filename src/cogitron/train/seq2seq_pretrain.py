@@ -64,7 +64,9 @@ def _make_collator(cfg: dict[str, Any], tokenizer: CogitronTokenizer, seed: int)
     eos_id = tokenizer.eos_token_id
     if eos_id is None:
         raise ValueError("tokenizer must define eos_token_id")
-    pad_id = int(data_cfg.get("pad_token_id", eos_id))
+    pad_id = int(data_cfg.get("pad_token_id", tokenizer.pad_token_id)) if data_cfg.get("pad_token_id", tokenizer.pad_token_id) is not None else -1
+    if pad_id < 0 or pad_id == int(eos_id):
+        raise ValueError("tokenizer must define a PAD token distinct from EOS")
     start_id = int(data_cfg.get("decoder_start_token_id", pad_id))
     return SpanCorruptionCollator(
         sentinel_token_ids=sentinels,
@@ -197,6 +199,9 @@ def pretrain_seq2seq(
     if not tokenizer_path.exists():
         raise FileNotFoundError(f"tokenizer not found: {tokenizer_path}")
     tokenizer = CogitronTokenizer.load(tokenizer_path)
+    pad_token_id = tokenizer.ensure_pad_token(str(data_cfg.get("pad_token", "<|pad|>")))
+    data_cfg["pad_token_id"] = pad_token_id
+    data_cfg["decoder_start_token_id"] = int(data_cfg.get("decoder_start_token_id", pad_token_id))
     sentinel_tokens = data_cfg.get("sentinel_tokens")
     if sentinel_tokens:
         data_cfg["sentinel_token_ids"] = tokenizer.add_special_tokens(sentinel_tokens)
@@ -325,6 +330,9 @@ def pretrain_seq2seq(
             "model_cfg": model_cfg, "step": step, "rng_state": rng_state(),
             "val_loss": val_loss, "tokens_seen": tokens_seen,
             "sentinel_token_ids": list(data_cfg["sentinel_token_ids"]),
+            "pad_token_id": int(data_cfg["pad_token_id"]),
+            "eos_token_id": int(tokenizer.eos_token_id),
+            "decoder_start_token_id": int(data_cfg["decoder_start_token_id"]),
             "tokenizer_path": str(tokenizer_path),
         }
         _atomic_save(payload, path)
