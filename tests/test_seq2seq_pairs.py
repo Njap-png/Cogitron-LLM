@@ -33,3 +33,17 @@ def test_collator_shifts_decoder_and_masks_only_target_padding():
     assert batch["decoder_input_ids"].tolist() == [[0, 8, 9], [0, 7, 0]]
     assert batch["labels"].tolist() == [[8, 9, 2], [7, 2, -100]]
     assert batch["decoder_attention_mask"].tolist() == [[True, True, True], [True, True, False]]
+
+
+def test_dataset_truncates_from_the_end_not_the_beginning(tmp_path):
+    path = tmp_path / "long_pairs.jsonl"
+    path.write_text(json.dumps({
+        "prompt": "abcdefgh",
+        "response": "ABCDEFGH",
+        "training_eligible": True,
+    }) + "\\n")
+    dataset = PromptResponseDataset(
+        str(path), TinyTokenizer(), max_source_length=4, max_target_length=5
+    )
+    assert dataset[0]["input_ids"] == TinyTokenizer().encode("abcd")
+    assert dataset[0]["labels"] == TinyTokenizer().encode("ABCD") + [2]
