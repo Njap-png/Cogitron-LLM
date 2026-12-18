@@ -47,3 +47,28 @@ def test_dataset_truncates_from_the_end_not_the_beginning(tmp_path):
     )
     assert dataset[0]["input_ids"] == TinyTokenizer().encode("abcd")
     assert dataset[0]["labels"] == TinyTokenizer().encode("ABCD") + [2]
+
+
+
+def test_dataset_tags_task_family_for_diagnostics(tmp_path):
+    path = tmp_path / "families.jsonl"
+    path.write_text(
+        json.dumps({
+            "prompt": "Give synonyms for 'bright'",
+            "response": "shining",
+            "training_eligible": True,
+        }) + "\n"
+    )
+    dataset = PromptResponseDataset(
+        str(path), TinyTokenizer(), max_source_length=20, max_target_length=20
+    )
+    assert dataset[0]["task_family"] == "synonyms"
+
+
+def test_collator_preserves_task_family_labels():
+    collator = PromptResponseCollator(pad_token_id=0, decoder_start_token_id=0)
+    batch = collator([
+        {"input_ids": [4], "labels": [8, 2], "task_family": "definitions"},
+        {"input_ids": [5], "labels": [9, 2], "task_family": "synonyms"},
+    ])
+    assert batch["task_family"] == ["definitions", "synonyms"]
