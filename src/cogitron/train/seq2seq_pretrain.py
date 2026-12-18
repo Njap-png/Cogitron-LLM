@@ -1,0 +1,373 @@
+"""Standalone encoder-decoder span-corruption pretraining loop.
+
+The legacy GPT pretraining implementation remains untouched. This loop is
+intended as a small, auditable reference path before accelerator-scale runs.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import random
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch.utils.data import DataLoader
+
+from cogitron.data.span_corruption import (
+    SpanCorruptionCollator,
+    build_span_corruption_dataset,
+)
+from cogitron.data.tokenizer import CogitronTokenizer
+from cogitron.model.seq2seq import CogitronSeq2Seq
+
+
+def _seed_everything(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _atomic_save(payload: dict[str, Any], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    os.close(fd)
+    temp = Path(temp_name)
+    try:
+        torch.save(payload, temp)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _autocast(device: torch.device, dtype: torch.dtype):
+    enabled = device.type == "cuda" and dtype in (torch.float16, torch.bfloat16)
+    return torch.autocast(device_type="cuda", dtype=dtype, enabled=enabled)
+
+
+def _make_collator(cfg: dict[str, Any], tokenizer: CogitronTokenizer, seed: int):
+    data_cfg = cfg.get("data", {})
+    model_cfg = cfg["model"]
+    sentinels = data_cfg.get("sentinel_token_ids")
+    if not isinstance(sentinels, list) or not sentinels:
+        raise ValueError(
+            "data.sentinel_token_ids must explicitly list token IDs reserved "
+            "for span corruption; tokenizer vocabulary is not modified automatically"
+        )
+    eos_id = tokenizer.eos_token_id
+    if eos_id is None:
+        raise ValueError("tokenizer must define eos_token_id")
+    pad_id = int(data_cfg.get("pad_token_id", eos_id))
+    start_id = int(data_cfg.get("decoder_start_token_id", pad_id))
+    return SpanCorruptionCollator(
+        sentinel_token_ids=sentinels,
+        eos_token_id=int(eos_id),
+        pad_token_id=pad_id,
+        decoder_start_token_id=start_id,
+        noise_density=float(data_cfg.get("noise_density", 0.15)),
+        mean_noise_span_length=float(data_cfg.get("mean_noise_span_length", 3.0)),
+        max_source_length=int(model_cfg["max_source_length"]),
+        max_target_length=int(model_cfg["max_target_length"]),
+        vocab_size=tokenizer.vocab_size,
+        generator=torch.Generator().manual_seed(seed),
+    )
+
+
+def _move_batch(batch: dict[str, torch.Tensor], device: torch.device):
+    return {key: value.to(device, non_blocking=device.type == "cuda") for key, value in batch.items()}
+
+
+@torch.no_grad()
+def evaluate_seq2seq(
+    model: CogitronSeq2Seq,
+    loader: DataLoader,
+    device: torch.device,
+    dtype: torch.dtype = torch.float32,
+    max_batches: int = 50,
+) -> dict[str, float]:
+    was_training = model.training
+    model.eval()
+    loss_sum = aux_sum = 0.0
+    token_count = 0
+    try:
+        for index, raw_batch in enumerate(loader):
+            if index >= max_batches:
+                break
+            batch = _move_batch(raw_batch, device)
+            with _autocast(device, dtype):
+                result = model(
+                    batch["input_ids"],
+                    batch["decoder_input_ids"],
+                    attention_mask=batch["attention_mask"],
+                    decoder_attention_mask=batch["decoder_attention_mask"],
+                )
+                logits = result["logits"]
+                loss = F.cross_entropy(
+                    logits.flatten(0, 1), batch["labels"].flatten(),
+                    ignore_index=-100, reduction="sum",
+                )
+            loss_sum += float(loss.item())
+            aux_sum += float(result["aux_loss"].float().item())
+            token_count += int((batch["labels"] != -100).sum().item())
+        if token_count == 0:
+            raise RuntimeError("validation loader produced no target tokens")
+        return {"loss": loss_sum / token_count, "aux_loss": aux_sum / max(1, min(len(loader), max_batches))}
+    finally:
+        model.train(was_training)
+
+
+@torch.no_grad()
+def generate_seq2seq(
+    model: CogitronSeq2Seq,
+    input_ids: torch.Tensor,
+    *,
+    decoder_start_token_id: int,
+    eos_token_id: int,
+    attention_mask: torch.Tensor | None = None,
+    max_new_tokens: int = 64,
+) -> torch.Tensor:
+    """Greedy reference generation (no KV cache; intended for smoke tests)."""
+    if max_new_tokens < 1:
+        raise ValueError("max_new_tokens must be at least 1")
+    was_training = model.training
+    model.eval()
+    try:
+        memory, _ = model.encode(input_ids, attention_mask)
+        generated = torch.full(
+            (input_ids.size(0), 1), int(decoder_start_token_id),
+            dtype=torch.long, device=input_ids.device,
+        )
+        finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device)
+        for _ in range(min(max_new_tokens, model.max_target_length - 1)):
+            logits, _ = model.decode(
+                generated, memory, encoder_attention_mask=attention_mask
+            )
+            next_token = logits[:, -1].argmax(dim=-1)
+            next_token = torch.where(finished, torch.full_like(next_token, eos_token_id), next_token)
+            generated = torch.cat((generated, next_token[:, None]), dim=1)
+            finished |= next_token.eq(eos_token_id)
+            if bool(finished.all()):
+                break
+        return generated
+    finally:
+        model.train(was_training)
+
+
+def pretrain_seq2seq(
+    cfg: dict[str, Any],
+    *,
+    should_stop: Callable[[], bool] | None = None,
+    log: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Train CogitronSeq2Seq using T5-style span corruption."""
+    train_cfg = cfg["train"]
+    data_cfg = cfg["data"]
+    model_cfg = dict(cfg["model"])
+    seed = int(train_cfg.get("seed", 42))
+    _seed_everything(seed)
+
+    device_name = str(train_cfg.get("device", "auto")).lower()
+    if device_name == "auto":
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    else:
+        device = torch.device(device_name)
+    precision = str(train_cfg.get("dtype", "float32")).lower()
+    dtype_map = {
+        "float32": torch.float32, "fp32": torch.float32,
+        "float16": torch.float16, "fp16": torch.float16,
+        "bfloat16": torch.bfloat16, "bf16": torch.bfloat16,
+    }
+    if precision not in dtype_map:
+        raise ValueError(f"unsupported train.dtype: {precision}")
+    dtype = dtype_map[precision]
+    if dtype != torch.float32 and device.type != "cuda":
+        raise ValueError("mixed precision requires CUDA; use float32 on CPU")
+    if dtype == torch.bfloat16 and device.type == "cuda" and not torch.cuda.is_bf16_supported():
+        raise ValueError("BF16 is not supported by this CUDA device")
+
+    processed_dir = Path(data_cfg.get("processed_dir", "data/processed"))
+    tokenizer_path = Path(data_cfg.get("tokenizer_path", processed_dir / "tokenizer"))
+    if not tokenizer_path.exists():
+        raise FileNotFoundError(f"tokenizer not found: {tokenizer_path}")
+    tokenizer = CogitronTokenizer.load(tokenizer_path)
+    model_cfg["vocab_size"] = tokenizer.vocab_size
+
+    train_path = str(data_cfg.get("train_path", processed_dir / "train"))
+    val_path = str(data_cfg.get("val_path", processed_dir / "val"))
+    text_column = str(data_cfg.get("text_column", "text"))
+    chunk_length = int(data_cfg.get("chunk_length", model_cfg["max_source_length"]))
+    train_data = build_span_corruption_dataset(
+        train_path, tokenizer, text_column=text_column, chunk_length=chunk_length
+    )
+    val_data = build_span_corruption_dataset(
+        val_path, tokenizer, text_column=text_column, chunk_length=chunk_length
+    )
+
+    train_collator = _make_collator(cfg, tokenizer, seed + 1)
+    # Fixed validation corruption stream makes comparisons less noisy/repeatable.
+    val_collator = _make_collator(cfg, tokenizer, seed + 2)
+    workers = int(data_cfg.get("num_workers", 0))
+    if workers < 0:
+        raise ValueError("data.num_workers cannot be negative")
+    loader_options: dict[str, Any] = {
+        "num_workers": workers,
+        "pin_memory": bool(data_cfg.get("pin_memory", device.type == "cuda")),
+    }
+    if workers:
+        loader_options["persistent_workers"] = bool(data_cfg.get("persistent_workers", True))
+        loader_options["prefetch_factor"] = max(1, int(data_cfg.get("prefetch_factor", 2)))
+    batch_size = int(train_cfg.get("batch_size", 8))
+    if batch_size < 1:
+        raise ValueError("train.batch_size must be at least 1")
+    train_loader = DataLoader(
+        train_data, batch_size=batch_size, shuffle=True, drop_last=True,
+        collate_fn=train_collator, **loader_options,
+    )
+    val_loader = DataLoader(
+        val_data, batch_size=batch_size, shuffle=False, drop_last=False,
+        collate_fn=val_collator, **loader_options,
+    )
+    if len(train_loader) == 0:
+        raise RuntimeError("train loader is empty; add data or reduce batch_size")
+
+    model = CogitronSeq2Seq.from_config(model_cfg).to(device)
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=float(train_cfg.get("learning_rate", 3e-4)),
+        weight_decay=float(train_cfg.get("weight_decay", 0.1)),
+        betas=tuple(float(x) for x in train_cfg.get("betas", [0.9, 0.95])),
+    )
+    scaler_enabled = device.type == "cuda" and dtype == torch.float16
+    scaler_cls = getattr(torch, "amp", None)
+    scaler_cls = getattr(scaler_cls, "GradScaler", None) if scaler_cls else None
+    scaler = scaler_cls("cuda", enabled=scaler_enabled) if scaler_cls else torch.cuda.amp.GradScaler(enabled=scaler_enabled)
+
+    output_dir = Path(train_cfg.get("output_dir", "checkpoints/seq2seq"))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    resume_path = train_cfg.get("resume") or (output_dir / "latest.pt")
+    start_step = 0
+    if resume_path and Path(resume_path).exists():
+        checkpoint = torch.load(resume_path, map_location="cpu", weights_only=False)
+        if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("model_state"), dict):
+            raise ValueError(f"invalid encoder-decoder checkpoint: {resume_path}")
+        if checkpoint.get("model_cfg") != model_cfg:
+            raise ValueError("checkpoint architecture differs from current model config")
+        model.load_state_dict(checkpoint["model_state"])
+        if checkpoint.get("optimizer_state"):
+            optimizer.load_state_dict(checkpoint["optimizer_state"])
+        if checkpoint.get("scaler_state") and scaler.is_enabled():
+            scaler.load_state_dict(checkpoint["scaler_state"])
+        start_step = int(checkpoint.get("step", 0))
+        rng = checkpoint.get("rng_state")
+        if isinstance(rng, dict):
+            random.setstate(rng["python"])
+            np.random.set_state(rng["numpy"])
+            torch.set_rng_state(rng["torch"])
+            if "cuda" in rng and torch.cuda.is_available():
+                torch.cuda.set_rng_state_all(rng["cuda"])
+        if log:
+            log(f"resumed encoder-decoder checkpoint at step {start_step}")
+
+    max_steps = int(train_cfg.get("max_steps", 1000))
+    eval_every = int(train_cfg.get("eval_every", 100))
+    save_every = int(train_cfg.get("save_every", 250))
+    log_every = int(train_cfg.get("log_every", 20))
+    grad_accum = int(train_cfg.get("grad_accum_steps", 1))
+    max_grad_norm = float(train_cfg.get("max_grad_norm", 1.0))
+    if max_steps < 1 or min(eval_every, save_every, log_every, grad_accum) < 1:
+        raise ValueError("max_steps and training intervals/grad_accum_steps must be positive")
+    if max_grad_norm <= 0 or not math.isfinite(max_grad_norm):
+        raise ValueError("train.max_grad_norm must be finite and positive")
+    aux_coef = float(train_cfg.get("moe_aux_loss_coef", 0.01))
+    if aux_coef < 0 or not math.isfinite(aux_coef):
+        raise ValueError("train.moe_aux_loss_coef must be finite and non-negative")
+
+    rng_state = lambda: {
+        "python": random.getstate(), "numpy": np.random.get_state(),
+        "torch": torch.get_rng_state(),
+        **({"cuda": torch.cuda.get_rng_state_all()} if torch.cuda.is_available() else {}),
+    }
+
+    def save(path: Path, step: int, val_loss: float | None = None):
+        payload = {
+            "model_state": model.state_dict(), "optimizer_state": optimizer.state_dict(),
+            "scaler_state": scaler.state_dict() if scaler.is_enabled() else None,
+            "model_cfg": model_cfg, "step": step, "rng_state": rng_state(),
+            "val_loss": val_loss, "sentinel_token_ids": list(data_cfg["sentinel_token_ids"]),
+            "tokenizer_path": str(tokenizer_path),
+        }
+        _atomic_save(payload, path)
+
+    if log:
+        total_params = sum(p.numel() for p in model.parameters())
+        log(f"seq2seq {total_params:,} parameters · {device} · {precision} · {len(train_data):,} train chunks")
+    model.train()
+    optimizer.zero_grad(set_to_none=True)
+    iterator = iter(train_loader)
+    recent: list[float] = []
+    step = start_step
+    tokens_seen = 0
+    started = time.time()
+    while step < max_steps:
+        if should_stop is not None and should_stop():
+            save(output_dir / "latest.pt", step)
+            raise RuntimeError("encoder-decoder training stopped by request")
+        try:
+            raw = next(iterator)
+        except StopIteration:
+            iterator = iter(train_loader)
+            raw = next(iterator)
+        batch = _move_batch(raw, device)
+        with _autocast(device, dtype):
+            result = model(
+                batch["input_ids"], batch["decoder_input_ids"],
+                attention_mask=batch["attention_mask"],
+                decoder_attention_mask=batch["decoder_attention_mask"],
+            )
+            token_loss = F.cross_entropy(
+                result["logits"].flatten(0, 1), batch["labels"].flatten(),
+                ignore_index=-100,
+            )
+            loss = token_loss + aux_coef * result["aux_loss"]
+        (loss / grad_accum).backward()
+        recent.append(float(token_loss.detach().item()))
+        recent = recent[-log_every:]
+        tokens_seen += int((batch["labels"] != -100).sum().item())
+        step += 1
+
+        if step % grad_accum == 0 or step == max_steps:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            optimizer.step()
+            optimizer.zero_grad(set_to_none=True)
+
+        val_loss = None
+        if step % eval_every == 0 or step == max_steps:
+            metrics = evaluate_seq2seq(model, val_loader, device, dtype=dtype)
+            val_loss = metrics["loss"]
+            with (output_dir / "metrics.jsonl").open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps({
+                    "step": step, "train_loss": sum(recent) / max(1, len(recent)),
+                    "val_loss": val_loss, "val_aux_loss": metrics["aux_loss"],
+                    "tokens_seen": tokens_seen, "elapsed_sec": time.time() - started,
+                }) + "\n")
+            save(output_dir / "best.pt", step, val_loss)
+            if log:
+                log(f"step {step}/{max_steps} · train {sum(recent)/max(1,len(recent)):.4f} · val {val_loss:.4f}")
+        elif step % log_every == 0 and log:
+            log(f"step {step}/{max_steps} · train {sum(recent)/max(1,len(recent)):.4f}")
+
+        if step % save_every == 0 or step == max_steps:
+            save(output_dir / f"step_{step}.pt", step, val_loss)
+            save(output_dir / "latest.pt", step, val_loss)
+
+    return {
+        "output_dir": str(output_dir), "steps": step,
+        "latest": str(output_dir / "latest.pt"), "tokens_seen": tokens_seen,
+    }
