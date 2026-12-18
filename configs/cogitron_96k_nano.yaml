@@ -1,0 +1,17 @@
+# Dense 96K-tokenizer Nano reference. First correctness/overfit target.
+model:
+  vocab_size: 96001
+  emb_dim: 128
+  n_heads: 4
+  n_kv_heads: 2
+  encoder_layers: 2
+  decoder_layers: 2
+  ffn_dim: 512
+  max_source_length: 256
+  max_target_length: 256
+  drop_rate: 0.05
+  use_rope: true
+  tie_embeddings: true
+  scale_tied_embeddings: true
+  moe_experts: 0
+  router_z_loss_coef: 0.001
