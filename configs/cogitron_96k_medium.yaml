@@ -1,0 +1,17 @@
+# Dense 96K-tokenizer Medium research configuration; requires larger compute.
+model:
+  vocab_size: 96001
+  emb_dim: 768
+  n_heads: 12
+  n_kv_heads: 4
+  encoder_layers: 8
+  decoder_layers: 8
+  ffn_dim: 3072
+  max_source_length: 1024
+  max_target_length: 1024
+  drop_rate: 0.1
+  use_rope: true
+  tie_embeddings: true
+  scale_tied_embeddings: true
+  moe_experts: 0
+  router_z_loss_coef: 0.001
