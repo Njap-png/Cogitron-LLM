@@ -41,7 +41,7 @@ def test_dataset_truncates_from_the_end_not_the_beginning(tmp_path):
         "prompt": "abcdefgh",
         "response": "ABCDEFGH",
         "training_eligible": True,
-    }) + "\\n")
+    }) + "\n")
     dataset = PromptResponseDataset(
         str(path), TinyTokenizer(), max_source_length=4, max_target_length=5
     )
