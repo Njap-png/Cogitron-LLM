@@ -136,6 +136,23 @@ def add_model_batch(acc, logits, labels, valid):
                     b["confidence_sum"] += c
                     b["correct"] += int(hit)
                     break
+    return ((-token_logp).detach().cpu(), correct.detach().cpu(),
+            token_prob.detach().cpu(), entropy.detach().cpu(), confidence.detach().cpu())
+
+
+def add_model_scalar(acc, nll, hit, correct_prob, entropy, confidence):
+    acc["n"] += 1
+    acc["nll"] += float(nll)
+    acc["correct"] += int(hit)
+    acc["correct_prob"] += float(correct_prob)
+    acc["entropy"] += float(entropy)
+    acc["confidence"] += float(confidence)
+    for b in acc["calibration"]:
+        if b["lower"] <= confidence < b["upper"]:
+            b["count"] += 1
+            b["confidence_sum"] += float(confidence)
+            b["correct"] += int(hit)
+            break
 
 
 def finalize_model(acc):
@@ -241,7 +258,8 @@ def main():
                 if not bool((logits[..., pad_id] < -1e20).all()):
                     raise RuntimeError("Model PAD logit is not masked")
 
-                add_model_batch(model_acc, logits, labels, valid)
+                model_values = add_model_batch(model_acc, logits, labels, valid)
+                model_nll, model_correct, model_correct_prob, model_entropy, model_confidence = model_values
                 families = batch["task_family"]
                 for i, family in enumerate(families):
                     row_valid = valid[i]
@@ -249,6 +267,8 @@ def main():
                     row_labels = labels[i:i+1]
                     add_model_batch(family_model[family], row_logits, row_labels, row_valid.unsqueeze(0))
                     for pos in torch.nonzero(row_valid, as_tuple=False).flatten().tolist():
+                        add_model_scalar(pos_model[pos], model_nll[i, pos], model_correct[i, pos],
+                            model_correct_prob[i, pos], model_entropy[i, pos], model_confidence[i, pos])
                         target = int(labels[i, pos])
                         g = baseline_stats(global_profile, target)
                         p = baseline_stats(position_profiles.get(pos, global_profile), target)
