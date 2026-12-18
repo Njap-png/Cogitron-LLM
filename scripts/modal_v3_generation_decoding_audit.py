@@ -22,6 +22,7 @@ DATASET_DIR = "versions/quality-v3/lexical_examples_cc_by_4.0"
 TOKENIZER_PATH = "tokenizers/cogitron-bpe-96k"
 CHECKPOINT = "experiments/96k-nano-generalization-v3-modal-t4/best.pt"
 OUTPUT_PATH = "diagnostics/v3-generation-decoding-audit/report.json"
+VALIDATION_RESERVOIR_SIZE = 1_000
 SAMPLE_SIZE = 64
 SAMPLE_SEED = 20261225
 MAX_NEW_TOKENS = 256
@@ -104,7 +105,7 @@ def decode_one(model, tokenizer, prompt: str, mode: str, seed: int) -> dict:
     generator = torch.Generator(device="cuda").manual_seed(seed)
     with torch.inference_mode():
         memory, _ = model.encode(source, source_mask)
-        for _ in range(min(MAX_NEW_TOKENS, model.max_target_length - 1)):
+        for _ in range(min(MAX_NEW_TOKENS, model.max_target_length)):
             decoder = torch.tensor([full_decoder], dtype=torch.long, device="cuda")
             decoder_mask = torch.ones_like(decoder, dtype=torch.bool)
             logits, _ = model.decode(decoder, memory, source_mask, decoder_mask)
@@ -189,7 +190,7 @@ def run_audit() -> dict:
         filename=f"{DATASET_DIR}/validation.jsonl",
         revision=DATASET_REVISION, token=token,
     )
-    rows = reservoir_jsonl(val_path, SAMPLE_SIZE, SAMPLE_SEED)
+    rows = reservoir_jsonl(val_path, VALIDATION_RESERVOIR_SIZE, SAMPLE_SEED)[:SAMPLE_SIZE]
     checkpoint_path = hf_hub_download(
         repo_id=MODEL_REPO, repo_type="model", filename=CHECKPOINT, token=token,
     )
