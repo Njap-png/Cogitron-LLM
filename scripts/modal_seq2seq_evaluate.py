@@ -181,6 +181,72 @@ def evaluate_trial() -> dict:
     }
     result_path = CHECKPOINT_DIR / "heldout_evaluation.json"
     result_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+    # Upload a reproducible snapshot and evaluation evidence to the private HF model repo.
+    import shutil
+    from huggingface_hub import HfApi
+
+    bundle = work / "huggingface-upload"
+    model_dir = bundle / "seq2seq-dense-trial"
+    model_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(checkpoint_path, model_dir / "latest.pt")
+    best_path = CHECKPOINT_DIR / "best.pt"
+    if best_path.is_file():
+        shutil.copy2(best_path, model_dir / "best.pt")
+    shutil.copytree(tokenizer_dir, model_dir / "tokenizer", dirs_exist_ok=True)
+    shutil.copy2(result_path, model_dir / "heldout_evaluation.json")
+    metrics_path = CHECKPOINT_DIR / "metrics.jsonl"
+    if metrics_path.is_file():
+        shutil.copy2(metrics_path, model_dir / "metrics.jsonl")
+
+    (model_dir / "config.json").write_text(
+        json.dumps({
+            "model_type": "cogitron_seq2seq",
+            "architecture": "bidirectional encoder + causal decoder + cross-attention",
+            "model_config": model_cfg,
+            "checkpoint_step": summary["checkpoint_step"],
+            "checkpoint_tokens_seen": summary["checkpoint_tokens_seen"],
+            "training_objective": "T5-style span corruption / denoising",
+            "training_data": DATASET_REPO,
+            "training_data_revision": DATASET_REVISION,
+            "evaluation_split": "test",
+            "evaluation_examples": eligible_count,
+        }, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (model_dir / "README.md").write_text(
+        "# Cogitron encoder-decoder dense trial\n\n"
+        "Early research checkpoint for Cogitron-LLM; this is a small correctness-first baseline, not a production foundation model.\n\n"
+        "## Architecture\n"
+        "- Bidirectional Transformer encoder, causal Transformer decoder, and cross-attention.\n"
+        "- RMSNorm, RoPE self-attention, SwiGLU feed-forward layers, and tied token embeddings.\n"
+        "- Dense feed-forward layers; this trial does not use MoE.\n\n"
+        "## Training\n"
+        "Trained with T5-style span-corruption denoising. Eligible prompt and response text was concatenated; this was not direct supervised prompt-to-response instruction tuning.\n\n"
+        f"- Dataset: {DATASET_REPO} at revision {DATASET_REVISION}\n"
+        f"- Checkpoint step: {summary['checkpoint_step']} microbatches\n"
+        f"- Checkpoint token counter: {summary['checkpoint_tokens_seen']} (legacy checkpoint history may make this counter incomplete)\n\n"
+        "## Evaluation\n"
+        "See heldout_evaluation.json for held-out span-corruption loss, perplexity and denoising examples. This is not an instruction-following benchmark.\n\n"
+        "## Files\n"
+        "- latest.pt: full resumable training checkpoint.\n"
+        "- best.pt: best-validation checkpoint, when present.\n"
+        "- tokenizer/: tokenizer files including registered sentinel tokens.\n"
+        "- config.json: architecture and training metadata.\n"
+        "- metrics.jsonl: training/validation history, when available.\n",
+        encoding="utf-8",
+    )
+
+    HfApi(token=token).upload_folder(
+        repo_id="teddyoas/Cogitron-Lexical-v1",
+        repo_type="model",
+        folder_path=str(bundle),
+        path_in_repo="seq2seq-dense-trial",
+        commit_message="Upload Cogitron seq2seq trial checkpoint and held-out evaluation",
+    )
+    summary["huggingface_repo"] = "https://huggingface.co/teddyoas/Cogitron-Lexical-v1/tree/main/seq2seq-dense-trial"
+    summary["huggingface_upload"] = "success"
+
     checkpoints.commit()
     print(json.dumps(summary, indent=2))
     return summary
