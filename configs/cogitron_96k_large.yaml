@@ -1,0 +1,17 @@
+# Dense 96K-tokenizer Large research configuration; not a single-T4 target.
+model:
+  vocab_size: 96001
+  emb_dim: 1024
+  n_heads: 16
+  n_kv_heads: 4
+  encoder_layers: 12
+  decoder_layers: 12
+  ffn_dim: 4096
+  max_source_length: 1024
+  max_target_length: 1024
+  drop_rate: 0.1
+  use_rope: true
+  tie_embeddings: true
+  scale_tied_embeddings: true
+  moe_experts: 0
+  router_z_loss_coef: 0.001
