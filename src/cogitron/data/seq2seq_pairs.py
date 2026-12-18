@@ -24,8 +24,10 @@ class PromptResponseDataset(Dataset):
                 response = str(row.get("response", "")).strip()
                 if not prompt or not response:
                     continue
-                source = tokenizer.encode(prompt, max_length=max_source_length)
-                target = tokenizer.encode(response, max_length=max_target_length - 1)
+                # Preserve the beginning of both fields. The tokenizer wrapper truncates from
+                # the left when max_length is passed, silently dropping useful prefixes.
+                source = tokenizer.encode(prompt)[:max_source_length]
+                target = tokenizer.encode(response)[: max_target_length - 1]
                 if source and target:
                     self.rows.append((source, target + [int(eos_id)]))
         if not self.rows:
