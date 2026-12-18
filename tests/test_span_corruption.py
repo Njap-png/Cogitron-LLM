@@ -78,3 +78,38 @@ def test_token_sequence_dataset_skips_too_short_examples():
     dataset = TokenSequenceDataset([[1], [1, 2, 3]])
     assert len(dataset) == 1
     assert dataset[0]["input_ids"].tolist() == [1, 2, 3]
+
+def test_corruption_reconstructs_original_sequence():
+    raw = list(range(10, 42))
+    sentinels = [90, 91, 92, 93, 94, 95]
+    collator = make_collator(
+        sentinel_token_ids=sentinels,
+        noise_density=0.35,
+        mean_noise_span_length=2.0,
+        max_source_length=64,
+        max_target_length=64,
+        generator=torch.Generator().manual_seed(1234),
+    )
+    source, target = collator._corrupt(raw)
+
+    removed_spans = {}
+    cursor = 0
+    while cursor < len(target) and target[cursor] != 2:
+        sentinel = target[cursor]
+        cursor += 1
+        span = []
+        while cursor < len(target) and target[cursor] not in sentinels and target[cursor] != 2:
+            span.append(target[cursor])
+            cursor += 1
+        removed_spans[sentinel] = span
+
+    reconstructed = []
+    for token in source:
+        if token in removed_spans:
+            reconstructed.extend(removed_spans[token])
+        else:
+            reconstructed.append(token)
+
+    assert reconstructed == raw
+    assert target[-1] == 2
+    assert list(removed_spans) == [token for token in target if token in sentinels]
