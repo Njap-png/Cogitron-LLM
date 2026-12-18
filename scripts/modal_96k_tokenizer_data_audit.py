@@ -81,7 +81,7 @@ def run():
     train_chars=train_tokens=val_chars=val_tokens=0
     progress=0
     def emit():
-        print(f"AUDIT_PROGRESS current={progress} total=417355",flush=True)
+        print(f"AUDIT_PROGRESS current={progress} total=417611",flush=True)
     def encode(s): return tok.encode(s)
     with open(train_path,encoding="utf-8") as f:
         for line in f:
