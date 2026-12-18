@@ -115,6 +115,9 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
     start_id = int(data_cfg.get("decoder_start_token_id", pad_id))
     model_cfg = dict(model_cfg)
     model_cfg["vocab_size"] = tokenizer.vocab_size
+    # PAD doubles as decoder-start input, but must never be a predicted target.
+    # The model masks its PAD output logit so it is excluded from the softmax.
+    model_cfg["pad_token_id"] = pad_id
     model = CogitronSeq2Seq(model_cfg).to(device)
     collator = PromptResponseCollator(pad_token_id=pad_id, decoder_start_token_id=start_id)
     train_set = PromptResponseDataset(data_cfg["train_path"], tokenizer,
