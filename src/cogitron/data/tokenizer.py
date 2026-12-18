@@ -7,6 +7,7 @@ from typing import Any, Iterable, Sequence
 from tokenizers import Tokenizer
 from tokenizers.models import BPE
 from tokenizers.pre_tokenizers import ByteLevel
+from tokenizers.decoders import ByteLevel as ByteLevelDecoder
 from tokenizers.trainers import BpeTrainer
 from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
@@ -155,10 +156,12 @@ class CogitronTokenizer:
                 raise ValueError("train_bpe requires an iterable of texts")
             tokenizer = Tokenizer(BPE(unk_token=None))
             tokenizer.pre_tokenizer = ByteLevel(add_prefix_space=False)
+            tokenizer.decoder = ByteLevelDecoder()
             trainer = BpeTrainer(
                 vocab_size=int(tok_cfg.get("train_vocab_size", 32000)),
                 min_frequency=int(tok_cfg.get("min_frequency", 2)),
                 special_tokens=special,
+                initial_alphabet=ByteLevel.alphabet(),
             )
             tokenizer.train_from_iterator(texts, trainer=trainer)
             return cls("train_bpe", tokenizer, eos_token=eos)
