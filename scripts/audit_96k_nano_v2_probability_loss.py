@@ -78,10 +78,7 @@ def build_baseline(train_set, vocab_size: int, pad_id: int):
     return global_counts, positions, global_den, support
 
 
-def baseline_stats(counts: Counter, denominator: float, support: int, target: int):
-    p = (counts.get(target, 0) + ALPHA) / denominator
-    total = sum(counts.values())
-    # Entropy of the complete smoothed distribution, including unseen tokens.
+def make_baseline_profile(counts: Counter, denominator: float, support: int):
     entropy = 0.0
     for count in counts.values():
         q = (count + ALPHA) / denominator
@@ -90,12 +87,18 @@ def baseline_stats(counts: Counter, denominator: float, support: int, target: in
     if unseen > 0:
         q = ALPHA / denominator
         entropy -= unseen * q * math.log(max(q, 1e-300))
-    prediction = min(
-        (token for token, count in counts.items() if count == max(counts.values())),
-        default=0,
-    )
-    confidence = (max(counts.values()) + ALPHA) / denominator if counts else ALPHA / denominator
-    return -math.log(max(p, 1e-300)), p, entropy, int(target == prediction), confidence
+    maximum = max(counts.values()) if counts else 0
+    prediction = min((token for token, count in counts.items() if count == maximum), default=0)
+    confidence = (maximum + ALPHA) / denominator
+    return {"counts": counts, "denominator": denominator, "entropy": entropy,
+            "prediction": prediction, "confidence": confidence}
+
+
+def baseline_stats(profile, target: int):
+    counts = profile["counts"]
+    p = (counts.get(target, 0) + ALPHA) / profile["denominator"]
+    return (-math.log(max(p, 1e-300)), p, profile["entropy"],
+            int(target == profile["prediction"]), profile["confidence"])
 
 
 def new_accumulator():
@@ -204,7 +207,7 @@ def main():
             decoder_start_token_id=int(checkpoint["decoder_start_token_id"]))
         val_loader = DataLoader(val_set, batch_size=BATCH_SIZE, shuffle=False, collate_fn=collator)
 
-        global_counts, pos_counts, global_den, support = build_baseline(train_set, tokenizer.vocab_size, pad_id)
+        global_counts, pos_counts, global_den, support = build_baseline(train_set, tokenizer.vocab_size, pad_id)\n        global_profile = make_baseline_profile(global_counts, global_den, support)\n        position_profiles = {pos: make_baseline_profile(counts, sum(counts.values()) + ALPHA * support, support) for pos, counts in pos_counts.items()}
         model_acc, global_acc, position_acc = new_accumulator(), new_accumulator(), new_accumulator()
         family_model = defaultdict(new_accumulator)
         family_global = defaultdict(new_accumulator)
