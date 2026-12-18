@@ -245,7 +245,7 @@ def run_experiment() -> dict:
     unique_answers = len({normalize(item["generated"]) for item in generations})
 
     report = {
-        "experiment": "Cogitron 96K Nano supervised generalization v2",
+        "experiment": "Cogitron 96K Nano supervised generalization v3",
         "dataset_repo": DATASET_REPO,
         "dataset_revision": DATASET_REVISION,
         "train_split_used": True,
