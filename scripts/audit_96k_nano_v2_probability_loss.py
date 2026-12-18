@@ -207,7 +207,8 @@ def main():
             decoder_start_token_id=int(checkpoint["decoder_start_token_id"]))
         val_loader = DataLoader(val_set, batch_size=BATCH_SIZE, shuffle=False, collate_fn=collator)
 
-        global_counts, pos_counts, global_den, support = build_baseline(train_set, tokenizer.vocab_size, pad_id)\n        global_profile = make_baseline_profile(global_counts, global_den, support)\n        position_profiles = {pos: make_baseline_profile(counts, sum(counts.values()) + ALPHA * support, support) for pos, counts in pos_counts.items()}
+        global_counts, pos_counts, global_den, support = build_baseline(train_set, tokenizer.vocab_size, pad_id)
+        global_profile = make_baseline_profile(global_counts, global_den, support)\n        position_profiles = {pos: make_baseline_profile(counts, sum(counts.values()) + ALPHA * support, support) for pos, counts in pos_counts.items()}
         model_acc, global_acc, position_acc = new_accumulator(), new_accumulator(), new_accumulator()
         family_model = defaultdict(new_accumulator)
         family_global = defaultdict(new_accumulator)
@@ -226,7 +227,8 @@ def main():
                 if bool((labels[valid] == pad_id).any()):
                     raise RuntimeError("PAD appeared in valid validation labels")
                 pad_count += int((labels == pad_id).sum())
-                target_count += int(valid.sum())\n                ignored_positions += int(valid.numel() - valid.sum())
+                target_count += int(valid.sum())
+                ignored_positions += int(valid.numel() - valid.sum())
                 eos_count += int(((labels == eos_id) & valid).sum())
 
                 output = model(batch["input_ids"].to(device), batch["decoder_input_ids"].to(device),
@@ -247,11 +249,8 @@ def main():
                     add_model_batch(family_model[family], row_logits, row_labels, row_valid.unsqueeze(0))
                     for pos in torch.nonzero(row_valid, as_tuple=False).flatten().tolist():
                         target = int(labels[i, pos])
-                        pc = pos_counts.get(pos, Counter())
-                        pden = sum(pc.values()) + ALPHA * support
-                        g = baseline_stats(global_counts, global_den, support, target)
-                        p = baseline_stats(pc if pc else global_counts,
-                            pden if pc else global_den, support, target)
+                        g = baseline_stats(global_profile, target)
+                        p = baseline_stats(position_profiles.get(pos, global_profile), target)
                         # Accumulate scalar baseline scores using same token positions.
                         for acc, values in ((global_acc, g), (position_acc, p),
                                             (family_global[family], g), (family_position[family], p),
