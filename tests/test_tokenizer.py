@@ -10,12 +10,24 @@ from cogitron.data.tokenizer import CogitronTokenizer
 class FakeHFTokenizer:
     truncation_side = "right"
 
+    def __init__(self):
+        self.extra = {}
+        self.eos_token_id = 9
+
     def encode(self, text, *, add_special_tokens, truncation=False, max_length=None):
         assert add_special_tokens is False
         ids = list(range(10))
         if truncation and max_length is not None:
             return ids[-max_length:] if self.truncation_side == "left" else ids[:max_length]
         return ids
+
+    def add_special_tokens(self, payload):
+        for token in payload["additional_special_tokens"]:
+            if token not in self.extra:
+                self.extra[token] = 10 + len(self.extra)
+
+    def convert_tokens_to_ids(self, token):
+        return self.extra.get(token)
 
 
 def test_encode_truncates_to_context_from_left():
@@ -42,16 +54,22 @@ class NoMutationTokenizer(FakeHFTokenizer):
 
 def test_encode_does_not_mutate_the_shared_tokenizer():
     tokenizer = CogitronTokenizer("hf", NoMutationTokenizer())
-
     assert tokenizer.encode("long prompt", max_length=4) == [6, 7, 8, 9]
 
 
 @pytest.mark.parametrize("max_length", [0, -1])
 def test_encode_rejects_nonpositive_max_length(max_length):
     tokenizer = CogitronTokenizer("hf", FakeHFTokenizer())
-
     with pytest.raises(ValueError, match="max_length"):
         tokenizer.encode("prompt", max_length=max_length)
+
+
+def test_register_special_tokens_returns_stable_ids():
+    inner = FakeHFTokenizer()
+    tokenizer = CogitronTokenizer("hf", inner)
+    ids = tokenizer.add_special_tokens(["<extra_id_0>", "<extra_id_1>"])
+    assert ids == [10, 11]
+    assert tokenizer.add_special_tokens(["<extra_id_0>", "<extra_id_1>"]) == ids
 
 
 def test_train_bpe_save_writes_huggingface_tokenizer_config(tmp_path):
@@ -74,7 +92,6 @@ def test_train_bpe_save_writes_huggingface_tokenizer_config(tmp_path):
 
     config = json.loads((tmp_path / "tokenizer_config.json").read_text(encoding="utf-8"))
     loaded = AutoTokenizer.from_pretrained(tmp_path, local_files_only=True)
-
     assert config["tokenizer_class"] == "PreTrainedTokenizerFast"
     assert loaded.eos_token == "<|endoftext|>"
     assert loaded.eos_token_id == tokenizer.eos_token_id
