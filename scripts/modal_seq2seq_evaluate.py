@@ -121,12 +121,16 @@ def evaluate_trial() -> dict:
         chunk_length=int(model_cfg["max_source_length"]),
     )
     sentinel_ids = [int(value) for value in checkpoint["sentinel_token_ids"]]
-    eos_id = int(tokenizer.eos_token_id)
+    eos_id = int(checkpoint.get("eos_token_id", tokenizer.eos_token_id))
+    pad_id = int(checkpoint.get("pad_token_id", tokenizer.pad_token_id))
+    decoder_start_id = int(checkpoint.get("decoder_start_token_id", pad_id))
+    if pad_id == eos_id:
+        raise RuntimeError("Checkpoint tokenizer uses EOS as PAD; this evaluation requires a distinct PAD token")
     collator = SpanCorruptionCollator(
         sentinel_token_ids=sentinel_ids,
         eos_token_id=eos_id,
-        pad_token_id=eos_id,
-        decoder_start_token_id=eos_id,
+        pad_token_id=pad_id,
+        decoder_start_token_id=decoder_start_id,
         noise_density=0.15,
         mean_noise_span_length=3.0,
         max_source_length=int(model_cfg["max_source_length"]),
@@ -148,8 +152,9 @@ def evaluate_trial() -> dict:
     generated = generate_seq2seq(
         model,
         source_ids,
-        decoder_start_token_id=eos_id,
+        decoder_start_token_id=decoder_start_id,
         eos_token_id=eos_id,
+        pad_token_id=pad_id,
         attention_mask=source_mask,
         max_new_tokens=int(model_cfg["max_target_length"]) - 1,
     )
@@ -175,6 +180,9 @@ def evaluate_trial() -> dict:
         "checkpoint": str(checkpoint_path),
         "checkpoint_step": int(checkpoint.get("step", -1)),
         "checkpoint_tokens_seen": int(checkpoint.get("tokens_seen", 0)),
+        "pad_token_id": pad_id,
+        "eos_token_id": eos_id,
+        "decoder_start_token_id": decoder_start_id,
         "gpu": torch.cuda.get_device_name(0),
         "test_examples_used": eligible_count,
         "test_token_chunks": len(data),
@@ -199,7 +207,7 @@ def evaluate_trial() -> dict:
     from huggingface_hub import HfApi
 
     bundle = work / "huggingface-upload"
-    model_dir = bundle / "seq2seq-dense-trial"
+    model_dir = bundle / "seq2seq-generation-quality-v1"
     model_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(checkpoint_path, model_dir / "latest.pt")
     best_path = CHECKPOINT_DIR / "best.pt"
@@ -253,10 +261,10 @@ def evaluate_trial() -> dict:
         repo_id="teddyoas/Cogitron-Lexical-v1",
         repo_type="model",
         folder_path=str(model_dir),
-        path_in_repo="seq2seq-dense-corrected-trial",
+        path_in_repo="seq2seq-generation-quality-v1",
         commit_message="Upload Cogitron seq2seq trial checkpoint and held-out evaluation",
     )
-    summary["huggingface_repo"] = "https://huggingface.co/teddyoas/Cogitron-Lexical-v1/tree/main/seq2seq-dense-corrected-trial"
+    summary["huggingface_repo"] = "https://huggingface.co/teddyoas/Cogitron-Lexical-v1/tree/main/seq2seq-generation-quality-v1"
     summary["huggingface_upload"] = "success"
 
     checkpoints.commit()
