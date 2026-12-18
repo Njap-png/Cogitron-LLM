@@ -25,7 +25,7 @@ BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "8"))
 LEARNING_RATE = float(os.environ.get("LEARNING_RATE", "2e-5"))
 CHECKPOINT_EVERY = int(os.environ.get("CHECKPOINT_EVERY", "100"))
 VALIDATE_EVERY = int(os.environ.get("VALIDATE_EVERY", "500"))
-MAX_STEPS = int(os.environ.get("MAX_STEPS", "2147483647"))
+MAX_STEPS = int(os.environ.get("MAX_STEPS", "5000"))
 
 
 def read_rows(path: str, expected_split: str) -> list[dict[str, Any]]:
