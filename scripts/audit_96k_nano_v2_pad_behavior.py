@@ -122,7 +122,10 @@ def main() -> None:
                 pred = logits.argmax(-1)
                 pad_scores = logits[..., pad_id]
                 top_values = logits.topk(10, dim=-1).values
-                pad_rank_le_10 += int((pad_scores.unsqueeze(-1) >= top_values[..., -1:]).logical_and(valid).sum())
+                # Compare tensors at [batch, target_position] granularity.
+                # Keeping an extra singleton dimension here would broadcast
+                # valid [B, T] against [B, T, 1] incorrectly.
+                pad_rank_le_10 += int(((pad_scores >= top_values[..., -1]) & valid).sum())
                 pad_top1_mask = pred.eq(pad_id) & valid
                 eos_top1_mask = pred.eq(eos_id) & valid
                 pad_top1 += int(pad_top1_mask.sum())
