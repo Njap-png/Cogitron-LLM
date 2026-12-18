@@ -129,11 +129,9 @@ def main() -> None:
                 eos_top1 += int(eos_top1_mask.sum())
                 correct += int((pred.eq(labels) & valid).sum())
                 total += int(valid.sum())
-                pad_margin_sum += float((pad_scores - logits.masked_fill(
-                    torch.nn.functional.one_hot(
-                        torch.full_like(labels, pad_id), num_classes=logits.size(-1)
-                    ).bool(), torch.finfo(logits.dtype).min
-                ).amax(-1))[valid].sum())
+                nonpad_logits = logits.clone()
+                nonpad_logits[..., pad_id] = torch.finfo(logits.dtype).min
+                pad_margin_sum += float((pad_scores - nonpad_logits.amax(-1))[valid].sum())
                 for i, family in enumerate(families):
                     count = int(valid[i].sum())
                     family_counts[family] += count
