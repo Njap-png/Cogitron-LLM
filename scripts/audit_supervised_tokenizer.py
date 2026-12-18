@@ -57,8 +57,8 @@ def _task_family(prompt: str) -> str:
 
 def _template(prompt: str) -> str:
     value = prompt.lower().strip()
-    value = re.sub(r"(['\"]).*?\\1", "<term>", value)
-    value = re.sub(r"\\b\\d+\\b", "<number>", value)
+    value = re.sub(r"(['\"]).*?\1", "<term>", value)
+    value = re.sub(r"\b\d+\b", "<number>", value)
     return " ".join(value.split())[:240]
 
 
