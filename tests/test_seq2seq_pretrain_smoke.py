@@ -91,6 +91,7 @@ def test_cpu_seq2seq_training_checkpoint_resume_and_generation(tmp_path):
     assert checkpoint_path.is_file()
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     assert checkpoint["step"] == 1
+    assert checkpoint["tokens_seen"] > 0
     assert checkpoint["model_state"]
 
     # Resume from the checkpoint and advance exactly one additional step.
@@ -99,6 +100,7 @@ def test_cpu_seq2seq_training_checkpoint_resume_and_generation(tmp_path):
     assert second["steps"] == 2
     resumed = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     assert resumed["step"] == 2
+    assert resumed["tokens_seen"] > checkpoint["tokens_seen"]
 
     trained_tokenizer = CogitronTokenizer.load(output_dir / "tokenizer")
     sentinel_ids = trained_tokenizer.add_special_tokens(
