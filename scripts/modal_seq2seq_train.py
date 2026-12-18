@@ -149,7 +149,7 @@ def train_trial() -> dict:
             "learning_rate": 3e-4,
             "weight_decay": 0.1,
             "betas": [0.9, 0.95],
-            "max_steps": 40,
+            "max_steps": 200,
             "eval_every": 20,
             "save_every": 10,
             "log_every": 5,
