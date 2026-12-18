@@ -137,6 +137,7 @@ def evaluate_trial() -> dict:
         "optimizer_updates": checkpoint["step"] // 2,
         "tokens_seen": checkpoint["tokens_seen"],
         "gpu": torch.cuda.get_device_name(0),
+        "test_reservoir_examples": eligible,
         "heldout_examples": len(dataset),
         "heldout_response_tokens": count,
         "response_loss": total_loss / max(count, 1),
