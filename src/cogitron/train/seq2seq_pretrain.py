@@ -391,6 +391,9 @@ def pretrain_seq2seq(
 
         val_loss = None
         if step % eval_every == 0 or step == max_steps:
+            # Rewind validation corruption RNG so every checkpoint is
+            # measured on exactly the same masked validation examples.
+            val_collator.generator.manual_seed(seed + 2)
             metrics = evaluate_seq2seq(model, val_loader, device, dtype=dtype)
             val_loss = metrics["loss"]
             with (output_dir / "metrics.jsonl").open("a", encoding="utf-8") as stream:
