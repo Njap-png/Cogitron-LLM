@@ -19,7 +19,7 @@ RESERVOIR_SIZE = 1000
 app = modal.App(APP)
 image = (modal.Image.debian_slim(python_version="3.11")
     .pip_install("torch>=2.5", "numpy>=1.24", "tokenizers==0.22.1",
-                 "transformers==4.57.1", "huggingface_hub==0.36.0")
+                 "transformers==4.57.1", "huggingface_hub==0.36.0", "datasets>=2.16")
     .env({"PYTHONPATH":"/root/src","PYTHONUNBUFFERED":"1"})
     .add_local_dir("src", remote_path="/root/src", copy=True))
 
