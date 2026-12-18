@@ -97,7 +97,7 @@ def evaluate_seq2seq(
     was_training = model.training
     model.eval()
     loss_sum = aux_sum = 0.0
-    token_count = 0
+    token_count = correct_tokens = 0
     try:
         for index, raw_batch in enumerate(loader):
             if index >= max_batches:
@@ -117,10 +117,12 @@ def evaluate_seq2seq(
                 )
             loss_sum += float(loss.item())
             aux_sum += float(result["aux_loss"].float().item())
-            token_count += int((batch["labels"] != -100).sum().item())
+            valid_labels = batch["labels"] != -100
+            token_count += int(valid_labels.sum().item())
+            correct_tokens += int((logits.argmax(dim=-1)[valid_labels] == batch["labels"][valid_labels]).sum().item())
         if token_count == 0:
             raise RuntimeError("validation loader produced no target tokens")
-        return {"loss": loss_sum / token_count, "aux_loss": aux_sum / max(1, min(len(loader), max_batches))}
+        return {"loss": loss_sum / token_count, "token_accuracy": correct_tokens / token_count, "aux_loss": aux_sum / max(1, min(len(loader), max_batches))}
     finally:
         model.train(was_training)
 
