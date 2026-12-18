@@ -119,3 +119,19 @@ def test_pad_token_is_distinct_from_eos():
     assert tokenizer.pad_token_id == pad_id
 
     assert tokenizer.pad_token == "<|pad|>"
+
+
+
+def test_train_bpe_round_trips_unicode_and_rare_bytes():
+    tokenizer = CogitronTokenizer.from_config(
+        {
+            "backend": "train_bpe",
+            "train_vocab_size": 512,
+            "min_frequency": 2,
+            "special_tokens": ["<|endoftext|>"],
+        },
+        texts=["hello world " * 20, "café 東京 العربية हिन्दी " * 10],
+    )
+    samples = ["naïve café — 東京 — العربية — हिन्दी", "rareword𐍈🧠"]
+    for sample in samples:
+        assert tokenizer.decode(tokenizer.encode(sample)) == sample
