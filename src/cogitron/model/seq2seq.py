@@ -264,6 +264,17 @@ class CogitronSeq2Seq(nn.Module):
         if self.tie_embeddings and self.scale_tied_embeddings:
             hidden = hidden * (self.shared_embeddings.embedding_dim ** -0.5)
         logits = self.lm_head(hidden)
+        # PAD is also used as the decoder-start token in this T5-style setup.
+        # With tied embeddings, that can make PAD's output logit spuriously
+        # attractive. PAD is never a valid target, so exclude it from generation
+        # and the softmax denominator whenever its ID is configured.
+        pad_token_id = self.cfg.get("pad_token_id")
+        if pad_token_id is not None:
+            pad_token_id = int(pad_token_id)
+            if not 0 <= pad_token_id < logits.size(-1):
+                raise ValueError("pad_token_id must be inside the model vocabulary")
+            logits = logits.clone()
+            logits[..., pad_token_id] = torch.finfo(logits.dtype).min
         aux_loss = torch.stack(losses).mean() if losses else logits.new_zeros(())
         return logits, aux_loss
 
