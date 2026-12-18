@@ -2,7 +2,7 @@
 
 Uses an independent reservoir sample from train and validation. The test split is
 never downloaded or read. Run only after explicit GPU-run approval:
-    modal run scripts/modal_seq2seq_96k_nano_generalization.py
+    modal run scripts/modal_seq2seq_96k_nano_generalization_v2.py
 """
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def normalize(text: str) -> str:
 
 
 @app.function(
-    image=image, gpu="T4", timeout=10800, cpu=4, memory=16384,
+    image=image, gpu="T4", timeout=10800, cpu=8, memory=16384,
     volumes={"/checkpoints": checkpoints},
     secrets=[modal.Secret.from_dict({"HF_TOKEN": os.environ.get("HF_TOKEN", "")})],
 )
@@ -100,7 +100,7 @@ def run_experiment() -> dict:
         raise RuntimeError("Modal T4 CUDA is unavailable")
 
     started = time.monotonic()
-    work = Path("/tmp/cogitron-96k-nano-generalization")
+    work = Path("/tmp/cogitron-96k-nano-generalization-v2")
     work.mkdir(parents=True, exist_ok=True)
     tokenizer_root = Path(snapshot_download(
         repo_id=MODEL_REPO,
@@ -160,7 +160,7 @@ def run_experiment() -> dict:
             "tokenizer_path": str(tokenizer_dir),
             "train_path": str(train_path),
             "val_path": str(validation_path),
-            "pad_token": "<|pad|>", "num_workers": 0,
+            "pad_token": "<|pad|>", "num_workers": 4,
         },
         "train": {
             "output_dir": str(output_dir),
@@ -179,7 +179,7 @@ def run_experiment() -> dict:
         print(message, flush=True)
 
     log(
-        f"GPU={torch.cuda.get_device_name(0)} | train={len(train_rows)} "
+        f"GPU={torch.cuda.get_device_name(0)} | CPU cores=8 | loader workers=4 | train={len(train_rows)} "
         f"| validation={len(validation_rows)} | vocab={tokenizer.vocab_size}"
     )
     training = train_supervised(cfg, log=log)
@@ -249,6 +249,7 @@ def run_experiment() -> dict:
             "batch_size": 4, "optimizer_steps": 3000,
             "learning_rate_peak": 0.00015, "warmup_steps": 150,
             "scheduler": "cosine", "checkpoint_for_generation": "best.pt",
+            "modal_cpu_cores": 8, "dataloader_workers": 4,
         },
         "final_step_validation_metrics": final_validation,
         "best_checkpoint_step": checkpoint["step"],
