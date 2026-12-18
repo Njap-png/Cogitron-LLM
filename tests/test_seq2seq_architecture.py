@@ -77,3 +77,14 @@ def test_moe_returns_finite_loss_and_backpropagates():
 def test_invalid_gqa_configuration_fails_early():
     with pytest.raises(ValueError, match="divisible"):
         CogitronSeq2Seq(config(n_kv_heads=3))
+
+def test_tied_embedding_output_scaling_is_explicit_and_exact():
+    torch.manual_seed(23)
+    unscaled = CogitronSeq2Seq(config(scale_tied_embeddings=False)).eval()
+    scaled = CogitronSeq2Seq(config(scale_tied_embeddings=True)).eval()
+    scaled.load_state_dict(unscaled.state_dict())
+    source = torch.randint(0, 41, (2, 6))
+    decoder = torch.randint(0, 41, (2, 4))
+    raw = unscaled(source, decoder)["logits"]
+    corrected = scaled(source, decoder)["logits"]
+    assert torch.allclose(corrected, raw / (32 ** 0.5), atol=1e-6, rtol=1e-5)
