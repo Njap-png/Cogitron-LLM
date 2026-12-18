@@ -14,12 +14,12 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cogitron-seq2seq-evaluation"
+APP_NAME = "cogitron-seq2seq-corrected-evaluation"
 VOLUME_NAME = "cogitron-seq2seq-checkpoints"
 DATASET_REPO = "teddyoas/cogitron-lexical-data"
 DATASET_REVISION = "55b9f8e2cc4668cdc0459c06a1fed766276cf034"
 DATASET_DIR = "versions/quality-v3/lexical_examples_cc_by_4.0"
-CHECKPOINT_DIR = Path("/checkpoints/seq2seq_dense_trial")
+CHECKPOINT_DIR = Path("/checkpoints/seq2seq_dense_corrected_trial")
 
 app = modal.App(APP_NAME)
 checkpoints = modal.Volume.from_name(VOLUME_NAME, create_if_missing=False)
@@ -141,7 +141,7 @@ def evaluate_trial() -> dict:
 
     # Show three denoising reconstructions. These are span-completion outputs,
     # not instruction-following responses.
-    sample_items = [data[index] for index in range(min(3, len(data)))]
+    sample_items = [data[index] for index in range(min(8, len(data)))]
     sample_batch = collator(sample_items)
     source_ids = sample_batch["input_ids"].to(device)
     source_mask = sample_batch["attention_mask"].to(device)
@@ -154,11 +154,17 @@ def evaluate_trial() -> dict:
         max_new_tokens=int(model_cfg["max_target_length"]) - 1,
     )
     samples = []
+    generated_sequences = []
+    generated_token_ids = []
     for index in range(len(sample_items)):
         source_tokens = sample_batch["input_ids"][index].tolist()
         source_tokens = [value for value, keep in zip(source_tokens, sample_batch["attention_mask"][index].tolist()) if keep]
         target_tokens = [value for value in sample_batch["labels"][index].tolist() if value != -100]
         generated_tokens = generated[index].tolist()[1:]
+        generated_sequences.append(tuple(generated_tokens))
+        generated_token_ids.extend(
+            token_id for token_id in generated_tokens if token_id != eos_id
+        )
         samples.append({
             "corrupted_input": tokenizer.decode(source_tokens),
             "reference_missing_spans": tokenizer.decode(target_tokens),
@@ -176,6 +182,12 @@ def evaluate_trial() -> dict:
         "denoising_loss": metrics["loss"],
         "denoising_perplexity": math.exp(metrics["loss"]) if metrics["loss"] < 20 else None,
         "aux_loss": metrics["aux_loss"],
+        "generation_diagnostics": {
+            "sample_count": len(generated_sequences),
+            "unique_generated_sequences": len(set(generated_sequences)),
+            "unique_generated_token_ids": len(set(generated_token_ids)),
+            "generated_non_eos_tokens": len(generated_token_ids),
+        },
         "samples": samples,
         "note": "Held-out span-corruption evaluation on the first 2,000 eligible test examples; not instruction-following evaluation.",
     }
@@ -240,11 +252,11 @@ def evaluate_trial() -> dict:
     HfApi(token=token).upload_folder(
         repo_id="teddyoas/Cogitron-Lexical-v1",
         repo_type="model",
-        folder_path=str(bundle),
-        path_in_repo="seq2seq-dense-trial",
+        folder_path=str(model_dir),
+        path_in_repo="seq2seq-dense-corrected-trial",
         commit_message="Upload Cogitron seq2seq trial checkpoint and held-out evaluation",
     )
-    summary["huggingface_repo"] = "https://huggingface.co/teddyoas/Cogitron-Lexical-v1/tree/main/seq2seq-dense-trial"
+    summary["huggingface_repo"] = "https://huggingface.co/teddyoas/Cogitron-Lexical-v1/tree/main/seq2seq-dense-corrected-trial"
     summary["huggingface_upload"] = "success"
 
     checkpoints.commit()
