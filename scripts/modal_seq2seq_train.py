@@ -39,7 +39,7 @@ image = (
         "huggingface_hub>=0.25",
     )
     .env({"PYTHONPATH": "/root/src"})
-    .add_local_dir("src", remote_path="/root/src")
+    .add_local_dir("src", remote_path="/root/src", copy=True)
 )
 
 
