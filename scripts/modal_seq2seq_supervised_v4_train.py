@@ -66,6 +66,7 @@ image = (modal.Image.debian_slim(python_version="3.11")
 def train_trial() -> dict:
     import torch
     from huggingface_hub import hf_hub_download
+
     from cogitron.data.tokenizer import CogitronTokenizer
     from cogitron.train.seq2seq_supervised import train_supervised
 
