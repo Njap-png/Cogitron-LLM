@@ -221,8 +221,10 @@ class CogitronSeq2Seq(nn.Module):
         self.decoder = nn.ModuleList([DecoderLayer(layer_cfg) for _ in range(int(cfg["decoder_layers"]))])
         self.encoder_norm = RMSNorm(dim)
         self.decoder_norm = RMSNorm(dim)
+        self.tie_embeddings = bool(cfg.get("tie_embeddings", True))
+        self.scale_tied_embeddings = bool(cfg.get("scale_tied_embeddings", False))
         self.lm_head = nn.Linear(dim, vocab, bias=False)
-        if bool(cfg.get("tie_embeddings", True)):
+        if self.tie_embeddings:
             self.lm_head.weight = self.shared_embeddings.weight
 
     def encode(
@@ -258,6 +260,9 @@ class CogitronSeq2Seq(nn.Module):
             x, aux = layer(x, memory, decoder_attention_mask, encoder_attention_mask)
             losses.append(aux)
         hidden = self.decoder_norm(x)
+        # T5-style tied output scaling is optional for checkpoint compatibility.
+        if self.tie_embeddings and self.scale_tied_embeddings:
+            hidden = hidden * (self.shared_embeddings.embedding_dim ** -0.5)
         logits = self.lm_head(hidden)
         aux_loss = torch.stack(losses).mean() if losses else logits.new_zeros(())
         return logits, aux_loss
