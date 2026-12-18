@@ -26,6 +26,7 @@ LEARNING_RATE = float(os.environ.get("LEARNING_RATE", "2e-5"))
 CHECKPOINT_EVERY = int(os.environ.get("CHECKPOINT_EVERY", "100"))
 VALIDATE_EVERY = int(os.environ.get("VALIDATE_EVERY", "500"))
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "5000"))
+PROGRESS_LOG_EVERY = int(os.environ.get("PROGRESS_LOG_EVERY", "10"))
 
 
 def read_rows(path: str, expected_split: str) -> list[dict[str, Any]]:
@@ -220,6 +221,20 @@ def main() -> None:
             step += 1
             progress.update(1)
             progress.set_postfix(loss=f"{loss.item():.4f}")
+            if step % PROGRESS_LOG_EVERY == 0:
+                elapsed = time.monotonic() - started
+                rate = step / elapsed if elapsed > 0 else 0.0
+                remaining = max(0, MAX_STEPS - step)
+                eta_seconds = remaining / rate if rate > 0 else 0.0
+                tqdm.write(
+                    f"[progress] step={step:,}/{MAX_STEPS:,} "
+                    f"({100.0 * step / MAX_STEPS:.1f}%) "
+                    f"loss={loss.item():.4f} "
+                    f"speed={rate:.2f} steps/s "
+                    f"elapsed={elapsed / 60:.1f} min "
+                    f"ETA={eta_seconds / 60:.1f} min",
+                    file=None,
+                )
             if step % CHECKPOINT_EVERY == 0:
                 upload_checkpoint("training")
             if step % VALIDATE_EVERY == 0:
