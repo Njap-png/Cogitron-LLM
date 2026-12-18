@@ -125,6 +125,79 @@ def evaluate_seq2seq(
         model.train(was_training)
 
 
+def _filter_sampling_logits(
+    logits: torch.Tensor,
+    *,
+    top_k: int | None = None,
+    top_p: float | None = None,
+) -> torch.Tensor:
+    filtered = logits.clone()
+    if top_k is not None:
+        if top_k < 1:
+            raise ValueError("top_k must be at least 1")
+        threshold = torch.topk(filtered, min(top_k, filtered.size(-1)), dim=-1).values[..., -1, None]
+        filtered = filtered.masked_fill(filtered < threshold, float("-inf"))
+    if top_p is not None:
+        if not 0.0 < top_p <= 1.0:
+            raise ValueError("top_p must be in (0, 1]")
+        sorted_logits, sorted_indices = torch.sort(filtered, descending=True, dim=-1)
+        cumulative = torch.softmax(sorted_logits, dim=-1).cumsum(dim=-1)
+        remove = cumulative > top_p
+        remove[..., 1:] = remove[..., :-1].clone()
+        remove[..., 0] = False
+        sorted_logits = sorted_logits.masked_fill(remove, float("-inf"))
+        filtered = torch.full_like(filtered, float("-inf")).scatter(-1, sorted_indices, sorted_logits)
+    return filtered
+
+
+def _beam_search_one(
+    model: CogitronSeq2Seq,
+    memory: torch.Tensor,
+    encoder_mask: torch.Tensor | None,
+    *,
+    decoder_start_token_id: int,
+    eos_token_id: int,
+    pad_token_id: int | None,
+    max_new_tokens: int,
+    num_beams: int,
+    length_penalty: float,
+) -> list[int]:
+    beams: list[tuple[list[int], float, bool]] = [([decoder_start_token_id], 0.0, False)]
+    for _ in range(max_new_tokens):
+        candidates: list[tuple[list[int], float, bool]] = []
+        for sequence, score, finished in beams:
+            if finished:
+                candidates.append((sequence, score, True))
+                continue
+            decoder_ids = torch.tensor([sequence], dtype=torch.long, device=memory.device)
+            decoder_mask = torch.ones_like(decoder_ids, dtype=torch.bool)
+            logits, _ = model.decode(
+                decoder_ids,
+                memory,
+                encoder_attention_mask=encoder_mask,
+                decoder_attention_mask=decoder_mask,
+            )
+            next_logits = logits[0, -1].float()
+            if pad_token_id is not None:
+                next_logits[pad_token_id] = float("-inf")
+            log_probs = torch.log_softmax(next_logits, dim=-1)
+            values, indices = torch.topk(log_probs, k=min(num_beams, log_probs.numel()))
+            for value, token in zip(values.tolist(), indices.tolist()):
+                next_sequence = [*sequence, int(token)]
+                candidates.append((next_sequence, score + float(value), token == eos_token_id))
+        def rank(item: tuple[list[int], float, bool]) -> float:
+            generated_length = max(1, len(item[0]) - 1)
+            return item[1] / (((5.0 + generated_length) / 6.0) ** length_penalty)
+        beams = sorted(candidates, key=rank, reverse=True)[:num_beams]
+        if all(item[2] for item in beams):
+            break
+    best = max(
+        beams,
+        key=lambda item: item[1] / (((5.0 + max(1, len(item[0]) - 1)) / 6.0) ** length_penalty),
+    )
+    return best[0]
+
+
 @torch.no_grad()
 def generate_seq2seq(
     model: CogitronSeq2Seq,
@@ -134,27 +207,87 @@ def generate_seq2seq(
     eos_token_id: int,
     attention_mask: torch.Tensor | None = None,
     max_new_tokens: int = 64,
+    strategy: str = "greedy",
+    pad_token_id: int | None = None,
+    num_beams: int = 4,
+    temperature: float = 1.0,
+    top_k: int | None = None,
+    top_p: float | None = None,
+    length_penalty: float = 1.0,
 ) -> torch.Tensor:
-    """Greedy reference generation (no KV cache; intended for smoke tests)."""
+    """Generate with greedy decoding, beam search, or temperature/top-k/top-p sampling."""
     if max_new_tokens < 1:
         raise ValueError("max_new_tokens must be at least 1")
+    strategy = strategy.lower().replace("-", "_")
+    if strategy not in {"greedy", "beam", "beam_search", "sampling", "sample"}:
+        raise ValueError("strategy must be greedy, beam, or sampling")
+    if strategy in {"beam", "beam_search"} and num_beams < 2:
+        raise ValueError("num_beams must be at least 2 for beam search")
+    if strategy in {"sampling", "sample"} and temperature <= 0:
+        raise ValueError("temperature must be greater than zero")
+    if pad_token_id is not None and pad_token_id == eos_token_id:
+        raise ValueError("pad_token_id must be distinct from eos_token_id")
+    if input_ids.ndim != 2:
+        raise ValueError("input_ids must have shape [batch, source_length]")
+
     was_training = model.training
     model.eval()
     try:
         memory, _ = model.encode(input_ids, attention_mask)
+        limit = min(max_new_tokens, model.max_target_length - 1)
+        if strategy in {"beam", "beam_search"}:
+            outputs = []
+            for index in range(input_ids.size(0)):
+                one_mask = attention_mask[index:index + 1] if attention_mask is not None else None
+                sequence = _beam_search_one(
+                    model,
+                    memory[index:index + 1],
+                    one_mask,
+                    decoder_start_token_id=int(decoder_start_token_id),
+                    eos_token_id=int(eos_token_id),
+                    pad_token_id=pad_token_id,
+                    max_new_tokens=limit,
+                    num_beams=int(num_beams),
+                    length_penalty=float(length_penalty),
+                )
+                outputs.append(sequence)
+            width = max(len(sequence) for sequence in outputs)
+            result = torch.full(
+                (len(outputs), width), int(eos_token_id), dtype=torch.long, device=input_ids.device
+            )
+            for index, sequence in enumerate(outputs):
+                result[index, :len(sequence)] = torch.tensor(sequence, device=input_ids.device)
+            return result
+
         generated = torch.full(
             (input_ids.size(0), 1), int(decoder_start_token_id),
             dtype=torch.long, device=input_ids.device,
         )
         finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device)
-        for _ in range(min(max_new_tokens, model.max_target_length - 1)):
+        for _ in range(limit):
+            decoder_mask = torch.ones_like(generated, dtype=torch.bool)
             logits, _ = model.decode(
-                generated, memory, encoder_attention_mask=attention_mask
+                generated,
+                memory,
+                encoder_attention_mask=attention_mask,
+                decoder_attention_mask=decoder_mask,
             )
-            next_token = logits[:, -1].argmax(dim=-1)
-            next_token = torch.where(finished, torch.full_like(next_token, eos_token_id), next_token)
+            next_logits = logits[:, -1].float()
+            if pad_token_id is not None:
+                next_logits[:, pad_token_id] = float("-inf")
+            if strategy in {"sampling", "sample"}:
+                next_logits = _filter_sampling_logits(
+                    next_logits / float(temperature), top_k=top_k, top_p=top_p
+                )
+                probabilities = torch.softmax(next_logits, dim=-1)
+                next_token = torch.multinomial(probabilities, num_samples=1).squeeze(-1)
+            else:
+                next_token = next_logits.argmax(dim=-1)
+            next_token = torch.where(
+                finished, torch.full_like(next_token, int(eos_token_id)), next_token
+            )
             generated = torch.cat((generated, next_token[:, None]), dim=1)
-            finished |= next_token.eq(eos_token_id)
+            finished |= next_token.eq(int(eos_token_id))
             if bool(finished.all()):
                 break
         return generated
