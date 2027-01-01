@@ -62,7 +62,7 @@ def example_balanced_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.T
     weight solely because they contain more tokens.
     """
     if logits.ndim != 3 or labels.shape != logits.shape[:2]:
-        raise ValueError("logits must be [batch, time, vocab] and labels [batch, time]")
+        raise ValueError("logits and labels must have compatible shapes: logits [batch, time, vocab], labels [batch, time]")
     token_losses = F.cross_entropy(
         logits.float().reshape(-1, logits.size(-1)),
         labels.reshape(-1),
