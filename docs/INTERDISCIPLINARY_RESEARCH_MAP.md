@@ -52,3 +52,30 @@ sealed until model selection is complete.
   experiments remain unproven.
 - Report wall-clock cost as well as quality. An accuracy gain that doubles
   training cost may not be a useful tradeoff.
+
+## New implemented hypothesis: equal-example risk
+
+Ordinary token-averaged cross-entropy gives a response with 40 target tokens
+roughly twice the aggregate gradient weight of a response with 20 tokens,
+assuming comparable per-token errors. That may be appropriate for token
+prediction, but it can underweight short examples and simple task instances.
+
+The new optional objective first averages token loss within each response,
+then averages responses:
+
+```
+L_example = (1 / B) * sum_i [
+    sum_t(valid_it * CE_it) / sum_t(valid_it)
+]
+```
+
+The training objective blends this with the existing token-averaged and
+optional task-family-balanced objectives using `train.example_balance_coef`,
+which defaults to zero. The validation report now includes
+`mean_example_loss` alongside the usual token-averaged response loss, so
+the effect can be evaluated without relying on the training objective alone.
+
+Test it independently at coefficients 0.1 and 0.2. Keep the tokenizer,
+architecture, seed, data order, effective batch size and optimizer budget
+fixed. Watch both token-level NLL and mean-example loss: improving one while
+substantially worsening the other is not an automatic win.
