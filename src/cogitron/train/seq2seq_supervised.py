@@ -39,6 +39,28 @@ def prompt_conditioning_margin_loss(
     return F.relu(float(margin) + correct_loss - shuffled_loss)
 
 
+def example_balanced_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+    """Average each response's mean token loss, then average responses equally.
+
+    This prevents long target sequences from receiving proportionally more
+    weight solely because they contain more tokens.
+    """
+    if logits.ndim != 3 or labels.shape != logits.shape[:2]:
+        raise ValueError("logits must be [batch, time, vocab] and labels [batch, time]")
+    token_losses = F.cross_entropy(
+        logits.float().reshape(-1, logits.size(-1)),
+        labels.reshape(-1),
+        ignore_index=-100,
+        reduction="none",
+    ).view_as(labels)
+    valid = labels.ne(-100)
+    counts = valid.sum(dim=1)
+    if torch.any(counts == 0):
+        raise ValueError("every example must contain at least one valid target token")
+    per_example = token_losses.masked_fill(~valid, 0).sum(dim=1) / counts
+    return per_example.mean()
+
+
 def task_family_balanced_loss(
     logits: torch.Tensor,
     labels: torch.Tensor,
@@ -251,16 +273,26 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                 token_loss = F.cross_entropy(result["logits"].flatten(0, 1),
                     batch["labels"].flatten(), ignore_index=-100)
                 task_balance_coef = float(train_cfg.get("task_balance_coef", 0.0))
+                example_balance_coef = float(train_cfg.get("example_balance_coef", 0.0))
                 if not 0.0 <= task_balance_coef <= 1.0:
                     raise ValueError("train.task_balance_coef must be between 0 and 1")
+                if not 0.0 <= example_balance_coef <= 1.0:
+                    raise ValueError("train.example_balance_coef must be between 0 and 1")
                 balanced_loss = token_loss.new_zeros(())
+                example_loss = token_loss.new_zeros(())
                 if task_balance_coef > 0:
                     balanced_loss = task_family_balanced_loss(
                         result["logits"], batch["labels"], batch["task_family"], family_weights
                     )
-                loss = (
+                if example_balance_coef > 0:
+                    example_loss = example_balanced_loss(result["logits"], batch["labels"])
+                base_loss = (
                     (1.0 - task_balance_coef) * token_loss
                     + task_balance_coef * balanced_loss
+                )
+                loss = (
+                    (1.0 - example_balance_coef) * base_loss
+                    + example_balance_coef * example_loss
                     + aux_coef * result["aux_loss"]
                 )
                 conditioning_loss = token_loss.new_zeros(())
@@ -305,6 +337,7 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
             if step % int(train_cfg.get("log_every", 5)) == 0:
                 log(
                     f"microbatch={step} response_loss={token_loss.item():.4f} "
+                    f"example_balanced_loss={example_loss.item():.4f} "
                     f"prompt_conditioning_loss={conditioning_loss.item():.4f} "
                     f"prompt_conditioning_gap={conditioning_gap.item():.4f} "
                     f"tokens_seen={tokens_seen}"
