@@ -24,6 +24,21 @@ def _seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def prompt_conditioning_margin_loss(
+    correct_loss: torch.Tensor,
+    shuffled_loss: torch.Tensor,
+    margin: float = 0.2,
+) -> torch.Tensor:
+    """Penalize cases where the correct prompt is not more useful than a mismatched one.
+
+    The cyclic batch permutation used by the trainer supplies mismatched
+    prompt/response pairs without introducing extra dataset labels.
+    """
+    if margin < 0:
+        raise ValueError("margin must be non-negative")
+    return F.relu(float(margin) + correct_loss - shuffled_loss)
+
+
 def _evaluate(model, loader, device, dtype, aux_coef: float, eos_id: int) -> dict[str, Any]:
     del aux_coef  # Reserved for future MoE validation metrics.
     model.eval()
@@ -184,6 +199,34 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                 token_loss = F.cross_entropy(result["logits"].flatten(0, 1),
                     batch["labels"].flatten(), ignore_index=-100)
                 loss = token_loss + aux_coef * result["aux_loss"]
+                conditioning_loss = token_loss.new_zeros(())
+                conditioning_coef = float(train_cfg.get("prompt_conditioning_coef", 0.0))
+                if conditioning_coef > 0 and batch["input_ids"].size(0) > 1:
+                    # A cyclic permutation guarantees a different prompt for
+                    # every row when batch size > 1, without changing targets.
+                    shuffled_memory = torch.roll(
+                        result["encoder_memory"], shifts=1, dims=0
+                    )
+                    shuffled_encoder_mask = torch.roll(
+                        batch["attention_mask"], shifts=1, dims=0
+                    )
+                    shuffled_logits, _ = model.decode(
+                        batch["decoder_input_ids"],
+                        shuffled_memory,
+                        shuffled_encoder_mask,
+                        batch["decoder_attention_mask"],
+                    )
+                    shuffled_loss = F.cross_entropy(
+                        shuffled_logits.float().flatten(0, 1),
+                        batch["labels"].flatten(),
+                        ignore_index=-100,
+                    )
+                    conditioning_loss = prompt_conditioning_margin_loss(
+                        token_loss,
+                        shuffled_loss,
+                        float(train_cfg.get("prompt_conditioning_margin", 0.2)),
+                    )
+                    loss = loss + conditioning_coef * conditioning_loss
             (loss / grad_accum).backward()
             tokens_seen += int(batch["labels"].ne(-100).sum().item())
             step += 1
@@ -194,7 +237,11 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                 scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
             if step % int(train_cfg.get("log_every", 5)) == 0:
-                log(f"microbatch={step} response_loss={token_loss.item():.4f} tokens_seen={tokens_seen}")
+                log(
+                    f"microbatch={step} response_loss={token_loss.item():.4f} "
+                    f"prompt_conditioning_loss={conditioning_loss.item():.4f} "
+                    f"tokens_seen={tokens_seen}"
+                )
             if step % eval_every == 0 or step == max_steps:
                 metrics = _evaluate(model, val_loader, device, dtype, aux_coef, eos_id)
                 metrics.update({"microbatch": step, "tokens_seen": tokens_seen})
