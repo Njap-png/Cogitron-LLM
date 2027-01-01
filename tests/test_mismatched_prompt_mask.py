@@ -14,8 +14,8 @@ def test_mismatched_prompt_mask_excludes_duplicate_cyclic_pairs():
 def test_mismatched_prompt_mask_detects_identical_neighbor_prompt():
     ids = torch.tensor([[1, 2, 0], [3, 4, 0], [3, 4, 0]])
     mask = torch.tensor([[1, 1, 0], [1, 1, 0], [1, 1, 0]])
-    # Row 2 receives the identical prompt from row 1.
-    assert mismatched_prompt_mask(ids, mask).tolist() == [True, False, True]
+    # Row 2 receives the identical cyclic predecessor prompt from row 1.
+    assert mismatched_prompt_mask(ids, mask).tolist() == [True, True, False]
 
 
 def test_mismatched_prompt_mask_handles_single_row():
