@@ -33,3 +33,38 @@ The model returns its existing encoder memory in the forward result so the
 trainer can reuse it without running the encoder twice. No checkpoint tensor
 shapes change. The feature is off by default and does not alter existing
 checkpoints or legacy GPT code.
+
+## Cross-disciplinary hypothesis: task-family balance v1
+
+A second small, opt-in experiment applies a conservative inverse-square-root
+frequency correction across the task families already inferred from prompts.
+This is inspired by established ideas in multi-task learning (avoid domination
+by a high-volume task), information theory (preserve signal from less frequent
+task categories), and ecological diversity (avoid optimizing only the most
+abundant category). These are mathematical analogies, not claims that a neural
+network literally behaves like an ecosystem or physical chemical system.
+
+For family f with N_f eligible training examples and total N, the raw weight is
+
+```
+w_f = (N_f / N)^(-1/2)
+```
+
+Within a batch, token losses are averaged within each represented family, then
+combined using these weights. The optional objective is
+
+```
+L = (1 - alpha) * L_token + alpha * L_family_balanced
+```
+
+where `train.task_balance_coef` is alpha in [0, 1] and defaults to 0. The
+family counts are computed from the training dataset only; validation and test
+labels are not used to set weights. This is a controlled hypothesis, not a
+guaranteed gain. It can increase variance for very small families, so compare
+alpha 0.0, 0.1 and 0.25 on identical small runs and inspect per-family
+validation loss and token accuracy, not only the aggregate score.
+
+Do not turn on task balancing and prompt conditioning in the same first
+comparison. Test one factor at a time, then test their interaction only if
+either shows a repeatable benefit. No new model parameters or checkpoint
+shape changes are introduced.
