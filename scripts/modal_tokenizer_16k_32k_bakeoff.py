@@ -103,7 +103,8 @@ def measure(path: str, tokenizer, split: str, progress_state: dict):
             "token_count": sum(n for n in target_freq.values() if n <= threshold),
             "token_share": sum(n for n in target_freq.values() if n <= threshold) / max(total_target, 1),
         }
-    val_train_frequency = None
+    progress_state["current"] += 0
+    print("BAKEOFF_PROGRESS current={} total={}".format(progress_state["current"], progress_state["total"]), flush=True)
     return {
         "split": split,
         "eligible_pairs": rows,
@@ -111,6 +112,14 @@ def measure(path: str, tokenizer, split: str, progress_state: dict):
         "response_tokens_including_eos": total_target,
         "total_prompt_response_tokens": tokens,
         "characters_per_token": chars / max(tokens, 1),
+        "context_window_256": {
+            "source_examples_over_limit": sum(x > 256 for x in prompt_lengths),
+            "source_example_over_limit_rate": sum(x > 256 for x in prompt_lengths) / max(rows, 1),
+            "target_examples_over_limit": sum(x > 256 for x in response_lengths),
+            "target_example_over_limit_rate": sum(x > 256 for x in response_lengths) / max(rows, 1),
+            "source_tokens_dropped_if_truncated": sum(max(0, x - 256) for x in prompt_lengths),
+            "target_tokens_dropped_if_truncated": sum(max(0, x - 256) for x in response_lengths),
+        },
         "unique_prompt_token_ids": len(prompt_freq),
         "unique_response_token_ids": len(target_freq),
         "prompt_token_lengths": {
@@ -218,7 +227,7 @@ def run_bakeoff() -> dict:
     # One progress stream: three tokenizers x (train scan + validation scan).
     # Training iterator emits progress while the BPE trainer consumes text.
     expected_texts = train_count * 2
-    total_progress = (len(VOCAB_SIZES) + 1) * (expected_texts + train_count + validation_count)
+    total_progress = 7 * train_count + 3 * validation_count
     progress = {"current": 0, "total": total_progress}
 
     for vocab_size in VOCAB_SIZES:
@@ -313,6 +322,19 @@ def run_bakeoff() -> dict:
         "artifact_path": BASELINE_PATH,
     }
 
+    report["comparison_summary"] = {
+        name: {
+            "actual_vocab_size_including_pad": values["actual_vocab_size_including_pad"],
+            "train_unique_target_token_ids": values["train"]["unique_response_token_ids"],
+            "validation_unique_target_token_ids": values["validation"]["unique_response_token_ids"],
+            "train_mean_response_tokens": values["train"]["response_token_lengths_including_eos"]["mean"],
+            "validation_mean_response_tokens": values["validation"]["response_token_lengths_including_eos"]["mean"],
+            "validation_target_over_256_rate": values["validation"]["context_window_256"]["target_example_over_limit_rate"],
+            "rare_target_type_share_le_5": values["train"]["rare_response_token_frequency"]["frequency_le_5"]["type_share"],
+            "validation_frequency_buckets": values["validation"]["validation_types_by_training_frequency"],
+        }
+        for name, values in report["variants"].items()
+    }
     report["status"] = "completed"
     report["notes"] = [
         "16K and 32K BPE tokenizers were trained from training_eligible prompt and response text in the pinned train split only.",
