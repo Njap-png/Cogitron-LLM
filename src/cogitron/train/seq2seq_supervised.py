@@ -39,6 +39,50 @@ def prompt_conditioning_margin_loss(
     return F.relu(float(margin) + correct_loss - shuffled_loss)
 
 
+def task_family_balanced_loss(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    families: list[str],
+    family_weights: dict[str, float],
+) -> torch.Tensor:
+    """Compute a weighted mean of per-family token losses.
+
+    Family weights should be derived from the training split only. Averaging
+    within each represented family prevents large families from dominating;
+    inverse-square-root frequency weights provide a conservative rare-family
+    correction rather than the high variance of full inverse-frequency weights.
+    """
+    if logits.ndim != 3 or labels.shape != logits.shape[:2]:
+        raise ValueError("logits must be [batch, time, vocab] and labels [batch, time]")
+    if len(families) != labels.size(0):
+        raise ValueError("families must contain one name per batch row")
+    token_losses = F.cross_entropy(
+        logits.float().reshape(-1, logits.size(-1)),
+        labels.reshape(-1),
+        ignore_index=-100,
+        reduction="none",
+    ).view_as(labels)
+    valid = labels.ne(-100)
+    weighted_sum = logits.new_zeros((), dtype=torch.float32)
+    weight_total = 0.0
+    for family in sorted(set(families)):
+        weight = float(family_weights.get(family, 1.0))
+        if not torch.isfinite(torch.tensor(weight)) or weight <= 0:
+            raise ValueError("family weights must be finite and positive")
+        rows = torch.tensor(
+            [name == family for name in families], device=labels.device, dtype=torch.bool
+        )[:, None]
+        mask = valid & rows
+        count = mask.sum()
+        if count.item() == 0:
+            continue
+        weighted_sum = weighted_sum + weight * token_losses.masked_fill(~mask, 0).sum() / count
+        weight_total += weight
+    if weight_total == 0:
+        raise ValueError("batch contains no valid target tokens")
+    return weighted_sum / weight_total
+
+
 def _evaluate(model, loader, device, dtype, aux_coef: float, eos_id: int) -> dict[str, Any]:
     del aux_coef  # Reserved for future MoE validation metrics.
     model.eval()
@@ -157,6 +201,14 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
     train_loader = DataLoader(train_set, batch_size=int(train_cfg["batch_size"]), shuffle=True,
         collate_fn=collator, num_workers=int(data_cfg.get("num_workers", 0)), generator=generator)
     val_loader = DataLoader(val_set, batch_size=int(train_cfg["eval_batch_size"]), shuffle=False, collate_fn=collator)
+    family_counts: dict[str, int] = {}
+    for _, _, family in train_set.rows:
+        family_counts[family] = family_counts.get(family, 0) + 1
+    # Inverse-square-root weighting is deliberately gentler than 1/frequency.
+    family_weights = {
+        family: (count / max(len(train_set), 1)) ** -0.5
+        for family, count in family_counts.items()
+    }
     optimizer = torch.optim.AdamW(model.parameters(), lr=float(train_cfg["learning_rate"]),
         weight_decay=float(train_cfg.get("weight_decay", 0.1)),
         betas=tuple(train_cfg.get("betas", [0.9, 0.95])))
@@ -198,7 +250,19 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                     batch["attention_mask"], batch["decoder_attention_mask"])
                 token_loss = F.cross_entropy(result["logits"].flatten(0, 1),
                     batch["labels"].flatten(), ignore_index=-100)
-                loss = token_loss + aux_coef * result["aux_loss"]
+                task_balance_coef = float(train_cfg.get("task_balance_coef", 0.0))
+                if not 0.0 <= task_balance_coef <= 1.0:
+                    raise ValueError("train.task_balance_coef must be between 0 and 1")
+                balanced_loss = token_loss.new_zeros(())
+                if task_balance_coef > 0:
+                    balanced_loss = task_family_balanced_loss(
+                        result["logits"], batch["labels"], batch["task_family"], family_weights
+                    )
+                loss = (
+                    (1.0 - task_balance_coef) * token_loss
+                    + task_balance_coef * balanced_loss
+                    + aux_coef * result["aux_loss"]
+                )
                 conditioning_loss = token_loss.new_zeros(())
                 conditioning_gap = token_loss.new_zeros(())
                 conditioning_coef = float(train_cfg.get("prompt_conditioning_coef", 0.0))
