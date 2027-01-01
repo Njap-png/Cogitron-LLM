@@ -50,9 +50,11 @@ def test_legacy_config_without_pad_id_remains_compatible():
     with torch.no_grad():
         output = model(source, decoder, source_mask, decoder_mask)
 
-    # forward() has a stable dictionary interface; legacy configs simply
-    # omit PAD-logit masking when pad_token_id is not configured.
-    assert set(output) == {"logits", "aux_loss"}
+    # Legacy configs retain the original output fields. The optional
+    # encoder_memory field is additive and supports conditioning objectives.
+    assert {"logits", "aux_loss"}.issubset(output)
+    assert set(output) == {"logits", "aux_loss", "encoder_memory"}
     logits = output["logits"]
     assert logits.shape == (1, 2, 32)
+    assert output["encoder_memory"].shape == (1, 2, 8)
     assert torch.isfinite(logits).all()
