@@ -109,6 +109,7 @@ def _evaluate(model, loader, device, dtype, aux_coef: float, eos_id: int) -> dic
     del aux_coef  # Reserved for future MoE validation metrics.
     model.eval()
     total_loss = total_correct = total_tokens = 0.0
+    total_example_loss = total_examples = 0.0
     eos_tp = eos_fp = eos_fn = 0
     family_stats: dict[str, dict[str, float]] = {}
     with torch.no_grad():
@@ -138,6 +139,11 @@ def _evaluate(model, loader, device, dtype, aux_coef: float, eos_id: int) -> dic
             total_loss += token_losses.sum().item()
             total_correct += correct.sum().item()
             total_tokens += valid.sum().item()
+            per_example_counts = valid.sum(dim=1)
+            nonempty = per_example_counts.gt(0)
+            per_example_losses = token_losses.masked_fill(~valid, 0).sum(dim=1) / per_example_counts.clamp_min(1)
+            total_example_loss += per_example_losses[nonempty].sum().item()
+            total_examples += nonempty.sum().item()
             eos_tp += (predicted_eos & actual_eos).sum().item()
             eos_fp += (predicted_eos & ~actual_eos).sum().item()
             eos_fn += (~predicted_eos & actual_eos).sum().item()
@@ -175,6 +181,8 @@ def _evaluate(model, loader, device, dtype, aux_coef: float, eos_id: int) -> dic
         }
     return {
         "response_loss": total_loss / max(total_tokens, 1.0),
+        "mean_example_loss": total_example_loss / max(total_examples, 1.0),
+        "examples": int(total_examples),
         "token_accuracy": total_correct / max(total_tokens, 1.0),
         "tokens": int(total_tokens),
         **scores(eos_tp, eos_fp, eos_fn),
