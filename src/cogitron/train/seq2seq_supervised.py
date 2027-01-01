@@ -38,6 +38,22 @@ def prompt_conditioning_margin_loss(
         raise ValueError("margin must be non-negative")
     return F.relu(float(margin) + correct_loss - shuffled_loss)
 
+def mismatched_prompt_mask(input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+    """Select rows whose cyclically shuffled prompt is token-distinct.
+
+    Duplicate prompts in a batch are excluded so they are not treated as
+    negative examples for one another.
+    """
+    if input_ids.ndim != 2 or attention_mask.shape != input_ids.shape:
+        raise ValueError("input_ids and attention_mask must have the same [batch, time] shape")
+    if input_ids.size(0) < 2:
+        return torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device)
+    shuffled_ids = torch.roll(input_ids, shifts=1, dims=0)
+    shuffled_mask = torch.roll(attention_mask, shifts=1, dims=0)
+    same_ids = input_ids.eq(shuffled_ids).all(dim=1)
+    same_mask = attention_mask.eq(shuffled_mask).all(dim=1)
+    return ~(same_ids & same_mask)
+
 
 def example_balanced_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
     """Average each response's mean token loss, then average responses equally.
@@ -307,32 +323,44 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                 conditioning_gap = token_loss.new_zeros(())
                 conditioning_coef = float(train_cfg.get("prompt_conditioning_coef", 0.0))
                 if conditioning_coef > 0 and batch["input_ids"].size(0) > 1:
-                    # A cyclic permutation guarantees a different prompt for
-                    # every row when batch size > 1, without changing targets.
-                    shuffled_memory = torch.roll(
-                        result["encoder_memory"], shifts=1, dims=0
+                    negative_rows = mismatched_prompt_mask(
+                        batch["input_ids"], batch["attention_mask"]
                     )
-                    shuffled_encoder_mask = torch.roll(
-                        batch["attention_mask"], shifts=1, dims=0
-                    )
-                    shuffled_logits, _ = model.decode(
-                        batch["decoder_input_ids"],
-                        shuffled_memory,
-                        shuffled_encoder_mask,
-                        batch["decoder_attention_mask"],
-                    )
-                    shuffled_loss = F.cross_entropy(
-                        shuffled_logits.float().flatten(0, 1),
-                        batch["labels"].flatten(),
-                        ignore_index=-100,
-                    )
-                    conditioning_gap = shuffled_loss.detach() - token_loss.detach()
-                    conditioning_loss = prompt_conditioning_margin_loss(
-                        token_loss,
-                        shuffled_loss,
-                        float(train_cfg.get("prompt_conditioning_margin", 0.2)),
-                    )
-                    loss = loss + conditioning_coef * conditioning_loss
+                    if negative_rows.any():
+                        shuffled_memory = torch.roll(
+                            result["encoder_memory"], shifts=1, dims=0
+                        )
+                        shuffled_encoder_mask = torch.roll(
+                            batch["attention_mask"], shifts=1, dims=0
+                        )
+                        shuffled_logits, _ = model.decode(
+                            batch["decoder_input_ids"],
+                            shuffled_memory,
+                            shuffled_encoder_mask,
+                            batch["decoder_attention_mask"],
+                        )
+                        labels = batch["labels"]
+                        valid = labels.ne(-100)
+                        correct_tokens = F.cross_entropy(
+                            result["logits"].float().flatten(0, 1),
+                            labels.flatten(), ignore_index=-100, reduction="none",
+                        ).view_as(labels)
+                        shuffled_tokens = F.cross_entropy(
+                            shuffled_logits.float().flatten(0, 1),
+                            labels.flatten(), ignore_index=-100, reduction="none",
+                        ).view_as(labels)
+                        counts = valid.sum(dim=1).clamp_min(1)
+                        correct_rows = correct_tokens.masked_fill(~valid, 0).sum(dim=1) / counts
+                        shuffled_rows = shuffled_tokens.masked_fill(~valid, 0).sum(dim=1) / counts
+                        correct_loss = correct_rows[negative_rows].mean()
+                        shuffled_loss = shuffled_rows[negative_rows].mean()
+                        conditioning_gap = shuffled_loss.detach() - correct_loss.detach()
+                        conditioning_loss = prompt_conditioning_margin_loss(
+                            correct_loss,
+                            shuffled_loss,
+                            float(train_cfg.get("prompt_conditioning_margin", 0.2)),
+                        )
+                        loss = loss + conditioning_coef * conditioning_loss
             (loss / grad_accum).backward()
             tokens_seen += int(batch["labels"].ne(-100).sum().item())
             step += 1
