@@ -200,6 +200,7 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                     batch["labels"].flatten(), ignore_index=-100)
                 loss = token_loss + aux_coef * result["aux_loss"]
                 conditioning_loss = token_loss.new_zeros(())
+                conditioning_gap = token_loss.new_zeros(())
                 conditioning_coef = float(train_cfg.get("prompt_conditioning_coef", 0.0))
                 if conditioning_coef > 0 and batch["input_ids"].size(0) > 1:
                     # A cyclic permutation guarantees a different prompt for
@@ -221,6 +222,7 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                         batch["labels"].flatten(),
                         ignore_index=-100,
                     )
+                    conditioning_gap = shuffled_loss.detach() - token_loss.detach()
                     conditioning_loss = prompt_conditioning_margin_loss(
                         token_loss,
                         shuffled_loss,
@@ -240,6 +242,7 @@ def train_supervised(cfg: dict[str, Any], *, log=print) -> dict[str, Any]:
                 log(
                     f"microbatch={step} response_loss={token_loss.item():.4f} "
                     f"prompt_conditioning_loss={conditioning_loss.item():.4f} "
+                    f"prompt_conditioning_gap={conditioning_gap.item():.4f} "
                     f"tokens_seen={tokens_seen}"
                 )
             if step % eval_every == 0 or step == max_steps:
