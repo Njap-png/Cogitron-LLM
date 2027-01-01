@@ -289,7 +289,13 @@ class CogitronSeq2Seq(nn.Module):
         logits, decoder_aux = self.decode(
             decoder_input_ids, memory, attention_mask, decoder_attention_mask
         )
-        return {"logits": logits, "aux_loss": encoder_aux + decoder_aux}
+        return {
+            "logits": logits,
+            "aux_loss": encoder_aux + decoder_aux,
+            # Exposed for optional prompt-conditioning objectives. This is the
+            # same memory already consumed by the decoder, not a second encode.
+            "encoder_memory": memory,
+        }
 
     @classmethod
     def from_config(cls, cfg: dict[str, Any]) -> "CogitronSeq2Seq":
