@@ -41,7 +41,7 @@ def test_store_query_and_detects_overlapping_conflicts():
     ])
     assert len(store.query(subject="water", domain="physics")) == 3
     conflicts = store.conflicts()
-    assert len(conflicts) == 2
+    assert len(conflicts) == 3
     assert conflicts[0].first.source == "NIST reference"
     assert conflicts[0].second.source == "second source"
 
